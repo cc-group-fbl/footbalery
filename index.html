@@ -4302,7 +4302,7 @@
        const sections={};
        const showGroup=key=>{groups.forEach(g=>{sections[g.key].style.display=key===g.key?'block':'none';const b=tabs.querySelector('[data-poll-group="'+g.key+'"]');b.style.background=key===g.key?'#0bbbd5':'#103d70';b.style.color=key===g.key?'#06243b':'#c8edff';b.style.borderColor=key===g.key?'#7ceeff':'rgba(115,205,255,.35)';});};
        groups.forEach(group=>{
-         const tab=document.createElement('button');tab.type='button';tab.dataset.pollGroup=group.key;tab.textContent=group.title+' · '+counts[group.key];tab.style.cssText='border:1px solid rgba(115,205,255,.35);border-radius:999px;padding:10px 12px;font:800 11px inherit;background:#103d70;color:#c8edff;cursor:pointer';tab.addEventListener('click',()=>showGroup(group.key));tabs.appendChild(tab);
+         const tab=document.createElement('button');tab.type='button';tab.dataset.pollGroup=group.key;tab.textContent=group.title+' · '+counts[group.key];tab.style.cssText='border:1px solid rgba(115,205,255,.35);border-radius:999px;padding:10px 12px;font-family:inherit;font-size:11px;font-weight:800;background:#103d70;color:#c8edff;cursor:pointer';tab.addEventListener('click',()=>showGroup(group.key));tabs.appendChild(tab);
          const section=document.createElement('section');section.dataset.pollSection=group.key;section.style.cssText='display:none';sections[group.key]=section;
          if(!counts[group.key]){const empty=document.createElement('div');empty.className='muted';empty.textContent='Сейчас нет активных голосований в этой категории.';section.appendChild(empty);}
          root.appendChild(section);

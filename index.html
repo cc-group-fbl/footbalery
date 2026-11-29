@@ -1021,6 +1021,15 @@
       Object.entries(backButtons).forEach(([panelId,buttonId])=>{const button=$(buttonId);if(button)button.classList.toggle('hidden',sectionId!==panelId);});
       window.scrollTo({top:0,behavior:'smooth'});
       if(sectionId==='teamGeneratorPanel'&&currentProfile?.role!=='admin'){showSection('homeScreen',false);return;}
+      if(sectionId==='teamGeneratorPanel'){
+        const panel=document.getElementById('teamGeneratorPanel');
+        panel?.style.setProperty('background-color','#0b2d55','important');
+        panel?.style.setProperty('background-image','linear-gradient(155deg,#103d70 0%,#0b2d55 55%,#082344 100%)','important');
+        panel?.style.setProperty('backdrop-filter','none','important');
+        panel?.style.setProperty('-webkit-backdrop-filter','none','important');
+        panel?.style.setProperty('opacity','1','important');
+        panel?.querySelectorAll('.admin-section').forEach(box=>{box.style.setProperty('background-color','#10345f','important');box.style.setProperty('background-image','none','important');box.style.setProperty('backdrop-filter','none','important');box.style.setProperty('opacity','1','important');});
+      }
       if(sectionId==='teamGeneratorPanel'&&currentProfile?.role==='admin')loadTeamGenerator();
       if(sectionId==='adminPanel'&&currentProfile?.role==='admin'){
         Promise.resolve().then(()=>loadAdminActivity()).catch(error=>console.warn('Не удалось обновить обзор событий:',error));

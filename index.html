@@ -115,6 +115,10 @@
   body #teamGeneratorPanel .admin-section { background:#10345f !important;background-image:none !important;opacity:1 !important;backdrop-filter:none !important;-webkit-backdrop-filter:none !important; }
   #teamGeneratorPanel .admin-section { background:#10345f !important;border-color:rgba(125,200,255,.24) !important;backdrop-filter:none !important; }
   .auth-box,.vote-box { background: var(--card-bg); border: 1px solid var(--border-color); border-radius: 20px; padding: 24px 22px; backdrop-filter: blur(15px); box-shadow: 0 20px 50px rgba(0,0,0,.55); margin-bottom: 16px; }
+  body #teamGeneratorPanel.vote-box { background:#0b2d55 !important; background-image:linear-gradient(155deg,#103d70 0%,#0b2d55 55%,#082344 100%) !important; background-color:#0b2d55 !important; background-blend-mode:normal !important; opacity:1 !important; backdrop-filter:none !important; -webkit-backdrop-filter:none !important; isolation:isolate !important; }
+  body #teamGeneratorPanel.vote-box::before,body #teamGeneratorPanel.vote-box::after { content:none !important; display:none !important; opacity:0 !important; }
+  body #teamGeneratorPanel .admin-section { background:#10345f !important; background-image:none !important; opacity:1 !important; backdrop-filter:none !important; -webkit-backdrop-filter:none !important; }
+
   .auth-box h2,.vote-box h2 { font-size: 16px; margin-bottom: 14px; text-align:center; }
   .field { display:block; width:100%; margin:10px 0; padding:13px 14px; border-radius:10px; border:1px solid rgba(255,255,255,.16); background:#0d1118; color:#fff; font:inherit; outline:none; }
   .action-btn { width:100%; border:0; border-radius:10px; padding:13px 14px; margin-top:8px; color:#141414; background:linear-gradient(90deg,#ff5b00,#ffd21f); font:800 13px 'Gilroy',system-ui,sans-serif; cursor:pointer; }
@@ -653,7 +657,7 @@
           <div class="muted">Можно запланировать опрос заранее. До указанного времени он не будет доступен участникам.</div>
           <label class="muted" for="pollEndsAt">Дата и время окончания</label>
           <input id="pollEndsAt" class="field" type="datetime-local" required />
-          <label class="muted" for="pollImage">Фото к голосованию (необязательно)</label><input id="pollImage" class="field" type="file" accept="image/*"><div class="muted" style="text-align:left">Фото будет показано участникам над вариантами ответа. Максимальный размер — 5 МБ.</div>
+          <label class="muted" for="pollImage">Фото к голосованию (необязательно)</label><input id="pollImage" class="field" type="file" accept="image/jpeg,image/png,image/webp,image/gif"><div class="muted" style="text-align:left">Фото будет показано участникам над вариантами ответа. JPG, PNG, WEBP или GIF, до 5 МБ.</div><div id="pollImagePreview" class="hidden" style="margin:8px 0;padding:10px;border:1px solid rgba(115,205,255,.3);border-radius:12px;background:#0b2d55"><img id="pollImagePreviewImg" alt="Предпросмотр фото к голосованию" style="display:block;width:100%;max-height:220px;object-fit:contain;border-radius:8px"><button type="button" id="pollImageClear" class="small-btn" style="margin-top:8px">УБРАТЬ ФОТО</button></div>
           <label class="muted" for="pollCandidatesInput">Варианты ответа — каждый с новой строки (максимум 20)</label>
           <textarea id="pollCandidatesInput" class="field" rows="7" maxlength="2000" placeholder="Провести турнир 1 на 1&#10;Провести командный турнир&#10;Оставить текущий формат" required style="resize:vertical"></textarea>
           <div class="muted" id="pollOptionsCounter">0 / 20 вариантов</div>
@@ -1023,7 +1027,7 @@
       if(sectionId==='teamGeneratorPanel'&&currentProfile?.role!=='admin'){showSection('homeScreen',false);return;}
       if(sectionId==='teamGeneratorPanel'){
         const panel=document.getElementById('teamGeneratorPanel');
-        panel?.style.setProperty('background-color','#0b2d55','important');
+        panel?.style.setProperty('background','#0b2d55 linear-gradient(155deg,#103d70 0%,#0b2d55 55%,#082344 100%)','important');panel?.style.setProperty('background-color','#0b2d55','important');
         panel?.style.setProperty('background-image','linear-gradient(155deg,#103d70 0%,#0b2d55 55%,#082344 100%)','important');
         panel?.style.setProperty('backdrop-filter','none','important');
         panel?.style.setProperty('-webkit-backdrop-filter','none','important');
@@ -4292,24 +4296,35 @@
       const {data:polls,error}=await sb.from('polls').select('id,title,starts_at,ends_at,poll_type,image_url').eq('is_active',true).lte('starts_at',now).gt('ends_at',now).order('ends_at',{ascending:true}).limit(30);
       if(error){root.textContent='Не удалось загрузить опросы. Проверьте SQL-настройку Supabase.';return;}
       if(!polls||!polls.length){root.textContent='Сейчас нет активных голосований.';return;}
-      const groups=[{key:'best_player',title:'🏆 ЗА ЛУЧШЕГО ИГРОКА'},{key:'poll',title:'🗳️ ОБЫЧНЫЕ ОПРОСЫ'},{key:'quiz',title:'🧠 ВИКТОРИНЫ'}];
-      for(const group of groups){
-        const items=polls.filter(p=>(p.poll_type||'best_player')===group.key);if(!items.length)continue;
-        const heading=document.createElement('div');heading.textContent=group.title;heading.style.cssText='display:block;padding:10px 13px;margin:12px 0 9px;border-radius:12px;background:#103d70;border:1px solid rgba(115,205,255,.42);color:#b7edff;font-size:12px;font-weight:900;letter-spacing:.3px';root.appendChild(heading);
-        for(const poll of items){
-          const card=document.createElement('div');card.style.cssText='padding:14px;margin:10px 0 14px;border:1px solid rgba(120,190,240,.25);border-radius:14px;background:#0d2b4d';
-          const title=document.createElement('div');title.style.cssText='font-weight:900;font-size:16px;color:#fff;margin:3px 0 8px';title.textContent=poll.title;card.appendChild(title);
-          const deadline=document.createElement('div');deadline.className='muted';deadline.textContent='Окончание: '+new Date(poll.ends_at).toLocaleString('ru-RU');card.appendChild(deadline);
-          if(poll.image_url){const image=document.createElement('img');image.src=poll.image_url;image.alt='Изображение к голосованию';image.loading='lazy';image.style.cssText='display:block;width:100%;max-height:360px;object-fit:contain;border-radius:12px;margin:12px 0;background:#071b34';card.appendChild(image);}
-          const {data:candidates,error:ce}=await sb.from('poll_candidates').select('id,player_id,player_name').eq('poll_id',poll.id).order('player_name');
-          if(ce||!candidates||!candidates.length){const empty=document.createElement('div');empty.className='muted';empty.textContent='Варианты ответа пока не добавлены.';card.appendChild(empty);root.appendChild(card);continue;}
-          const {data:myVotes}=await sb.from('votes').select('id').eq('poll_id',poll.id).eq('voter_id',currentUser.id).limit(1);
-          if(myVotes&&myVotes.length){const voted=document.createElement('div');voted.className='muted';voted.textContent='Вы уже проголосовали в этом опросе.';card.appendChild(voted);root.appendChild(card);continue;}
-          const form=document.createElement('form');form.className='poll-vote-form';
-          candidates.forEach(c=>{const wrap=document.createElement('div');wrap.className='candidate';const radio=document.createElement('input');radio.type='radio';radio.name='candidate';radio.value=c.id;radio.id='cand-'+c.id;radio.required=true;if(poll.poll_type==='best_player'&&String(c.player_id).toLowerCase()===String(currentProfile.player_id).toLowerCase())radio.disabled=true;const label=document.createElement('label');label.htmlFor=radio.id;label.textContent=c.player_name+(radio.disabled?' — это вы, голосовать за себя нельзя':'');wrap.append(radio,label);form.appendChild(wrap);});
-          const btn=document.createElement('button');btn.className='action-btn';btn.type='submit';btn.textContent='ПРОГОЛОСОВАТЬ';form.appendChild(btn);form.addEventListener('submit',e=>{activePoll=poll;submitVote(e);});card.appendChild(form);root.appendChild(card);
-        }
-      }
+      const groups=[{key:'best_player',title:'🏆 ЛУЧШИЙ ИГРОК'},{key:'poll',title:'🗳️ ОПРОСЫ'},{key:'quiz',title:'🧠 ВИКТОРИНЫ'}];
+       const counts=Object.fromEntries(groups.map(g=>[g.key,polls.filter(p=>(p.poll_type||'best_player')===g.key).length]));
+       const tabs=document.createElement('div');tabs.style.cssText='display:flex;gap:7px;flex-wrap:wrap;margin:4px 0 14px';
+       const sections={};
+       const showGroup=key=>{groups.forEach(g=>{sections[g.key].style.display=key===g.key?'block':'none';const b=tabs.querySelector('[data-poll-group="'+g.key+'"]');b.style.background=key===g.key?'#0bbbd5':'#103d70';b.style.color=key===g.key?'#06243b':'#c8edff';b.style.borderColor=key===g.key?'#7ceeff':'rgba(115,205,255,.35)';});};
+       groups.forEach(group=>{
+         const tab=document.createElement('button');tab.type='button';tab.dataset.pollGroup=group.key;tab.textContent=group.title+' · '+counts[group.key];tab.style.cssText='border:1px solid rgba(115,205,255,.35);border-radius:999px;padding:10px 12px;font:800 11px inherit;background:#103d70;color:#c8edff;cursor:pointer';tab.addEventListener('click',()=>showGroup(group.key));tabs.appendChild(tab);
+         const section=document.createElement('section');section.dataset.pollSection=group.key;section.style.cssText='display:none';sections[group.key]=section;
+         if(!counts[group.key]){const empty=document.createElement('div');empty.className='muted';empty.textContent='Сейчас нет активных голосований в этой категории.';section.appendChild(empty);}
+         root.appendChild(section);
+       });
+       root.prepend(tabs);
+       for(const group of groups){
+         const section=sections[group.key];if(!counts[group.key])continue;
+         for(const poll of polls.filter(p=>(p.poll_type||'best_player')===group.key)){
+           const card=document.createElement('div');card.style.cssText='padding:14px;margin:10px 0 14px;border:1px solid rgba(120,190,240,.25);border-radius:14px;background:#0d2b4d';
+           const title=document.createElement('div');title.style.cssText='font-weight:900;font-size:16px;color:#fff;margin:3px 0 8px';title.textContent=poll.title;card.appendChild(title);
+           const deadline=document.createElement('div');deadline.className='muted';deadline.textContent='Окончание: '+new Date(poll.ends_at).toLocaleString('ru-RU');card.appendChild(deadline);
+           if(poll.image_url){const image=document.createElement('img');image.src=poll.image_url;image.alt='Изображение к голосованию';image.loading='lazy';image.style.cssText='display:block;width:100%;max-height:360px;object-fit:contain;border-radius:12px;margin:12px 0;background:#071b34';card.appendChild(image);}
+           const {data:candidates,error:ce}=await sb.from('poll_candidates').select('id,player_id,player_name').eq('poll_id',poll.id).order('player_name');
+           if(ce||!candidates||!candidates.length){const empty=document.createElement('div');empty.className='muted';empty.textContent='Варианты ответа пока не добавлены.';card.appendChild(empty);section.appendChild(card);continue;}
+           const {data:myVotes}=await sb.from('votes').select('id').eq('poll_id',poll.id).eq('voter_id',currentUser.id).limit(1);
+           if(myVotes&&myVotes.length){const voted=document.createElement('div');voted.className='muted';voted.textContent='Вы уже проголосовали в этом опросе.';card.appendChild(voted);section.appendChild(card);continue;}
+           const form=document.createElement('form');form.className='poll-vote-form';
+           candidates.forEach(c=>{const wrap=document.createElement('div');wrap.className='candidate';const radio=document.createElement('input');radio.type='radio';radio.name='candidate';radio.value=c.id;radio.id='cand-'+c.id;radio.required=true;if(poll.poll_type==='best_player'&&String(c.player_id).toLowerCase()===String(currentProfile.player_id).toLowerCase())radio.disabled=true;const label=document.createElement('label');label.htmlFor=radio.id;label.textContent=c.player_name+(radio.disabled?' — это вы, голосовать за себя нельзя':'');wrap.append(radio,label);form.appendChild(wrap);});
+           const btn=document.createElement('button');btn.className='action-btn';btn.type='submit';btn.textContent='ПРОГОЛОСОВАТЬ';form.appendChild(btn);form.addEventListener('submit',e=>{activePoll=poll;submitVote(e);});card.appendChild(form);section.appendChild(card);
+         }
+       }
+       showGroup(counts.best_player?'best_player':counts.poll?'poll':'quiz');
     }
     function detectDeviceDetails() {
       const ua = navigator.userAgent || '';
@@ -4561,6 +4576,9 @@
     else { let cached={};try{cached=JSON.parse(localStorage.getItem('futbolerySeasonSchedule')||'{}');}catch(_){} applySeasonTheme(getActiveSeason(cached)||'autumn'); document.body.classList.remove('theme-loading'); }
     $('createPollForm')?.addEventListener('submit',createPoll);
     $('pollCandidatesInput')?.addEventListener('input',()=>{const count=($('pollCandidatesInput').value||'').split(/\r?\n/).map(x=>x.trim()).filter(Boolean).length;const counter=$('pollOptionsCounter');if(counter)counter.textContent=count+' / 20 вариантов'+(count>20?' — превышен лимит':'');});
+     $('pollImage')?.addEventListener('change',()=>{const file=$('pollImage').files?.[0],wrap=$('pollImagePreview'),img=$('pollImagePreviewImg');if(!file){wrap?.classList.add('hidden');if(img)img.removeAttribute('src');return;}if(!file.type.startsWith('image/')||file.size>5*1024*1024){$('pollImage').value='';wrap?.classList.add('hidden');return setMessage('createPollMessage','Выберите изображение до 5 МБ.',true);}if(img)img.src=URL.createObjectURL(file);wrap?.classList.remove('hidden');setMessage('createPollMessage','Фото готово к прикреплению.');});
+     $('pollImageClear')?.addEventListener('click',()=>{$('pollImage').value='';$('pollImagePreview')?.classList.add('hidden');$('pollImagePreviewImg')?.removeAttribute('src');});
+
     $('createMemberForm')?.addEventListener('submit',createMember);
     $('refreshLoginHistory')?.addEventListener('click',loadLoginHistory);
     $('loginButton').addEventListener('click',()=>signIn());$('biometricLoginButton')?.addEventListener('click',biometricSignIn);$('biometricSettingsButton')?.addEventListener('click',toggleBiometricLogin);$('passwordInput').addEventListener('keydown',e=>{if(e.key==='Enter')signIn();});$('logoutButton').addEventListener('click',logout);

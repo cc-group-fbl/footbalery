@@ -4278,20 +4278,29 @@
       } catch(e) { $('loadingState').style.display='none'; $('errorState').style.display='block'; $('errorState').textContent='Ошибка загрузки данных из Google Таблицы. Проверьте доступность таблицы.'; }
     }
     async function loadPoll() {
-      setMessage('voteMessage',''); const root=$('pollContent'); root.replaceChildren();
+      setMessage('voteMessage','');const root=$('pollContent');root.replaceChildren();
       const now=new Date().toISOString();
-      const {data:polls,error}=await sb.from('polls').select('id,title,starts_at,ends_at,poll_type,image_url').eq('is_active',true).lte('starts_at',now).gt('ends_at',now).order('ends_at',{ascending:true}).limit(1);
-      if(error){root.textContent='Не удалось загрузить опрос. Проверьте SQL-настройку Supabase.';return;}
-      if(!polls || !polls.length){root.textContent='Сейчас нет активных голосований.';return;}
-      activePoll=polls[0];const typeLabel=activePoll.poll_type==='best_player'?'🏆 ГОЛОСОВАНИЕ ЗА ЛУЧШЕГО ИГРОКА':activePoll.poll_type==='quiz'?'🧠 ВИКТОРИНА':'🗳️ ОБЫЧНЫЙ ОПРОС';const category=document.createElement('div');category.textContent=typeLabel;category.style.cssText='display:inline-block;padding:7px 11px;border-radius:20px;background:rgba(0,210,255,.14);border:1px solid rgba(0,210,255,.35);color:#9feaff;font-size:11px;font-weight:900;margin:8px 0';root.appendChild(category);const title=document.createElement('div');title.style.cssText='font-weight:900;font-size:18px;color:#fff;margin:8px 0';title.textContent=activePoll.title;root.appendChild(title);if(activePoll.image_url){const image=document.createElement('img');image.src=activePoll.image_url;image.alt='Изображение к голосованию';image.loading='lazy';image.style.cssText='display:block;width:100%;max-height:360px;object-fit:contain;border-radius:14px;margin:12px 0;background:#071b34';root.appendChild(image);}
-      const deadline=document.createElement('div');deadline.className='muted';deadline.textContent='Окончание: '+new Date(activePoll.ends_at).toLocaleString('ru-RU');root.appendChild(deadline);
-      const {data:candidates,error:ce}=await sb.from('poll_candidates').select('id,player_id,player_name').eq('poll_id',activePoll.id).order('player_name');
-      if(ce || !candidates || !candidates.length){root.append('Кандидаты пока не добавлены.');return;}
-      const {data:myVotes}=await sb.from('votes').select('id').eq('poll_id',activePoll.id).eq('voter_id',currentUser.id).limit(1);
-      if(myVotes&&myVotes.length){root.append('Вы уже проголосовали в этом опросе.');return;}
-      const form=document.createElement('form');form.id='candidateForm';
-      candidates.forEach(c=>{const wrap=document.createElement('div');wrap.className='candidate';const radio=document.createElement('input');radio.type='radio';radio.name='candidate';radio.value=c.id;radio.id='cand-'+c.id;radio.required=true; if(String(c.player_id).toLowerCase()===String(currentProfile.player_id).toLowerCase()){radio.disabled=true;} const label=document.createElement('label');label.htmlFor=radio.id;label.textContent=c.player_name+(radio.disabled?' — это вы, голосовать за себя нельзя':'');wrap.append(radio,label);form.appendChild(wrap);});
-      const btn=document.createElement('button');btn.className='action-btn';btn.type='submit';btn.textContent='ПРОГОЛОСОВАТЬ';form.appendChild(btn);form.addEventListener('submit',submitVote);root.appendChild(form);
+      const {data:polls,error}=await sb.from('polls').select('id,title,starts_at,ends_at,poll_type,image_url').eq('is_active',true).lte('starts_at',now).gt('ends_at',now).order('ends_at',{ascending:true}).limit(30);
+      if(error){root.textContent='Не удалось загрузить опросы. Проверьте SQL-настройку Supabase.';return;}
+      if(!polls||!polls.length){root.textContent='Сейчас нет активных голосований.';return;}
+      const groups=[{key:'best_player',title:'🏆 ЗА ЛУЧШЕГО ИГРОКА'},{key:'poll',title:'🗳️ ОБЫЧНЫЕ ОПРОСЫ'},{key:'quiz',title:'🧠 ВИКТОРИНЫ'}];
+      for(const group of groups){
+        const items=polls.filter(p=>(p.poll_type||'best_player')===group.key);if(!items.length)continue;
+        const heading=document.createElement('div');heading.textContent=group.title;heading.style.cssText='display:block;padding:10px 13px;margin:12px 0 9px;border-radius:12px;background:#103d70;border:1px solid rgba(115,205,255,.42);color:#b7edff;font-size:12px;font-weight:900;letter-spacing:.3px';root.appendChild(heading);
+        for(const poll of items){
+          const card=document.createElement('div');card.style.cssText='padding:14px;margin:10px 0 14px;border:1px solid rgba(120,190,240,.25);border-radius:14px;background:#0d2b4d';
+          const title=document.createElement('div');title.style.cssText='font-weight:900;font-size:16px;color:#fff;margin:3px 0 8px';title.textContent=poll.title;card.appendChild(title);
+          const deadline=document.createElement('div');deadline.className='muted';deadline.textContent='Окончание: '+new Date(poll.ends_at).toLocaleString('ru-RU');card.appendChild(deadline);
+          if(poll.image_url){const image=document.createElement('img');image.src=poll.image_url;image.alt='Изображение к голосованию';image.loading='lazy';image.style.cssText='display:block;width:100%;max-height:360px;object-fit:contain;border-radius:12px;margin:12px 0;background:#071b34';card.appendChild(image);}
+          const {data:candidates,error:ce}=await sb.from('poll_candidates').select('id,player_id,player_name').eq('poll_id',poll.id).order('player_name');
+          if(ce||!candidates||!candidates.length){const empty=document.createElement('div');empty.className='muted';empty.textContent='Варианты ответа пока не добавлены.';card.appendChild(empty);root.appendChild(card);continue;}
+          const {data:myVotes}=await sb.from('votes').select('id').eq('poll_id',poll.id).eq('voter_id',currentUser.id).limit(1);
+          if(myVotes&&myVotes.length){const voted=document.createElement('div');voted.className='muted';voted.textContent='Вы уже проголосовали в этом опросе.';card.appendChild(voted);root.appendChild(card);continue;}
+          const form=document.createElement('form');form.className='poll-vote-form';
+          candidates.forEach(c=>{const wrap=document.createElement('div');wrap.className='candidate';const radio=document.createElement('input');radio.type='radio';radio.name='candidate';radio.value=c.id;radio.id='cand-'+c.id;radio.required=true;if(poll.poll_type==='best_player'&&String(c.player_id).toLowerCase()===String(currentProfile.player_id).toLowerCase())radio.disabled=true;const label=document.createElement('label');label.htmlFor=radio.id;label.textContent=c.player_name+(radio.disabled?' — это вы, голосовать за себя нельзя':'');wrap.append(radio,label);form.appendChild(wrap);});
+          const btn=document.createElement('button');btn.className='action-btn';btn.type='submit';btn.textContent='ПРОГОЛОСОВАТЬ';form.appendChild(btn);form.addEventListener('submit',e=>{activePoll=poll;submitVote(e);});card.appendChild(form);root.appendChild(card);
+        }
+      }
     }
     function detectDeviceDetails() {
       const ua = navigator.userAgent || '';

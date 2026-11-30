@@ -221,10 +221,8 @@
   #accountPanel.chat-thread-open #newChatButton,
   #accountPanel.chat-thread-open #chatSearchInput,
   #accountPanel.chat-thread-open #chatCreateBox{display:none!important}
-  .account-logout-row{display:none;justify-content:center;margin:22px 0 8px}
-  #accountPanel.main-menu-open .account-logout-row{display:flex}
-  #accountPanel.main-menu-open .account-logout-row{display:flex!important;visibility:visible!important;opacity:1!important}
-  #accountPanel.main-menu-open #logoutButton{display:inline-flex!important;visibility:visible!important;opacity:1!important;position:relative;z-index:2}
+  .account-logout-row{display:flex!important;visibility:visible!important;opacity:1!important;justify-content:center;margin:22px 0 8px;position:relative;z-index:2}
+  .account-logout-row #logoutButton{display:inline-flex!important;visibility:visible!important;opacity:1!important;position:relative;z-index:2}
   .account-logout-row .small-btn{padding:11px 22px}
   .chat-image{display:block;max-width:100%;max-height:280px;object-fit:contain;border-radius:10px;margin-top:7px;cursor:zoom-in}
   .chat-photo-viewer{position:fixed;inset:0;z-index:10000;display:flex;align-items:center;justify-content:center;padding:18px;background:rgba(0,0,0,.94);backdrop-filter:blur(8px)}
@@ -391,6 +389,13 @@
           <button type="button" class="dashboard-card hidden" id="openTeamGeneratorButton"><span class="dashboard-icon">🎲</span><span><span class="dashboard-title">ГЕНЕРАТОР КОМАНД</span><span class="dashboard-description">Создание сбалансированных составов для игровых дней</span></span><span class="dashboard-arrow">›</span></button>
           <button type="button" class="dashboard-card hidden" id="openAdminButton"><span class="dashboard-icon">⚙️</span><span><span class="dashboard-title">АДМИНИСТРИРОВАНИЕ</span><span class="dashboard-description">Управление опросами, участниками и результатами</span></span><span class="dashboard-arrow">›</span></button>
         </div>
+      <div class="account-logout-row" style="flex-direction:column;align-items:center;gap:9px">
+        <div id="biometricSettingsRow" class="hidden" style="width:100%;text-align:center">
+          <button id="biometricSettingsButton" type="button" class="small-btn" style="width:100%;padding:11px">☝️ Настроить вход по отпечатку</button>
+          <div id="biometricSettingsStatus" class="muted">Быстрый вход защищён биометрией этого устройства.</div>
+        </div>
+        <button id="logoutButton" type="button" class="small-btn">Выйти из аккаунта</button>
+      </div>
       </section>
       <button type="button" class="small-btn section-back hidden" id="statsBackButton">← На главный экран</button>
       <div class="player-card hidden" id="statsCard">
@@ -802,13 +807,6 @@
           <div id="chatSendMessage" class="message"></div>
         </div>
       </section>
-      <div class="account-logout-row" style="flex-direction:column;align-items:center;gap:9px">
-        <div id="biometricSettingsRow" class="hidden" style="width:100%;text-align:center">
-          <button id="biometricSettingsButton" type="button" class="small-btn" style="width:100%;padding:11px">☝️ Настроить вход по отпечатку</button>
-          <div id="biometricSettingsStatus" class="muted">Быстрый вход защищён биометрией этого устройства.</div>
-        </div>
-        <button id="logoutButton" type="button" class="small-btn">Выйти из аккаунта</button>
-      </div>
     </section>
   </div>
 
@@ -2699,7 +2697,22 @@
         const fill=document.createElement('div');fill.style.cssText='height:100%;width:'+percent+'%;background:linear-gradient(90deg,#ff8c00,#ffd21f);border-radius:20px;transition:width .25s';track.appendChild(fill);
         const pct=document.createElement('div');pct.className='muted';pct.style.cssText='text-align:right;margin-top:5px;font-weight:800';pct.textContent=percent+'%';
         const goalLink=document.createElement('a');goalLink.href=SECTION_ROUTES.financePanel+'#'+encodeURIComponent(goal.id);goalLink.textContent='ОТКРЫТЬ ЦЕЛЬ ↗';goalLink.style.cssText='display:inline-block;margin-top:12px;color:var(--accent-text);font-size:11px;font-weight:900;text-decoration:none';
-        card.append(title,desc,stats,track,pct,goalLink);
+        const exportGoal=document.createElement('button');exportGoal.type='button';exportGoal.className='small-btn';exportGoal.textContent='СОХРАНИТЬ ШКАЛУ КАРТИНКОЙ';exportGoal.style.cssText='display:block;width:100%;margin-top:10px;padding:11px';
+        exportGoal.addEventListener('click',()=>{
+          const canvas=document.createElement('canvas');canvas.width=1200;canvas.height=650;const ctx=canvas.getContext('2d');
+          const bg=ctx.createLinearGradient(0,0,1200,650);bg.addColorStop(0,'#082b60');bg.addColorStop(1,'#06172f');ctx.fillStyle=bg;ctx.fillRect(0,0,1200,650);
+          ctx.fillStyle='#78eaff';ctx.font='800 30px Arial';ctx.fillText('СС «ФУТБОЛЁРЫ» · ФИНАНСОВАЯ ЦЕЛЬ',72,82);
+          ctx.fillStyle='#ffffff';ctx.font='900 54px Arial';let heading=String(goal.title||'Финансовая цель');while(ctx.measureText(heading).width>1050&&heading.length>4)heading=heading.slice(0,-2)+'…';ctx.fillText(heading,72,178);
+          ctx.fillStyle='#c8d9ef';ctx.font='26px Arial';const descriptionText=String(goal.description||'Поддержи нашу общую цель!').replace(/\s+/g,' ').slice(0,150);ctx.fillText(descriptionText,72,232);
+          ctx.fillStyle='#ffffff';ctx.font='800 38px Arial';ctx.fillText(financeMoney(current),72,330);
+          ctx.fillStyle='#a9c1df';ctx.font='26px Arial';ctx.fillText('СОБРАНО ИЗ '+financeMoney(target),72,374);
+          const x=72,y=425,w=1056,h=42;ctx.fillStyle='rgba(255,255,255,.18)';ctx.beginPath();ctx.roundRect(x,y,w,h,21);ctx.fill();
+          const fw=Math.max(0,Math.min(w,w*percent/100));if(fw>0){const fg=ctx.createLinearGradient(x,y,x+w,y);fg.addColorStop(0,'#16c9f4');fg.addColorStop(1,'#8df4ff');ctx.fillStyle=fg;ctx.beginPath();ctx.roundRect(x,y,Math.max(42,fw),h,21);ctx.fill();}
+          ctx.fillStyle='#ffffff';ctx.font='900 48px Arial';ctx.fillText(percent+'%',72,545);
+          ctx.fillStyle='#9bb6d5';ctx.font='22px Arial';ctx.fillText('Вместе мы сможем больше!',72,595);
+          canvas.toBlob(blob=>{if(!blob){alert('Не удалось создать изображение.');return;}const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='ЦЕЛЬ_'+String(goal.title||'ФУТБОЛЁРЫ').replace(/[^a-zа-яё0-9_-]+/gi,'_').slice(0,50)+'.png';a.click();setTimeout(()=>URL.revokeObjectURL(url),1500);},'image/png');
+        });
+        card.append(title,desc,stats,track,pct,goalLink,exportGoal);
         if(isAdmin){
           const editor=document.createElement('div');editor.style.cssText='display:grid;gap:7px;margin-top:12px;padding-top:12px;border-top:1px solid var(--border-color)';
           const name=document.createElement('input');name.className='field';name.maxLength=120;name.value=goal.title;name.placeholder='Название';

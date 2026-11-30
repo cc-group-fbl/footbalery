@@ -2243,7 +2243,7 @@
       const dateTime=value=>{const m=String(value||'').match(/^(\d{1,2})[.\/-](\d{1,2})[.\/-](\d{4})$/);return m?Date.UTC(Number(m[3]),Number(m[2])-1,Number(m[1])):0;};
       const teamKey=value=>{const v=norm(value);return v==='фк деревенские'?'home':v==='фк городские'?'away':null;};
       const ensureSeason=key=>{if(!seasonWarnings[key])seasonWarnings[key]={blankEvent:0,missingTeamCards:0,invalidQuantity:0};return seasons[key]||(seasons[key]={season:key,source_rows:0,matchesByDate:{},playersByName:{},warnings:[],totals:{goals:0,own_goals:0,yellow_cards:0,red_cards:0,penalties_scored:0,penalties_missed:0,mvp:0}});};
-      const addPlayer=(season,name)=>{const key=norm(name);if(!key)return null;const store=season.playersByName;return store[key]||(store[key]={name:String(name).trim(),goals:0,own_goals:0,yellow_cards:0,red_cards:0,penalties_scored:0,penalties_missed:0,mvp:0,appearanceDates:{},teams:{}});};
+      const addPlayer=(season,name)=>{const key=norm(name);if(!key)return null;const store=season.playersByName;return store[key]||(store[key]={name:String(name).trim(),goals:0,own_goals:0,yellow_cards:0,red_cards:0,penalties_scored:0,penalties_missed:0,mvp:0,matches:0,teams:{}});};
       rows.slice(1).forEach((r,rowIndex)=>{
         const event=String(r[eventCol]||'').trim(),rawSeason=String(r[seasonCol]||''),seasonKey=validSeason(rawSeason);
         if(!/^д\s*[×xх]\s*г/i.test(rawSeason.trim()))return;
@@ -2262,7 +2262,7 @@
           match.has_lineups=true;
           if(team&&playerName){
             playerName.split(',').map(x=>x.trim()).filter(Boolean).forEach(name=>{
-              const p=addPlayer(season,name);if(p){p.appearanceDates[date]=true;p.teams[team]=true;}
+              const p=addPlayer(season,name);if(p){p.matches++;p.teams[team]=true;}
             });
           }
           return;
@@ -2311,7 +2311,7 @@
         const players=Object.values(season.playersByName).map(p=>({
           name:p.name,goals:p.goals,own_goals:p.own_goals,yellow_cards:p.yellow_cards,red_cards:p.red_cards,
           penalties_scored:p.penalties_scored,penalties_missed:p.penalties_missed,mvp:p.mvp,
-          matches:Object.keys(p.appearanceDates).length,teams:Object.keys(p.teams)
+          matches:p.matches||0,teams:Object.keys(p.teams)
         })).sort((a,b)=>b.goals-a.goals||b.mvp-a.mvp||a.name.localeCompare(b.name,'ru'));
         season.matches=matches;season.standings={home,away};
         season.players=players;delete season.matchesByDate;delete season.playersByName;

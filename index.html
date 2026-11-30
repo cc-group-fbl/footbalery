@@ -1819,11 +1819,12 @@
     }
     function addTournamentResultsTools(root,table,stage){
       const tools=document.createElement('div');tools.style.cssText='display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0 0 12px';
-      const save=document.createElement('button');save.type='button';save.className='small-btn';save.textContent='📷 СОХРАНИТЬ ТАБЛИЦУ КАК ФОТО';save.addEventListener('click',()=>downloadTournamentTableImage(table,stage));tools.appendChild(save);
+      if(currentProfile?.role==='admin'){const save=document.createElement('button');save.type='button';save.className='small-btn';save.textContent='📷 СОХРАНИТЬ ТАБЛИЦУ КАК ФОТО';save.addEventListener('click',()=>downloadTournamentTableImage(table,stage));tools.appendChild(save);}
       const links=document.createElement('div');links.style.cssText='display:flex;flex-wrap:wrap;gap:8px;font-size:12px';const names={autumn:'🍂 Осень',winter:'❄️ Зима',spring:'🌱 Весна','summer-playoff':'☀️ Летний плей-офф',overall:'🏆 Итоги'};
       Object.entries(TOURNAMENT_RESULT_ROUTES).forEach(([key,path])=>{const link=document.createElement('a');link.href=APP_ROUTE(path);link.textContent=names[key];link.style.cssText='color:var(--accent-text);text-decoration:underline';link.addEventListener('click',event=>{event.preventDefault();openTournamentResultsRoute(key);});links.appendChild(link);});tools.appendChild(links);root.appendChild(tools);
     }
     function downloadTournamentTableImage(table,stage){
+      if(currentProfile?.role!=='admin'){alert('Сохранять изображения могут только администраторы.');return;}
       if(!table)return;const rows=Array.from(table.rows||[]);if(!rows.length)return;
       const probe=document.createElement('canvas').getContext('2d'),padX=12,padY=9,line=18,cols=Math.max(...rows.map(row=>row.cells.length)),widths=Array(cols).fill(76);
       rows.forEach(row=>Array.from(row.cells).forEach((cell,i)=>{const st=getComputedStyle(cell);probe.font=(st.fontWeight||'500')+' '+(parseFloat(st.fontSize)||12)+'px Gilroy,Arial';widths[i]=Math.min(280,Math.max(widths[i],probe.measureText(String(cell.innerText||cell.textContent||'')).width+padX*2));}));
@@ -2183,7 +2184,7 @@
           rounds.forEach((round,ri)=>{if(round.hidden){const show=document.createElement('button');show.type='button';show.className='small-btn';show.dataset.action='show-round';show.dataset.roundIndex=String(ri);show.textContent='Показать: '+(round.name||('Раунд '+(ri+1)));actions.appendChild(show);}});
           const addRound=document.createElement('button');addRound.type='button';addRound.className='small-btn';addRound.dataset.action='add-round';addRound.textContent='＋ Добавить раунд';
           if(bracket.phase==='playoff'){const preset=document.createElement('button');preset.type='button';preset.className='small-btn';preset.dataset.action='add-standard-rounds';preset.textContent='＋ Добавить стандартные раунды';actions.appendChild(preset);}
-          if(playoffVisual){const imageButton=document.createElement('button');imageButton.type='button';imageButton.className='small-btn';imageButton.dataset.action='save-bracket-image';imageButton.textContent='Скачать сетку PNG';actions.appendChild(imageButton);}
+          if(playoffVisual&&currentProfile?.role==='admin'){const imageButton=document.createElement('button');imageButton.type='button';imageButton.className='small-btn';imageButton.dataset.action='save-bracket-image';imageButton.textContent='Скачать сетку PNG';actions.appendChild(imageButton);}
           const save=document.createElement('button');save.type='button';save.className='action-btn';save.style.marginTop='0';save.dataset.action='save-bracket';save.textContent='СОХРАНИТЬ ИЗМЕНЕНИЯ';
           const del=document.createElement('button');del.type='button';del.className='small-btn';del.dataset.action='delete-bracket';del.textContent='Удалить сетку';
           actions.append(addRound,save,del);card.appendChild(actions);
@@ -2512,6 +2513,7 @@
       return data;
     }
     function saveBracketAsImage(card,bracket){
+      if(currentProfile?.role!=='admin')throw new Error('Сохранять изображения могут только администраторы.');
       const data=readBracketEditor(card,bracket),rounds=(data.rounds||[]).filter(round=>!round.hidden);
       if(!rounds.length)throw new Error('Нет включённых раундов.');
       const colWidth=280,width=rounds.length*colWidth+40,maxMatches=Math.max(1,...rounds.map(round=>(round.matches||[]).length));
@@ -2697,8 +2699,8 @@
         const fill=document.createElement('div');fill.style.cssText='height:100%;width:'+percent+'%;background:linear-gradient(90deg,#ff8c00,#ffd21f);border-radius:20px;transition:width .25s';track.appendChild(fill);
         const pct=document.createElement('div');pct.className='muted';pct.style.cssText='text-align:right;margin-top:5px;font-weight:800';pct.textContent=percent+'%';
         const goalLink=document.createElement('a');goalLink.href=SECTION_ROUTES.financePanel+'#'+encodeURIComponent(goal.id);goalLink.textContent='ОТКРЫТЬ ЦЕЛЬ ↗';goalLink.style.cssText='display:inline-block;margin-top:12px;color:var(--accent-text);font-size:11px;font-weight:900;text-decoration:none';
-        const exportGoal=document.createElement('button');exportGoal.type='button';exportGoal.className='small-btn';exportGoal.textContent='СОХРАНИТЬ ШКАЛУ КАРТИНКОЙ';exportGoal.style.cssText='display:block;width:100%;margin-top:10px;padding:11px';
-        exportGoal.addEventListener('click',()=>{
+        const exportGoal=currentProfile?.role==='admin'?document.createElement('button'):null;if(exportGoal){exportGoal.type='button';exportGoal.className='small-btn';exportGoal.textContent='СОХРАНИТЬ ШКАЛУ КАРТИНКОЙ';exportGoal.style.cssText='display:block;width:100%;margin-top:10px;padding:11px';}
+        if(exportGoal)exportGoal.addEventListener('click',()=>{
           const canvas=document.createElement('canvas');canvas.width=1200;canvas.height=650;const ctx=canvas.getContext('2d');
           const bg=ctx.createLinearGradient(0,0,1200,650);bg.addColorStop(0,'#082b60');bg.addColorStop(1,'#06172f');ctx.fillStyle=bg;ctx.fillRect(0,0,1200,650);
           ctx.fillStyle='#78eaff';ctx.font='800 30px Arial';ctx.fillText('СС «ФУТБОЛЁРЫ» · ФИНАНСОВАЯ ЦЕЛЬ',72,82);
@@ -2712,7 +2714,7 @@
           ctx.fillStyle='#9bb6d5';ctx.font='22px Arial';ctx.fillText('Вместе мы сможем больше!',72,595);
           canvas.toBlob(blob=>{if(!blob){alert('Не удалось создать изображение.');return;}const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='ЦЕЛЬ_'+String(goal.title||'ФУТБОЛЁРЫ').replace(/[^a-zа-яё0-9_-]+/gi,'_').slice(0,50)+'.png';a.click();setTimeout(()=>URL.revokeObjectURL(url),1500);},'image/png');
         });
-        card.append(title,desc,stats,track,pct,goalLink,exportGoal);
+        card.append(title,desc,stats,track,pct,goalLink);if(exportGoal)card.appendChild(exportGoal);
         if(isAdmin){
           const editor=document.createElement('div');editor.style.cssText='display:grid;gap:7px;margin-top:12px;padding-top:12px;border-top:1px solid var(--border-color)';
           const name=document.createElement('input');name.className='field';name.maxLength=120;name.value=goal.title;name.placeholder='Название';
@@ -3570,6 +3572,7 @@
       label.append(checkbox,caption);card.appendChild(label);
     }
     function downloadSelectedScheduleImage(){
+      if(currentProfile?.role!=='admin'){alert('Сохранять изображения могут только администраторы.');return;}
       const selected=scheduleRowsForImage.filter(x=>scheduleImageSelection.has(String(x.id)));
       if(!selected.length){alert('Сначала отметь хотя бы один матч.');return;}
       const width=1400,pad=72,header=220,rowHeight=154,gap=18;
@@ -3645,9 +3648,7 @@
         filters.append(tournamentLabel,fromLabel,toLabel,actions);root.appendChild(filters);
         const imageTools=document.createElement('div');imageTools.style.cssText='display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin:0 0 14px;padding:12px;border:1px solid rgba(158,216,255,.3);border-radius:12px;background:rgba(20,65,95,.12)';
         const imageInfo=document.createElement('div');imageInfo.style.cssText='font-size:12px;color:var(--muted,#9aa)';imageInfo.id='scheduleImageSelectionCount';imageInfo.textContent='Выбрано матчей: '+scheduleImageSelection.size;
-        const imageButton=document.createElement('button');imageButton.type='button';imageButton.className='action-btn';imageButton.id='downloadScheduleImageButton';imageButton.textContent='СОХРАНИТЬ ВЫБРАННОЕ КАК PNG';imageButton.disabled=!scheduleImageSelection.size;imageButton.style.cssText='width:auto;margin:0;padding:10px 14px';
-        imageButton.addEventListener('click',downloadSelectedScheduleImage);
-        imageTools.append(imageInfo,imageButton);root.appendChild(imageTools);
+        if(currentProfile?.role==='admin'){const imageButton=document.createElement('button');imageButton.type='button';imageButton.className='action-btn';imageButton.id='downloadScheduleImageButton';imageButton.textContent='СОХРАНИТЬ ВЫБРАННОЕ КАК PNG';imageButton.disabled=!scheduleImageSelection.size;imageButton.style.cssText='width:auto;margin:0;padding:10px 14px';imageButton.addEventListener('click',downloadSelectedScheduleImage);imageTools.append(imageInfo,imageButton);root.appendChild(imageTools);}
         const applyFilters=()=>{scheduleFilters={tournament:tournamentSelect.value,from:fromInput.value,to:toInput.value};loadSchedule();};
         tournamentSelect.addEventListener('change',applyFilters);
         fromInput.addEventListener('change',applyFilters);
@@ -4103,7 +4104,7 @@
         matchGroups.forEach(matchRows=>{
           const matchBox=document.createElement('div');matchBox.style.cssText='margin:10px 0;padding:10px;border:1px solid rgba(255,255,255,.12);border-radius:10px;background:rgba(0,0,0,.12)';
           const matchTitle=document.createElement('strong');matchTitle.style.cssText='display:block;margin-bottom:8px;color:var(--accent-text)';matchTitle.textContent=(matchRows[0].matches?.title||'Матч')+(matchRows[0].matches?.match_time?' · '+matchRows[0].matches.match_time:'');matchBox.appendChild(matchTitle);
-          const exportButton=document.createElement('button');exportButton.type='button';exportButton.className='small-btn';exportButton.style.marginBottom='8px';exportButton.textContent='🖼️ СКАЧАТЬ СОСТАВЫ КОМАНД PNG';exportButton.addEventListener('click',()=>downloadMatchApplicationsImage(matchRows,directory,day));matchBox.appendChild(exportButton);
+          if(currentProfile?.role==='admin'){const exportButton=document.createElement('button');exportButton.type='button';exportButton.className='small-btn';exportButton.style.marginBottom='8px';exportButton.textContent='🖼️ СКАЧАТЬ СОСТАВЫ КОМАНД PNG';exportButton.addEventListener('click',()=>downloadMatchApplicationsImage(matchRows,directory,day));matchBox.appendChild(exportButton);}
           const teamOrder=['ДЕРЕВЕНСКИЕ','ГОРОДСКИЕ'];
           teamOrder.forEach(teamName=>{
             const teamRows=matchRows.filter(a=>normalizeTeamName(a.team)===normalizeTeamName(teamName));
@@ -4119,6 +4120,7 @@
     }
 
     function downloadMatchApplicationsImage(rows,directory,day){
+      if(currentProfile?.role!=='admin'){alert('Сохранять изображения могут только администраторы.');return;}
       const canvas=document.createElement('canvas');canvas.width=1536;canvas.height=1536;
       const ctx=canvas.getContext('2d');if(!ctx)return alert('Не удалось подготовить изображение.');
       const winter=document.body.classList.contains('winter-theme'),spring=document.body.classList.contains('spring-theme'),summer=document.body.classList.contains('summer-theme');
@@ -5062,7 +5064,7 @@
       const root=$('teamGeneratorHistory');if(root)root.textContent='Загружаем историю…';
       try{renderTeamGeneratorHistory(await readTeamGeneratorHistory());}catch(e){if(root)root.textContent='Не удалось загрузить историю: '+e.message;}
     }
-    function downloadTeamVariantImage(teams,n){const w=1200,p=54,cols=Math.min(teams.length,2),rows=Math.ceil(teams.length/cols),cw=(w-108-22*(cols-1))/cols,hs=teams.map(t=>150+t.players.length*48),rh=Array.from({length:rows},(_,r)=>Math.max(...hs.slice(r*cols,(r+1)*cols))),gap=24,h=190+rh.reduce((a,b)=>a+b,0)+gap*(rows+1)+80,c=document.createElement('canvas');c.width=w;c.height=h;const x=c.getContext('2d'),g=x.createLinearGradient(0,0,w,h);g.addColorStop(0,'#124579');g.addColorStop(1,'#071b34');x.fillStyle=g;x.fillRect(0,0,w,h);x.fillStyle='#fff';x.font='900 48px Arial';x.fillText('ФУТБОЛЁРЫ',p,78);x.fillStyle='#8feaff';x.font='700 34px Arial';x.fillText('СОСТАВЫ · ВАРИАНТ '+n,p,132);const d=Math.max(...teams.map(t=>t.skill))-Math.min(...teams.map(t=>t.skill));x.fillStyle='#c8e8ff';x.font='24px Arial';x.fillText('Разница силы: '+d+' баллов',p,174);teams.forEach((t,i)=>{const r=Math.floor(i/cols),col=i%cols,a=p+col*(cw+22),b=190+gap+r*(rh[r]+gap);x.fillStyle='#10365f';x.strokeStyle='#4b91c5';x.lineWidth=2;x.beginPath();x.roundRect(a,b,cw,hs[i],18);x.fill();x.stroke();x.fillStyle='#8feaff';x.font='800 29px Arial';x.fillText('КОМАНДА '+t.number,a+20,b+42);x.fillStyle='#fff';x.font='700 24px Arial';x.fillText('СИЛА: '+t.skill,a+20,b+80);let y=b+120;t.players.forEach(p=>{let name=p.name+(t.captainId===p.id?' · К':'')+(t.keeperId===p.id?' · В':'');x.font='22px Arial';while(x.measureText(name).width>cw-100&&name.length>4)name=name.slice(0,-2)+'…';x.fillStyle='#fff';x.fillText(name,a+20,y);x.textAlign='right';x.fillStyle='#9feaff';x.fillText(String(p.skill),a+cw-20,y);x.textAlign='left';y+=48;});});c.toBlob(blob=>{if(!blob)return setMessage('teamGeneratorMessage','Не удалось создать PNG.',true);const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='СОСТАВЫ_'+n+'.png';a.click();setTimeout(()=>URL.revokeObjectURL(url),1500);},'image/png');}function renderTeamGeneratorResults(results){
+    function downloadTeamVariantImage(teams,n){if(currentProfile?.role!=='admin'){alert('Сохранять изображения могут только администраторы.');return;}const w=1200,p=54,cols=Math.min(teams.length,2),rows=Math.ceil(teams.length/cols),cw=(w-108-22*(cols-1))/cols,hs=teams.map(t=>150+t.players.length*48),rh=Array.from({length:rows},(_,r)=>Math.max(...hs.slice(r*cols,(r+1)*cols))),gap=24,h=190+rh.reduce((a,b)=>a+b,0)+gap*(rows+1)+80,c=document.createElement('canvas');c.width=w;c.height=h;const x=c.getContext('2d'),g=x.createLinearGradient(0,0,w,h);g.addColorStop(0,'#124579');g.addColorStop(1,'#071b34');x.fillStyle=g;x.fillRect(0,0,w,h);x.fillStyle='#fff';x.font='900 48px Arial';x.fillText('ФУТБОЛЁРЫ',p,78);x.fillStyle='#8feaff';x.font='700 34px Arial';x.fillText('СОСТАВЫ · ВАРИАНТ '+n,p,132);const d=Math.max(...teams.map(t=>t.skill))-Math.min(...teams.map(t=>t.skill));x.fillStyle='#c8e8ff';x.font='24px Arial';x.fillText('Разница силы: '+d+' баллов',p,174);teams.forEach((t,i)=>{const r=Math.floor(i/cols),col=i%cols,a=p+col*(cw+22),b=190+gap+r*(rh[r]+gap);x.fillStyle='#10365f';x.strokeStyle='#4b91c5';x.lineWidth=2;x.beginPath();x.roundRect(a,b,cw,hs[i],18);x.fill();x.stroke();x.fillStyle='#8feaff';x.font='800 29px Arial';x.fillText('КОМАНДА '+t.number,a+20,b+42);x.fillStyle='#fff';x.font='700 24px Arial';x.fillText('СИЛА: '+t.skill,a+20,b+80);let y=b+120;t.players.forEach(p=>{let name=p.name+(t.captainId===p.id?' · К':'')+(t.keeperId===p.id?' · В':'');x.font='22px Arial';while(x.measureText(name).width>cw-100&&name.length>4)name=name.slice(0,-2)+'…';x.fillStyle='#fff';x.fillText(name,a+20,y);x.textAlign='right';x.fillStyle='#9feaff';x.fillText(String(p.skill),a+cw-20,y);x.textAlign='left';y+=48;});});c.toBlob(blob=>{if(!blob)return setMessage('teamGeneratorMessage','Не удалось создать PNG.',true);const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='СОСТАВЫ_'+n+'.png';a.click();setTimeout(()=>URL.revokeObjectURL(url),1500);},'image/png');}function renderTeamGeneratorResults(results){
       teamGeneratorCurrentResults=results;const root=$('teamGeneratorResults');root.replaceChildren();
       results.forEach((teams,index)=>{
         const card=document.createElement('div');card.className='admin-section';card.style.marginTop='10px';

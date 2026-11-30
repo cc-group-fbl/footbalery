@@ -2353,18 +2353,31 @@
         rows.forEach(row=>{const tr=dgStatsElement('tr');row.forEach((cell,i)=>tr.appendChild(dgStatsElement('td',i===0?(cell.className||''):'',cell.value??cell)));tbody.appendChild(tr);});
         t.appendChild(tbody);wrap.appendChild(t);block.appendChild(wrap);
         if(currentProfile?.role==='admin'){
-          const save=dgStatsElement('button','small-btn dg-stats-save-image','⬇ СОХРАНИТЬ ТАБЛИЦУ КАК PNG');
+          const save=dgStatsElement('button','small-btn dg-stats-save-image','⬇ СОХРАНИТЬ РАЗВЁРНУТУЮ ТАБЛИЦУ КАК PNG');
           save.type='button';save.style.cssText='margin:8px 0 2px;width:100%';
           save.addEventListener('click',async()=>{
             if(typeof window.html2canvas!=='function'){alert('Не удалось загрузить модуль создания изображения. Проверьте подключение к интернету.');return;}
-            const previous=save.textContent;save.disabled=true;save.textContent='СОЗДАЁМ ИЗОБРАЖЕНИЕ…';
+            const previous=save.textContent;save.disabled=true;save.textContent='СОЗДАЁМ ТАБЛИЦУ…';
+            const report=document.createElement('div');
+            report.style.cssText='position:fixed;left:-20000px;top:0;width:1800px;padding:64px 72px;background:#fff;color:#172033;font-family:Arial,sans-serif;box-sizing:border-box;z-index:-1';
+            const heading=document.createElement('div');heading.textContent=(block.previousElementSibling?.textContent||'СТАТИСТИКА').toLocaleUpperCase('ru');heading.style.cssText='font-size:38px;font-weight:900;letter-spacing:1px;margin:0 0 12px;color:#10243a';
+            const subtitle=document.createElement('div');subtitle.textContent='СС «ФУТБОЛЁРЫ» · ДЕРЕВЕНСКИЕ × ГОРОДСКИЕ · СЕЗОН '+seasonKey;subtitle.style.cssText='font-size:20px;font-weight:700;color:#52708d;margin-bottom:34px';
+            const clone=t.cloneNode(true);clone.style.cssText='width:100%;border-collapse:collapse;table-layout:auto;font-size:23px;background:#fff;color:#172033';
+            clone.querySelectorAll('th').forEach(el=>el.style.cssText='padding:20px 16px;background:#123b62;color:#fff;border:2px solid #d5e0ea;text-align:left;font-size:20px;font-weight:800;white-space:normal');
+            clone.querySelectorAll('td').forEach(el=>el.style.cssText='padding:19px 16px;border:2px solid #d5e0ea;font-size:22px;line-height:1.35;white-space:normal;overflow-wrap:anywhere');
+            clone.querySelectorAll('tbody tr:nth-child(even)').forEach(el=>el.style.background='#edf4fa');
+            const legends={
+              'Команда':'И — сыграно матчей; В — победы; Н — ничьи; П — поражения; ЗМ — забитые мячи; ПМ — пропущенные мячи; РМ — разница мячей; О — очки.',
+              '№':'Матчи* — количество матчей, в которых игрок указан в составе; АГ — автоголы (мячи в собственные ворота); ПЗ — забитые пенальти; ПН — незабитые пенальти; % — точность пенальти; ЖК — жёлтые карточки; КК — красные карточки; MVP — признания лучшим игроком матча.'
+            };
+            const legend=document.createElement('div');legend.textContent=headers[0]==='Команда'?legends['Команда']:legends['№'];legend.style.cssText='margin-top:28px;padding:22px 26px;background:#eef4f8;border-left:7px solid #2e79b8;font-size:19px;line-height:1.6;color:#253b50';
+            const footer=document.createElement('div');footer.textContent='Сформировано по данным статистики Footbalery';footer.style.cssText='margin-top:28px;font-size:16px;color:#718096;text-align:right';
+            report.append(heading,subtitle,clone,legend,footer);document.body.appendChild(report);
             try{
-              const canvas=await window.html2canvas(wrap,{backgroundColor:getComputedStyle(document.body).backgroundColor||'#ffffff',scale:2,useCORS:true,logging:false});
-              const link=document.createElement('a');
-              link.download='ДГ-'+(seasonKey.replace('/','-'))+'-'+(block.querySelector('table')?.previousElementSibling?.textContent||'таблица').toLowerCase().replace(/[^a-zа-яё0-9-]+/gi,'-')+'.png';
-              link.href=canvas.toDataURL('image/png');link.click();
+              const canvas=await window.html2canvas(report,{backgroundColor:'#ffffff',scale:2,useCORS:true,logging:false,width:1800,windowWidth:1800});
+              const link=document.createElement('a');link.download='ДГ-'+seasonKey.replace('/','-')+'-'+(heading.textContent||'таблица').toLowerCase().replace(/[^a-zа-яё0-9-]+/gi,'-')+'.png';link.href=canvas.toDataURL('image/png');link.click();
             }catch(error){console.error('Ошибка сохранения таблицы:',error);alert('Не удалось сохранить таблицу: '+(error?.message||error));}
-            finally{save.disabled=false;save.textContent=previous;}
+            finally{report.remove();save.disabled=false;save.textContent=previous;}
           });
           block.appendChild(save);
         }

@@ -1272,7 +1272,7 @@
         const title=document.createElement('a');title.className='news-title';title.href=SECTION_ROUTES.newsPanel+'#'+encodeURIComponent(n.id);title.style.cssText='display:block;color:inherit;text-decoration:none';title.textContent=n.title;item.appendChild(title);
         const meta=document.createElement('div');meta.className='news-meta';meta.textContent='От: '+(names[n.author_id]||'ФУТБОЛЁРЫ')+' · '+new Date(n.created_at).toLocaleString('ru-RU')+(readSet.has(n.id)?'':' · НОВОЕ');item.appendChild(meta);
         if(n.image_url){const img=document.createElement('img');img.className='news-image';img.src=n.image_url;img.alt='Изображение к новости';img.loading='lazy';img.onerror=()=>img.remove();item.appendChild(img);}
-        const body=document.createElement('div');body.className='news-body';body.textContent=n.body;item.appendChild(body);
+        const body=document.createElement('div');body.className='news-body';const vkMarker='\n\nОригинал публикации ВКонтакте: ';const vkAt=(n.body||'').lastIndexOf(vkMarker);body.textContent=vkAt>=0?n.body.slice(0,vkAt):n.body;item.appendChild(body);if(vkAt>=0){const original=(n.body||'').slice(vkAt+vkMarker.length).trim();if(/^https:\/\/(?:m\.)?(?:vk\.ru|vk\.com)\//i.test(original)){const source=document.createElement('a');source.href=original;source.target='_blank';source.rel='noopener noreferrer';source.textContent='Открыть оригинальную публикацию ВК';source.style.cssText='display:inline-block;margin-top:8px;color:var(--accent-text);font-size:12px;font-weight:800';item.appendChild(source);}}
         const attachments=filesByNews.get(n.id)||[];
         for(const file of attachments){
           const url=signedByPath.get(file.file_path);if(!url)continue;

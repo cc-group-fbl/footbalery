@@ -2003,6 +2003,18 @@
           const pb=document.createElement('tbody');list.forEach((p,i)=>{const tr=document.createElement('tr');[i+1,p.name,p.goals,p.yellow,p.red].forEach(v=>{const td=document.createElement('td');td.textContent=String(v);tr.appendChild(td);});pb.appendChild(tr);});pt.appendChild(pb);pw.appendChild(pt);root.appendChild(pw);
         }else{const note=document.createElement('div');note.className='muted';note.textContent='Индивидуальная статистика появится после одобрения электронных протоколов с показателями игроков.';root.appendChild(note);}
         const summary=document.createElement('div');summary.className='muted';summary.style.marginTop='10px';summary.textContent='Матчей в расписании: '+matches.length+' · со счётом: '+scores.length;root.appendChild(summary);
+        if(currentProfile?.role==='admin'){
+          const exportButton=document.createElement('button');exportButton.type='button';exportButton.className='small-btn';exportButton.textContent='⬇ СОХРАНИТЬ СТАТИСТИКУ КАК PNG';exportButton.style.cssText='display:block;width:100%;margin-top:12px';
+          exportButton.addEventListener('click',async()=>{
+            if(typeof window.html2canvas!=='function'){alert('Не удалось загрузить модуль создания изображения.');return;}
+            exportButton.disabled=true;const previous=exportButton.textContent;exportButton.textContent='ГОТОВИМ ИЗОБРАЖЕНИЕ…';exportButton.style.display='none';
+            try{
+              const canvas=await window.html2canvas(root,{backgroundColor:getComputedStyle(document.body).backgroundColor||'#ffffff',scale:2,useCORS:true,logging:false});
+              canvas.toBlob(blob=>{if(!blob){alert('Не удалось создать изображение статистики.');return;}const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='СТАТИСТИКА_'+String(item.name||'ТУРНИР').replace(/[^a-zа-яё0-9_-]+/gi,'_').slice(0,60)+'.png';a.click();setTimeout(()=>URL.revokeObjectURL(url),1500);},'image/png');
+            }catch(error){console.error('Ошибка экспорта статистики турнира:',error);alert('Не удалось сохранить статистику: '+(error?.message||error));}
+            finally{exportButton.style.display='block';exportButton.disabled=false;exportButton.textContent=previous;}
+          });root.appendChild(exportButton);
+        }
       }catch(error){root.textContent='Не удалось загрузить статистику турнира: '+(error?.message||error);}
     }
     function tournamentSafeText(value){return String(value??'');}

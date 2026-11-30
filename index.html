@@ -685,6 +685,7 @@
           <label class="candidate"><input type="radio" name="newsDelivery" value="now" checked><span style="font-size:13px">Опубликовать сейчас</span></label>
           <label class="candidate"><input type="radio" name="newsDelivery" value="scheduled"><span style="font-size:13px">Отложенная отправка</span></label>
           <div id="newsScheduleWrap" class="hidden"><label class="muted" for="newsScheduledAt">Дата и время публикации<input id="newsScheduledAt" class="field" type="datetime-local"></label><div class="muted" style="text-align:left">Время указывается по часовому поясу устройства администратора. Отложенные новости публикуются автоматически.</div></div>
+          <label class="muted" for="newsVkUrl">Ссылка на публикацию ВКонтакте (необязательно)</label><input id="newsVkUrl" class="field" type="url" placeholder="https://vk.ru/wall-…"><div class="muted" style="text-align:left;margin:4px 0 10px">Вставь ссылку, скопируй текст публикации в поля ниже и при необходимости добавь фото. На сайте появится пометка ВК и ссылка на оригинал.</div>
           <label class="muted" for="newsTitle">Заголовок новости</label><input id="newsTitle" class="field" maxlength="180" placeholder="Например: Изменение расписания" required>
           <label class="muted" for="newsBody">Текст сообщения</label><textarea id="newsBody" class="field" rows="5" maxlength="8000" placeholder="Введите текст новости…" required style="resize:vertical"></textarea>
           <label class="muted" for="newsImage">Ссылка на изображение (необязательно)</label><input id="newsImage" class="field" type="url" placeholder="https://…">
@@ -1337,7 +1338,7 @@
     }
     function resetNewsEditor() {
       editingNewsId=null;newsAttachmentsToRemove=[];
-      $('createNewsForm').reset();
+      $('createNewsForm').reset();if($('newsVkUrl'))$('newsVkUrl').value='';
       document.querySelectorAll('input[name="newsAudience"]').forEach(x=>x.disabled=false);
       $('newsRecipientsWrap').classList.add('hidden');$('newsEditWrap').classList.add('hidden');
       $('newsEditAttachments').replaceChildren();$('newsAttachmentFiles').value='';$('newsScheduleWrap')?.classList.add('hidden');
@@ -1367,7 +1368,8 @@
     async function createNews(e) {
       e.preventDefault();
       if(!currentUser||currentProfile?.role!=='admin')return setMessage('createNewsMessage','Публиковать и редактировать новости может только администратор.',true);
-      const title=$('newsTitle')?.value.trim()||'',body=$('newsBody')?.value.trim()||'',image_url=$('newsImage')?.value.trim()||'';
+      const rawTitle=$('newsTitle')?.value.trim()||'',rawBody=$('newsBody')?.value.trim()||'',image_url=$('newsImage')?.value.trim()||'',vkUrl=$('newsVkUrl')?.value.trim()||'';
+      const title=(vkUrl&&!/^ВК\s*[·|—-]/i.test(rawTitle)?'ВК · ':'')+rawTitle;const body=rawBody+(vkUrl?'\n\nОригинал публикации ВКонтакте: '+vkUrl:'');
       const visibility=document.querySelector('input[name="newsAudience"]:checked')?.value||'all';
       const recipientIds=[...document.querySelectorAll('input[name="newsRecipient"]:checked')].map(x=>x.value);
       const files=$('newsAttachmentFiles')?.files||[];
@@ -1375,6 +1377,7 @@
       if(!title||!body)return setMessage('createNewsMessage','Заполните заголовок и текст.',true);
       if(!editingNewsId&&visibility==='selected'&&!recipientIds.length)return setMessage('createNewsMessage','Выберите хотя бы одного получателя.',true);
       if(image_url&&!/^https:\/\//i.test(image_url))return setMessage('createNewsMessage','Ссылка на изображение должна начинаться с https://',true);
+      if(vkUrl&&!/^https:\/\/(?:m\.)?(?:vk\.ru|vk\.com)\//i.test(vkUrl))return setMessage('createNewsMessage','Укажи корректную ссылку на публикацию vk.ru или vk.com.',true);
       const btn=$('publishNewsButton');btn.disabled=true;setMessage('createNewsMessage',editingNewsId?'Сохраняем изменения…':'Публикуем новость…');
       try {
         if(!editingNewsId&&delivery==='scheduled'){

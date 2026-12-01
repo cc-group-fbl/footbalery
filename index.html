@@ -328,6 +328,26 @@
   @media(max-width:360px){.bracket-match{grid-template-columns:minmax(0,1fr) 88px minmax(0,1fr);gap:4px}.bracket-team input,.bracket-score{font-size:10px}}
 
 
+
+  /* Полноэкранный интерфейс чата в стиле мессенджера */
+  #accountPanel.chat-thread-open #chatsPanel{position:fixed!important;inset:0!important;z-index:9998!important;width:100vw!important;height:100dvh!important;max-width:none!important;max-height:100dvh!important;margin:0!important;padding:calc(12px + env(safe-area-inset-top)) 14px calc(10px + env(safe-area-inset-bottom))!important;border:0!important;border-radius:0!important;overflow:hidden!important;display:flex!important;flex-direction:column!important;background:var(--card-bg,#101722)!important;box-sizing:border-box!important}
+  #accountPanel.chat-thread-open #chatsPanel>h2,#accountPanel.chat-thread-open #chatsPanel>.muted{display:none!important}
+  #accountPanel.chat-thread-open #chatThread{flex:1 1 auto!important;min-height:0!important;height:100%!important;margin:0!important;display:flex!important;flex-direction:column!important;overflow:hidden!important}
+  #accountPanel.chat-thread-open #chatThread>#backToChatList{align-self:flex-start;flex:0 0 auto;margin:0 0 8px}
+  #accountPanel.chat-thread-open #chatThreadTitle{flex:0 0 auto;margin:4px 0!important;font-size:20px}
+  #accountPanel.chat-thread-open #chatThreadMembers{flex:0 0 auto;max-height:42px;overflow:auto;margin-bottom:8px!important;font-size:11px}
+  #accountPanel.chat-thread-open #chatMessages{flex:1 1 auto!important;height:auto!important;min-height:0!important;max-height:none!important;border-radius:14px;margin:0!important;overscroll-behavior:contain}
+  #accountPanel.chat-thread-open #chatSendForm{flex:0 0 auto;position:relative!important;margin-top:8px!important;padding:8px 0 calc(8px + env(safe-area-inset-bottom))!important}
+  #accountPanel.chat-thread-open #chatMessageInput{font-size:16px;min-height:44px}
+  #accountPanel.chat-thread-open #chatSelectedFiles,#accountPanel.chat-thread-open #chatSendMessage{flex:0 0 auto}
+  .chat-inline-link{color:#7bdcff;text-decoration:underline;text-underline-offset:2px;overflow-wrap:anywhere}
+  .chat-news-preview{display:flex;gap:10px;align-items:stretch;max-width:520px;margin:9px 0 4px;padding:8px;border:1px solid rgba(105,196,235,.28);border-radius:12px;background:rgba(0,0,0,.2);color:inherit;text-decoration:none;overflow:hidden}
+  .chat-news-preview img{width:104px;min-width:104px;height:76px;object-fit:cover;border-radius:8px;background:rgba(255,255,255,.06)}
+  .chat-news-preview-copy{display:flex;min-width:0;flex-direction:column;gap:4px;justify-content:center}
+  .chat-news-preview-copy strong{font-size:12px;line-height:1.35}
+  .chat-news-preview-copy>span{font-size:11px;line-height:1.35;opacity:.78;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+  .chat-news-preview-copy small{font-size:9px;opacity:.55;text-transform:uppercase;letter-spacing:.4px}
+  @media(max-width:640px){#accountPanel.chat-thread-open #chatsPanel{padding-left:10px!important;padding-right:10px!important}.chat-news-preview img{width:88px;min-width:88px;height:68px}}
 </style>
 </head>
 <body class="theme-loading">
@@ -1612,8 +1632,9 @@
       }
       (profiles||[]).filter(p=>p.user_id!==currentUser.id).forEach(p=>{
         const label=document.createElement('label');label.className='chat-user-choice';const input=document.createElement('input');input.type='checkbox';input.value=p.user_id;
-        const exists=existingDirectPeers.has(p.user_id);const name=document.createElement('span');name.textContent=chatDisplayName(p)+(exists?' · уже есть чат':'');
-        if(exists){input.disabled=true;label.style.opacity='.48';}label.append(input,name);root.append(label);
+        const exists=existingDirectPeers.has(p.user_id);input.dataset.existingDirect=exists?'true':'false';
+        const name=document.createElement('span');name.textContent=chatDisplayName(p)+(exists?' · личный чат уже есть (можно добавить в группу)':'');
+        label.append(input,name);root.append(label);
       });
       if(!root.children.length)root.textContent='Пока нет других пользователей.';
     }
@@ -1646,6 +1667,31 @@
         button.addEventListener('click',()=>openChat(conversation.id).catch(e=>{console.error(e);setMessage('chatSendMessage','Не удалось открыть чат: '+(e.message||'ошибка'),true);}));root.append(button);
       });
     }
+    async function renderChatMessageBody(container,text){
+      const raw=String(text||'');const urlPattern=/https?:\\/\\/[^\\s<>"']+/gi;let cursor=0,match;const previews=[];
+      while((match=urlPattern.exec(raw))){const start=match.index;const end=urlPattern.lastIndex;const before=raw.slice(cursor,start);if(before)container.append(document.createTextNode(before));
+        let href=match[0].replace(/[),.!?;:]+$/,'');const trailing=match[0].slice(href.length);let url=null;try{url=new URL(href);}catch(_){}
+        if(!url||!['http:','https:'].includes(url.protocol)){container.append(document.createTextNode(match[0]));cursor=end;continue;}
+        const anchor=document.createElement('a');anchor.href=url.href;anchor.target='_blank';anchor.rel='noopener noreferrer';anchor.className='chat-inline-link';anchor.textContent=href;container.append(anchor);if(trailing)container.append(document.createTextNode(trailing));
+        if(url.origin===location.origin&&/\\/news(?:\\/|$)|\\/news\\.html/i.test(url.pathname))previews.push({url:url.href,anchor});
+        cursor=end;
+      }
+      if(cursor<raw.length)container.append(document.createTextNode(raw.slice(cursor)));
+      for(const entry of previews){
+        try{
+          const response=await fetch(entry.url,{credentials:'same-origin',cache:'no-store'});if(!response.ok)continue;
+          const html=await response.text();const doc=new DOMParser().parseFromString(html,'text/html');
+          const meta=(key,attr='property')=>doc.querySelector('meta['+attr+'="'+key+'"]')?.content?.trim()||'';
+          const title=meta('og:title')||doc.title||'Новость Footbalery';const description=meta('og:description')||meta('description','name');const imageUrl=meta('og:image');
+          const card=document.createElement('a');card.className='chat-news-preview';card.href=entry.url;card.target='_blank';card.rel='noopener noreferrer';
+          if(imageUrl){try{const imgUrl=new URL(imageUrl,entry.url);if(imgUrl.protocol==='https:'||imgUrl.origin===location.origin){const img=document.createElement('img');img.src=imgUrl.href;img.alt='';img.loading='lazy';card.append(img);}}catch(_){}}
+          const copy=document.createElement('span');copy.className='chat-news-preview-copy';const heading=document.createElement('strong');heading.textContent=title;copy.append(heading);
+          if(description){const desc=document.createElement('span');desc.textContent=description;copy.append(desc);}
+          const host=document.createElement('small');host.textContent='НОВОСТЬ · '+urlHost(entry.url);copy.append(host);card.append(copy);entry.anchor.insertAdjacentElement('afterend',card);
+        }catch(error){console.debug('Не удалось загрузить предпросмотр новости:',error);}
+      }
+    }
+    function urlHost(value){try{return new URL(value).hostname.replace(/^www\\./,'');}catch(_){return '';}}
     async function openChat(chatId) {
       activeChatId=chatId;const {data:members,error:memberError}=await sb.from('chat_members').select('user_id').eq('conversation_id',chatId);if(memberError)throw memberError;
       const ids=(members||[]).map(x=>x.user_id);
@@ -1664,7 +1710,7 @@
       $('chatThreadMembers').textContent=conversation.type==='group'?'Участники: '+peers.concat([chatDisplayName(currentProfile)||'Вы']).join(', '):'Личная переписка · последние 60 сообщений';
       const box=$('chatMessages');box.replaceChildren();
       for(const m of messages){
-        const item=document.createElement('div');item.className='chat-message'+(m.sender_id===currentUser.id?' mine':'');if(m.body){const body=document.createElement('div');body.textContent=m.body;item.append(body);}
+        const item=document.createElement('div');item.className='chat-message'+(m.sender_id===currentUser.id?' mine':'');if(m.body){const body=document.createElement('div');body.className='chat-message-body';await renderChatMessageBody(body,m.body);item.append(body);}
         for(const file of(attachmentsByMessage.get(m.id)||[])){const signedUrl=signedByPath.get(file.file_path);if(!signedUrl)continue;
           if((file.mime_type||'').startsWith('image/')){const link=document.createElement('a');link.href=signedUrl;link.target='_blank';link.rel='noopener noreferrer';const image=document.createElement('img');image.className='chat-image';image.src=signedUrl;image.alt=file.file_name;image.loading='lazy';image.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();openChatPhotoViewer(signedUrl,file.file_name);});link.append(image);item.append(link);}
           else{const link=document.createElement('a');link.className='chat-file';link.href=signedUrl;link.target='_blank';link.rel='noopener noreferrer';link.download=file.file_name;link.textContent='📎 '+file.file_name+' ('+Math.max(1,Math.round(file.file_size/1024))+' КБ)';item.append(link);}
@@ -1700,8 +1746,10 @@
        let empty=$('chatSearchEmpty');if(query&&visible===0){if(!empty){empty=document.createElement('div');empty.id='chatSearchEmpty';empty.className='muted';empty.style.padding='12px 4px';empty.textContent='Ничего не найдено.';$('chatList').append(empty);}}else if(empty)empty.remove();
      });
      async function createChatFromSelection() {
-      const selected=[...$('chatUsersList').querySelectorAll('input[type="checkbox"]:checked')].map(x=>x.value);if(!selected.length){setMessage('chatCreateMessage','Выбери хотя бы одного участника.',true);return;}
-      const type=selected.length===1?'direct':'group';const title=$('newChatTitle').value.trim();const button=$('createChatConfirm');button.disabled=true;
+      const checked=[...$('chatUsersList').querySelectorAll('input[type="checkbox"]:checked')];const selected=checked.map(x=>x.value);if(!selected.length){setMessage('chatCreateMessage','Выбери хотя бы одного участника.',true);return;}
+      const type=selected.length===1?'direct':'group';
+      if(type==='direct'&&checked[0].dataset.existingDirect==='true'){setMessage('chatCreateMessage','Личный чат с этим участником уже существует. Чтобы пригласить его, выбери ещё хотя бы одного участника и создай общую группу.',true);return;}
+      const title=$('newChatTitle').value.trim();const button=$('createChatConfirm');button.disabled=true;
       try{const {data,error}=await sb.rpc('create_chat',{p_title:title,p_member_ids:selected,p_type:type});if(error)throw error;
         $('newChatTitle').value='';$('chatCreateBox').classList.add('hidden');await loadChats();await openChat(data);
       }catch(err){setMessage('chatCreateMessage','Не удалось создать чат: '+(err.message||'ошибка'),true);}finally{button.disabled=false;}

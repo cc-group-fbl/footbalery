@@ -3708,8 +3708,7 @@
       const formatMonth=key=>{const parts=key.split('-').map(Number);return new Date(parts[0],parts[1]-1,1).toLocaleDateString('ru-RU',{month:'long',year:'numeric'}).toLocaleUpperCase('ru');};
       let subtitle='';
       if(tournaments.length>1){
-        if(dates.length>1){const first=formatMonth(dates[0]),last=formatMonth(dates[dates.length-1]);subtitle=first+' — '+last;}
-        else subtitle=dates.length?formatMonth(dates[0]):'РАСПИСАНИЕ';
+        subtitle=dates.length?formatMonth(dates[0]):'РАСПИСАНИЕ';
       }else{
         const t=tournaments[0]||'МАТЧИ';
         const label=/^DXG$/i.test(t)?'ДЕРЕВЕНСКИЕ × ГОРОДСКИЕ':/1\s*на\s*1/i.test(t)?'ТУРНИР 1 НА 1':t.toLocaleUpperCase('ru');

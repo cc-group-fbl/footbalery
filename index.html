@@ -971,7 +971,7 @@
       const ua=navigator.userAgent||'';
       const device=/Android|iPhone|iPad|iPod/i.test(ua)?'Мобильное устройство':(/Windows|Macintosh|Linux/i.test(ua)?'Компьютер':'Устройство');
       const os=/Android/i.test(ua)?'Android':(/iPhone|iPad|iPod/i.test(ua)?'iOS':(/Windows/i.test(ua)?'Windows':(/Mac OS X|Macintosh/i.test(ua)?'macOS':(/Linux/i.test(ua)?'Linux':'Неизвестная ОС'))));
-      const browser=/Edg\\//i.test(ua)?'Microsoft Edge':(/Firefox\\//i.test(ua)?'Firefox':(/CriOS\\//i.test(ua)?'Chrome (iOS)':(/Chrome\\//i.test(ua)?'Chrome':(/Safari\\//i.test(ua)?'Safari':'Другой браузер'))));
+      const browser=/Edg\//i.test(ua)?'Microsoft Edge':(/Firefox\//i.test(ua)?'Firefox':(/CriOS\//i.test(ua)?'Chrome (iOS)':(/Chrome\//i.test(ua)?'Chrome':(/Safari\//i.test(ua)?'Safari':'Другой браузер'))));
       try{
         const {error}=await sb.rpc('log_my_login',{p_device_label:device,p_browser_label:browser,p_os_label:os,p_user_agent:ua});
         if(error){loginRecordedForPage=false;console.warn('Не удалось записать вход в историю:',error.message);}
@@ -1668,12 +1668,12 @@
       });
     }
     async function renderChatMessageBody(container,text){
-      const raw=String(text||'');const urlPattern=/https?:\\/\\/[^\\s<>"']+/gi;let cursor=0,match;const previews=[];
+      const raw=String(text||'');const urlPattern=/https?:\/\/[^\s<>"']+/gi;let cursor=0,match;const previews=[];
       while((match=urlPattern.exec(raw))){const start=match.index;const end=urlPattern.lastIndex;const before=raw.slice(cursor,start);if(before)container.append(document.createTextNode(before));
         let href=match[0].replace(/[),.!?;:]+$/,'');const trailing=match[0].slice(href.length);let url=null;try{url=new URL(href);}catch(_){}
         if(!url||!['http:','https:'].includes(url.protocol)){container.append(document.createTextNode(match[0]));cursor=end;continue;}
         const anchor=document.createElement('a');anchor.href=url.href;anchor.target='_blank';anchor.rel='noopener noreferrer';anchor.className='chat-inline-link';anchor.textContent=href;container.append(anchor);if(trailing)container.append(document.createTextNode(trailing));
-        if(url.origin===location.origin&&/\\/news(?:\\/|$)|\\/news\\.html/i.test(url.pathname))previews.push({url:url.href,anchor});
+        if(url.origin===location.origin&&/\/news(?:\/|$)|\/news\.html/i.test(url.pathname))previews.push({url:url.href,anchor});
         cursor=end;
       }
       if(cursor<raw.length)container.append(document.createTextNode(raw.slice(cursor)));

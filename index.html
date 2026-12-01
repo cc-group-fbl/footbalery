@@ -2283,15 +2283,15 @@
       if(rows.length<2)throw new Error('CSV пустой или в нём нет строк данных.');
       const headers=rows[0].map(x=>String(x||'').replace(/^\uFEFF/,'').trim().toLocaleLowerCase('ru'));
       const col=(...names)=>headers.findIndex(h=>names.some(n=>h===n.toLocaleLowerCase('ru')));
-      const eventCol=col('Вид события'),quantityCol=col('Количество'),seasonCol=col('Мероприятие'),dateCol=col('Дата события'),playerCol=col('ЛДУЧ ФБЛ В ЕСБ'),teamCol=col('КОМАНДА'),descriptionCol=col('Описание события');
+      const eventCol=col('Вид события'),quantityCol=col('Количество'),seasonCol=col('Мероприятие'),dateCol=col('Дата события'),playerCol=col('ЛДУЧ ФБЛ В ЕСБ'),teamCol=col('КОМАНДА'),descriptionCol=col('Описание события'),matchRefCol=col('ID матча','Матч ID','Матч (ID)','Номер матча','Матч название');
       if([eventCol,quantityCol,seasonCol,dateCol,playerCol,teamCol].some(x=>x<0))throw new Error('Не найдены обязательные столбцы. Нужны: Вид события, первое поле Количество, Мероприятие, Дата события, ЛДУЧ ФБЛ В ЕСБ и КОМАНДА.');
       const seasons={};const warnings={unknownSeason:0};const seasonWarnings={};
       const norm=x=>String(x||'').trim().toLocaleLowerCase('ru').replace(/ё/g,'е').replace(/\s+/g,' ');
       const validSeason=raw=>{const m=String(raw||'').match(/д\s*[×xх]\s*г\s*(20\d{2}\/20\d{2})/i);return m?m[1]:null;};
       const dateTime=value=>{const m=String(value||'').match(/^(\d{1,2})[.\/-](\d{1,2})[.\/-](\d{4})$/);return m?Date.UTC(Number(m[3]),Number(m[2])-1,Number(m[1])):0;};
       const teamKey=value=>{const v=norm(value);return v==='фк деревенские'?'home':v==='фк городские'?'away':null;};
-      const ensureSeason=key=>{if(!seasonWarnings[key])seasonWarnings[key]={blankEvent:0,missingTeamCards:0,invalidQuantity:0};return seasons[key]||(seasons[key]={season:key,source_rows:0,matchesByDate:{},playersByName:{},warnings:[],totals:{goals:0,own_goals:0,yellow_cards:0,red_cards:0,penalties_scored:0,penalties_missed:0,mvp:0}});};
-      const addPlayer=(season,name)=>{const key=norm(name);if(!key)return null;const store=season.playersByName;return store[key]||(store[key]={name:String(name).trim(),goals:0,own_goals:0,yellow_cards:0,red_cards:0,penalties_scored:0,penalties_missed:0,mvp:0,matches:0,teams:{}});};
+      const ensureSeason=key=>{if(!seasonWarnings[key])seasonWarnings[key]={blankEvent:0,missingTeamCards:0,invalidQuantity:0,missingLineupMatchRefs:0};return seasons[key]||(seasons[key]={season:key,source_rows:0,matchesByDate:{},playersByName:{},warnings:[],totals:{goals:0,own_goals:0,yellow_cards:0,red_cards:0,penalties_scored:0,penalties_missed:0,mvp:0}});};
+      const addPlayer=(season,name)=>{const key=norm(name);if(!key)return null;const store=season.playersByName;return store[key]||(store[key]={name:String(name).trim(),goals:0,own_goals:0,yellow_cards:0,red_cards:0,penalties_scored:0,penalties_missed:0,mvp:0,matches:0,matchIds:{},teams:{}});};
       rows.slice(1).forEach((r,rowIndex)=>{
         const event=String(r[eventCol]||'').trim(),rawSeason=String(r[seasonCol]||''),seasonKey=validSeason(rawSeason);
         if(!/^д\s*[×xх]\s*г/i.test(rawSeason.trim()))return;
@@ -2308,9 +2308,11 @@
         const kind=norm(event);
         if(kind==='состав команды'){
           match.has_lineups=true;
-          if(team&&playerName){
+          const matchRef=matchRefCol>=0?String(r[matchRefCol]||'').trim():'';
+          if(!matchRef)seasonWarnings[seasonKey].missingLineupMatchRefs++;
+          if(team&&playerName&&matchRef){
             playerName.split(',').map(x=>x.trim()).filter(Boolean).forEach(name=>{
-              const p=addPlayer(season,name);if(p){p.matches++;p.teams[team]=true;}
+              const p=addPlayer(season,name);if(p){p.matchIds[matchRef]=true;p.teams[team]=true;}
             });
           }
           return;
@@ -2359,14 +2361,14 @@
         const players=Object.values(season.playersByName).map(p=>({
           name:p.name,goals:p.goals,own_goals:p.own_goals,yellow_cards:p.yellow_cards,red_cards:p.red_cards,
           penalties_scored:p.penalties_scored,penalties_missed:p.penalties_missed,mvp:p.mvp,
-          matches:p.matches||0,teams:Object.keys(p.teams)
+          matches:Object.keys(p.matchIds||{}).length,teams:Object.keys(p.teams)
         })).sort((a,b)=>b.goals-a.goals||b.mvp-a.mvp||a.name.localeCompare(b.name,'ru'));
         season.matches=matches;season.standings={home,away};
         season.players=players;delete season.matchesByDate;delete season.playersByName;
         const sw=seasonWarnings[seasonKey]||{};
         if(sw.blankEvent)season.warnings.push('Строки без вида события: '+sw.blankEvent+' (не включены в статистику).');
         if(sw.missingTeamCards)season.warnings.push('Жёлтые/красные карточки без команды: '+sw.missingTeamCards+' (не распределены между командами и игроками).');
-        if(sw.invalidQuantity)season.warnings.push('Строки с некорректным количеством: '+sw.invalidQuantity);
+        if(sw.invalidQuantity)season.warnings.push('Строки с некорректным количеством: '+sw.invalidQuantity);\n        if(sw.missingLineupMatchRefs)season.warnings.push('У записей «Состав команды» не заполнен экспортируемый столбец «ID матча»: '+sw.missingLineupMatchRefs+'. Для подсчёта уникальных матчей добавьте в Memento поле Lookup «ID матча» по связанной записи и повторно экспортируйте CSV.');
         season.warnings.push('В выгрузке Memento нет отдельного статуса одобрения; учтены все записи Д×Г из CSV.');
       });
       if(!Object.keys(seasons).length)throw new Error('В файле не найдены строки Д×Г сезонов 2025/2026 или 2026/2027.');

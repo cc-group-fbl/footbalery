@@ -2368,7 +2368,8 @@
         const sw=seasonWarnings[seasonKey]||{};
         if(sw.blankEvent)season.warnings.push('Строки без вида события: '+sw.blankEvent+' (не включены в статистику).');
         if(sw.missingTeamCards)season.warnings.push('Жёлтые/красные карточки без команды: '+sw.missingTeamCards+' (не распределены между командами и игроками).');
-        if(sw.invalidQuantity)season.warnings.push('Строки с некорректным количеством: '+sw.invalidQuantity);\n        if(sw.missingLineupMatchRefs)season.warnings.push('У записей «Состав команды» не заполнен экспортируемый столбец «ID матча»: '+sw.missingLineupMatchRefs+'. Для подсчёта уникальных матчей добавьте в Memento поле Lookup «ID матча» по связанной записи и повторно экспортируйте CSV.');
+        if(sw.invalidQuantity)season.warnings.push('Строки с некорректным количеством: '+sw.invalidQuantity);
+        if(sw.missingLineupMatchRefs)season.warnings.push('У записей «Состав команды» не заполнен экспортируемый столбец «ID матча»: '+sw.missingLineupMatchRefs+'. Для подсчёта уникальных матчей добавьте в Memento поле Lookup «ID матча» по связанной записи и повторно экспортируйте CSV.');
         season.warnings.push('В выгрузке Memento нет отдельного статуса одобрения; учтены все записи Д×Г из CSV.');
       });
       if(!Object.keys(seasons).length)throw new Error('В файле не найдены строки Д×Г сезонов 2025/2026 или 2026/2027.');

@@ -3694,7 +3694,7 @@
       if(!selected.length){alert('Сначала отметь хотя бы один матч.');return;}
       const palettes={autumn:['#e20b08','#f5ef25','#ef3b0b','#e00000','#f4e62d'],winter:['#0758b9','#c8f5ff','#168edb','#0649a8','#dffaff'],spring:['#168c48','#e5f58a','#53b94b','#087b42','#e8f47b'],summer:['#087dc4','#ffe56b','#f28a20','#e65a13','#fff05a']};
       const season=['winter','spring','summer','autumn'].find(x=>document.body.classList.contains(x+'-theme'))||'autumn';
-      const [bg1,bg2,bg3,plate,accent]=palettes[season],width=1200,pad=54,headerH=190,rowH=100,rowGap=16,subH=86,footerH=80;
+      const [bg1,bg2,bg3,plate,accent]=palettes[season],width=1200,pad=54,headerH=190,rowH=100,rowGap=16,subH=86,footerH=140;
       const height=pad*2+headerH+subH+24+selected.length*(rowH+rowGap)-rowGap+footerH;
       const canvas=document.createElement('canvas');canvas.width=width;canvas.height=height;const ctx=canvas.getContext('2d');
       const round=(x,y,w,h,r,color)=>{ctx.fillStyle=color;ctx.beginPath();ctx.roundRect(x,y,w,h,r);ctx.fill();};
@@ -3708,7 +3708,7 @@
       const formatMonth=key=>{const parts=key.split('-').map(Number);return new Date(parts[0],parts[1]-1,1).toLocaleDateString('ru-RU',{month:'long',year:'numeric'}).toLocaleUpperCase('ru');};
       let subtitle='';
       if(tournaments.length>1){
-        subtitle=dates.length?formatMonth(dates[0]):'РАСПИСАНИЕ';
+        subtitle='РАСПИСАНИЕ · '+tournaments.length+' ТУРНИРА';
       }else{
         const t=tournaments[0]||'МАТЧИ';
         const label=/^DXG$/i.test(t)?'ДЕРЕВЕНСКИЕ × ГОРОДСКИЕ':/1\s*на\s*1/i.test(t)?'ТУРНИР 1 НА 1':t.toLocaleUpperCase('ru');
@@ -3726,7 +3726,13 @@
         const date=item.event_date?new Date(item.event_date+'T00:00:00').toLocaleDateString('ru-RU',{day:'numeric',month:'short'}):'',time=item.event_time?item.event_time.slice(0,5):'';
         ctx.font='700 18px Arial,sans-serif';ctx.fillText([date,time].filter(Boolean).join(' · '),pad+40,y+rowH-18);y+=rowH+rowGap;
       });
-      ctx.fillStyle=plate;ctx.textAlign='center';ctx.textBaseline='middle';ctx.font='800 20px Arial,sans-serif';ctx.fillText('СС «ФУТБОЛЁРЫ»',width/2,height-42);
+      const monthCaption=dates.length>1?formatMonth(dates[0])+' — '+formatMonth(dates[dates.length-1]):dates.length?formatMonth(dates[0]):'РАСПИСАНИЕ';
+      const firstTournament=tournaments[0]||'';
+      const footerCaption=tournaments.length>1?monthCaption:(/^DXG$/i.test(firstTournament)?'ДЕРЕВЕНЧЕСКИЕ × ГОРОДСКИЕ':(/1\s*на\s*1/i.test(firstTournament)?'ТУРНИР 1 НА 1':firstTournament.toLocaleUpperCase('ru')));
+      round(pad,height-112,width-pad*2,58,0,accent);
+      ctx.fillStyle=plate;ctx.textAlign='center';ctx.textBaseline='middle';ctx.font='900 27px Arial,sans-serif';
+      ctx.fillText(footerCaption.length>60?footerCaption.slice(0,57)+'…':footerCaption,width/2,height-83,width-pad*2-32);
+      ctx.fillStyle=plate;ctx.font='800 18px Arial,sans-serif';ctx.fillText('СС «ФУТБОЛЁРЫ»',width/2,height-30);
       canvas.toBlob(blob=>{if(!blob){alert('Не удалось сформировать изображение.');return;}const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='АФИША-РАСПИСАНИЕ-'+new Date().toISOString().slice(0,10)+'.png';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1500);},'image/png');
     }
     let scheduleRowsForImage=[];

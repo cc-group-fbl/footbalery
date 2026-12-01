@@ -857,8 +857,19 @@
         const response=await fetch(input,init);
         if(!response.ok&&rawUrl.startsWith(SUPABASE_URL)){
           let detail='';try{detail=await response.clone().text();}catch(_){}
-          let endpoint='';try{const parsed=new URL(rawUrl);endpoint=parsed.pathname+'?'+[...parsed.searchParams.keys()].join('&');}catch(_){endpoint='REST-запрос Supabase';}
-          showSupabaseFailure('HTTP '+response.status+' · '+endpoint+'\\n'+(detail||response.statusText||'Ответ сервера без текста'));
+          const invalidRefreshToken=response.status===400&&rawUrl.includes('/auth/v1/token')&&(detail.includes('refresh_token_not_found')||detail.includes('Invalid Refresh Token'));
+          if(invalidRefreshToken){
+            // Токен отозван или больше не существует: убираем устаревшую локальную авторизацию.
+            if(!window.__footbaleryInvalidRefreshHandled){
+              window.__footbaleryInvalidRefreshHandled=true;
+              try{localStorage.removeItem('sb-qyarjovuxthzxfaksapp-auth-token');localStorage.removeItem('footbalery_offline_v1_user_snapshot');}catch(_){}
+              try{await window.footbaleryClearAuthBackup?.();}catch(_){}
+              setTimeout(()=>window.location.reload(),700);
+            }
+          }else{
+            let endpoint='';try{const parsed=new URL(rawUrl);endpoint=parsed.pathname+'?'+[...parsed.searchParams.keys()].join('&');}catch(_){endpoint='REST-запрос Supabase';}
+            showSupabaseFailure('HTTP '+response.status+' · '+endpoint+'\\n'+(detail||response.statusText||'Ответ сервера без текста'));
+          }
         }
         return response;
       }catch(error){

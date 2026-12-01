@@ -853,29 +853,29 @@
     }
     async function diagnosticSupabaseFetch(input,init){
       const rawUrl=typeof input==='string'?input:(input?.url||String(input));
+      let endpoint=rawUrl.split('?')[0];try{endpoint=new URL(rawUrl).pathname;}catch(_){}
+      const isSupabase=rawUrl.startsWith(SUPABASE_URL);
+      const isDataRequest=isSupabase&&(endpoint.includes('/rest/v1/')||endpoint.includes('/auth/v1/')||endpoint.includes('/rpc/'));
+      let controller=null,timer=null,timedOut=false,removeAbortListener=null;
+      let requestInit=init||{};
+      if(isDataRequest){
+        controller=new AbortController();
+        const originalSignal=init?.signal||(typeof Request!=='undefined'&&input instanceof Request?input.signal:null);
+        if(originalSignal){if(originalSignal.aborted)controller.abort(originalSignal.reason);else{const relay=()=>controller.abort(originalSignal.reason);originalSignal.addEventListener('abort',relay,{once:true});removeAbortListener=()=>originalSignal.removeEventListener('abort',relay);}}
+        timer=setTimeout(()=>{timedOut=true;controller.abort(new DOMException('Supabase request timed out','TimeoutError'));},18000);
+        requestInit={...requestInit,signal:controller.signal};
+      }
       try{
-        const response=await fetch(input,init);
-        if(!response.ok&&rawUrl.startsWith(SUPABASE_URL)){
+        const response=await fetch(input,requestInit);
+        if(!response.ok&&isSupabase){
           let detail='';try{detail=await response.clone().text();}catch(_){}
           const invalidRefreshToken=response.status===400&&rawUrl.includes('/auth/v1/token')&&(detail.includes('refresh_token_not_found')||detail.includes('Invalid Refresh Token'));
-          if(invalidRefreshToken){
-            // Токен отозван или больше не существует: убираем устаревшую локальную авторизацию.
-            if(!window.__footbaleryInvalidRefreshHandled){
-              window.__footbaleryInvalidRefreshHandled=true;
-              try{localStorage.removeItem('sb-qyarjovuxthzxfaksapp-auth-token');localStorage.removeItem('footbalery_offline_v1_user_snapshot');}catch(_){}
-              try{await window.footbaleryClearAuthBackup?.();}catch(_){}
-              setTimeout(()=>window.location.reload(),700);
-            }
-          }else{
-            let endpoint='';try{const parsed=new URL(rawUrl);endpoint=parsed.pathname+'?'+[...parsed.searchParams.keys()].join('&');}catch(_){endpoint='REST-запрос Supabase';}
-            showSupabaseFailure('HTTP '+response.status+' · '+endpoint+'\\n'+(detail||response.statusText||'Ответ сервера без текста'));
-          }
+          if(invalidRefreshToken){if(!window.__footbaleryInvalidRefreshHandled){window.__footbaleryInvalidRefreshHandled=true;try{localStorage.removeItem('sb-qyarjovuxthzxfaksapp-auth-token');localStorage.removeItem('footbalery_offline_v1_user_snapshot');}catch(_){}try{await window.footbaleryClearAuthBackup?.();}catch(_){}setTimeout(()=>window.location.reload(),700);}}
+          else showSupabaseFailure('HTTP '+response.status+' · '+endpoint+'\\n'+(detail||response.statusText||'Ответ сервера без текста'));
         }
         return response;
-      }catch(error){
-        if(rawUrl.startsWith(SUPABASE_URL))showSupabaseFailure('Сетевая ошибка · '+rawUrl.split('?')[0]+'\\n'+(error?.message||String(error)));
-        throw error;
-      }
+      }catch(error){if(isSupabase){const reason=timedOut?'Тайм-аут: Supabase не ответил за 18 секунд':'Сетевая ошибка';showSupabaseFailure(reason+' · '+endpoint+'\\n'+(error?.message||String(error)));}throw error;}
+      finally{if(timer)clearTimeout(timer);if(removeAbortListener)removeAbortListener();}
     }
     const $ = id => document.getElementById(id);
     const OFFLINE_CACHE_PREFIX='footbalery_offline_v1_';

@@ -3641,6 +3641,7 @@
         const count=document.getElementById('scheduleImageSelectionCount');
         if(count)count.textContent='Выбрано матчей: '+scheduleImageSelection.size;
         const button=document.getElementById('downloadScheduleImageButton');if(button)button.disabled=!scheduleImageSelection.size;
+        const poster=document.querySelector('#scheduleList button[data-poster-export]');if(poster)poster.disabled=!scheduleImageSelection.size;
       });
       label.append(checkbox,caption);card.appendChild(label);
     }
@@ -3685,6 +3686,48 @@
         document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1500);
       },'image/png');
     }
+    function downloadSelectedSchedulePoster(){
+      if(currentProfile?.role!=='admin'){alert('Сохранять изображения могут только администраторы.');return;}
+      const selected=scheduleRowsForImage.filter(x=>scheduleImageSelection.has(String(x.id))).sort((a,b)=>String(a.event_date||'').localeCompare(String(b.event_date||''))||(String(a.event_time||'').localeCompare(String(b.event_time||''))));
+      if(!selected.length){alert('Сначала отметь хотя бы один матч.');return;}
+      const palettes={autumn:['#e20b08','#f5ef25','#ef3b0b','#e00000','#f4e62d'],winter:['#0758b9','#c8f5ff','#168edb','#0649a8','#dffaff'],spring:['#168c48','#e5f58a','#53b94b','#087b42','#e8f47b'],summer:['#087dc4','#ffe56b','#f28a20','#e65a13','#fff05a']};
+      const season=['winter','spring','summer','autumn'].find(x=>document.body.classList.contains(x+'-theme'))||'autumn';
+      const [bg1,bg2,bg3,plate,accent]=palettes[season],width=1200,pad=54,headerH=190,rowH=100,rowGap=16,subH=86,footerH=80;
+      const height=pad*2+headerH+subH+24+selected.length*(rowH+rowGap)-rowGap+footerH;
+      const canvas=document.createElement('canvas');canvas.width=width;canvas.height=height;const ctx=canvas.getContext('2d');
+      const round=(x,y,w,h,r,color)=>{ctx.fillStyle=color;ctx.beginPath();ctx.roundRect(x,y,w,h,r);ctx.fill();};
+      const grad=ctx.createLinearGradient(0,0,width,height);grad.addColorStop(0,bg1);grad.addColorStop(.52,bg2);grad.addColorStop(1,bg3);ctx.fillStyle=grad;ctx.fillRect(0,0,width,height);
+      const tileW=width/4,tileH=Math.max(150,(height-headerH)/Math.max(3,selected.length+1));
+      for(let i=0;i<4;i++){ctx.globalAlpha=.16;ctx.fillStyle=i%2?bg3:bg1;ctx.fillRect(i*tileW,headerH+(i%2?tileH*.45:0),tileW,tileH*2.4);}ctx.globalAlpha=1;
+      round(pad,42,width-pad*2,headerH-34,20,plate);
+      ctx.fillStyle=accent;ctx.font='900 82px Arial,sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText('РАСПИСАНИЕ',width/2,headerH/2+6,width-pad*2-50);
+      const tournaments=[...new Set(selected.map(x=>String(x.tournament||'').trim()).filter(Boolean))];
+      const dates=[...new Set(selected.map(x=>String(x.event_date||'').slice(0,7)).filter(Boolean))].sort();
+      const formatMonth=key=>{const parts=key.split('-').map(Number);return new Date(parts[0],parts[1]-1,1).toLocaleDateString('ru-RU',{month:'long',year:'numeric'}).toLocaleUpperCase('ru');};
+      let subtitle='';
+      if(tournaments.length>1){
+        if(dates.length>1){const first=formatMonth(dates[0]),last=formatMonth(dates[dates.length-1]);subtitle=first+' — '+last;}
+        else subtitle=dates.length?formatMonth(dates[0]):'РАСПИСАНИЕ';
+      }else{
+        const t=tournaments[0]||'МАТЧИ';
+        const label=/^DXG$/i.test(t)?'ДЕРЕВЕНСКИЕ × ГОРОДСКИЕ':/1\s*на\s*1/i.test(t)?'ТУРНИР 1 НА 1':t.toLocaleUpperCase('ru');
+        const d=selected[0]?.event_date?new Date(selected[0].event_date+'T00:00:00').toLocaleDateString('ru-RU',{day:'numeric',month:'long'}).toLocaleUpperCase('ru'):'';
+        subtitle=[label,d].filter(Boolean).join(' · ');
+      }
+      round(pad,headerH+2,width-pad*2,subH,0,accent);
+      ctx.fillStyle=plate;ctx.font='900 30px Arial,sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(subtitle.length>56?subtitle.slice(0,53)+'…':subtitle,width/2,headerH+subH/2+2,width-pad*2-36);
+      let y=headerH+subH+24;
+      selected.forEach(item=>{
+        round(pad+20,y,width-2*pad-40,rowH,17,plate);
+        ctx.fillStyle='#fff';ctx.textAlign='left';ctx.textBaseline='middle';ctx.font='900 34px Arial,sans-serif';
+        let title=String(item.title||'Матч').toLocaleUpperCase('ru');while(title.length>8&&ctx.measureText(title).width>width-2*pad-110)title=title.slice(0,-2)+'…';
+        ctx.fillText(title,pad+40,y+rowH/2-5,width-2*pad-100);
+        const date=item.event_date?new Date(item.event_date+'T00:00:00').toLocaleDateString('ru-RU',{day:'numeric',month:'short'}):'',time=item.event_time?item.event_time.slice(0,5):'';
+        ctx.font='700 18px Arial,sans-serif';ctx.fillText([date,time].filter(Boolean).join(' · '),pad+40,y+rowH-18);y+=rowH+rowGap;
+      });
+      ctx.fillStyle=plate;ctx.textAlign='center';ctx.textBaseline='middle';ctx.font='800 20px Arial,sans-serif';ctx.fillText('СС «ФУТБОЛЁРЫ»',width/2,height-42);
+      canvas.toBlob(blob=>{if(!blob){alert('Не удалось сформировать изображение.');return;}const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='АФИША-РАСПИСАНИЕ-'+new Date().toISOString().slice(0,10)+'.png';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1500);},'image/png');
+    }
     let scheduleRowsForImage=[];
     async function loadSchedule(){
       const root=$('scheduleList');if(!root||!sb||!currentUser)return;
@@ -3721,7 +3764,7 @@
         filters.append(tournamentLabel,fromLabel,toLabel,actions);root.appendChild(filters);
         const imageTools=document.createElement('div');imageTools.style.cssText='display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin:0 0 14px;padding:12px;border:1px solid rgba(158,216,255,.3);border-radius:12px;background:rgba(20,65,95,.12)';
         const imageInfo=document.createElement('div');imageInfo.style.cssText='font-size:12px;color:var(--muted,#9aa)';imageInfo.id='scheduleImageSelectionCount';imageInfo.textContent='Выбрано матчей: '+scheduleImageSelection.size;
-        if(currentProfile?.role==='admin'){const imageButton=document.createElement('button');imageButton.type='button';imageButton.className='action-btn';imageButton.id='downloadScheduleImageButton';imageButton.textContent='СОХРАНИТЬ ВЫБРАННОЕ КАК PNG';imageButton.disabled=!scheduleImageSelection.size;imageButton.style.cssText='width:auto;margin:0;padding:10px 14px';imageButton.addEventListener('click',downloadSelectedScheduleImage);imageTools.append(imageInfo,imageButton);root.appendChild(imageTools);}
+        if(currentProfile?.role==='admin'){const imageButton=document.createElement('button');imageButton.type='button';imageButton.className='action-btn';imageButton.id='downloadScheduleImageButton';imageButton.textContent='СОХРАНИТЬ ВЫБРАННОЕ КАК PNG';imageButton.disabled=!scheduleImageSelection.size;imageButton.style.cssText='width:auto;margin:0;padding:10px 14px';imageButton.addEventListener('click',downloadSelectedScheduleImage);imageTools.append(imageInfo,imageButton);const posterButton=document.createElement('button');posterButton.type='button';posterButton.className='action-btn';posterButton.dataset.posterExport='true';posterButton.textContent='СОХРАНИТЬ КАК АФИШУ';posterButton.disabled=!scheduleImageSelection.size;posterButton.style.cssText='width:auto;margin:0;padding:10px 14px';posterButton.addEventListener('click',downloadSelectedSchedulePoster);imageTools.append(posterButton);root.appendChild(imageTools);}
         const applyFilters=()=>{scheduleFilters={tournament:tournamentSelect.value,from:fromInput.value,to:toInput.value};loadSchedule();};
         tournamentSelect.addEventListener('change',applyFilters);
         fromInput.addEventListener('change',applyFilters);

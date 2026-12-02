@@ -400,6 +400,7 @@
           <button type="button" class="dashboard-card" id="openChatsButton"><span class="dashboard-icon">💬</span><span><span class="dashboard-title">ЧАТЫ <span id="chatUnreadBadge" class="notice-pill hidden">0</span></span><span class="dashboard-description">Личные сообщения и групповые переписки</span></span><span class="dashboard-arrow">›</span></button>
           <button type="button" class="dashboard-card" id="openNewsButton"><span class="dashboard-icon">📰</span><span><span class="dashboard-title">НОВОСТИ <span id="newsUnreadBadge" class="notice-pill hidden">НОВОЕ</span></span><span class="dashboard-description">Новости сообщества и информационные сообщения</span></span><span class="dashboard-arrow">›</span></button>
           <button type="button" class="dashboard-card" id="openFinanceButton"><span class="dashboard-icon">💰</span><span><span class="dashboard-title">ФИНАНСЫ</span><span class="dashboard-description">Общий баланс и цели сообщества</span></span><span class="dashboard-arrow">›</span></button>
+          <button type="button" class="dashboard-card" id="openDisciplineButton"><span class="dashboard-icon">⚖️</span><span><span class="dashboard-title">ДИСЦИПЛИНАРНАЯ ИСТОРИЯ</span><span class="dashboard-description">ШБ, дисквалификации и штрафы участников</span></span><span class="dashboard-arrow">›</span></button>
           <button type="button" class="dashboard-card" id="openScheduleButton"><span class="dashboard-icon">🗓️</span><span><span class="dashboard-title">РАСПИСАНИЕ</span><span class="dashboard-description">Предстоящие матчи и официальные мероприятия</span></span><span class="dashboard-arrow">›</span></button>
           <button type="button" class="dashboard-card" id="openMatchesButton"><span class="dashboard-icon">⚽</span><span><span class="dashboard-title">ЗАЯВКА НА МАТЧ</span><span class="dashboard-description">Подать заявку и посмотреть составы</span></span><span class="dashboard-arrow">›</span></button>
           <button type="button" class="dashboard-card hidden" id="openCaptainButton"><span class="dashboard-icon">🧢</span><span><span class="dashboard-title">КАПИТАН</span><span class="dashboard-description">Состав заявленных в твою команду</span></span><span class="dashboard-arrow">›</span></button>
@@ -446,6 +447,27 @@
         <div id="refereeProtocolsList" style="margin-top:14px"><div class="muted">Загрузка назначенных матчей…</div></div>
       </section>
       <button type="button" class="small-btn section-back hidden" id="financeBackButton">← На главный экран</button>
+      <section id="disciplinePanel" class="vote-box hidden">
+        <h2>ДИСЦИПЛИНАРНАЯ ИСТОРИЯ</h2>
+        <div class="muted" style="text-align:left;margin-bottom:12px">История дисциплинарных решений сообщества. Просмотр доступен всем зарегистрированным участникам.</div>
+        <div id="disciplineSummary" class="stats-grid" style="margin:12px 0"></div>
+        <input id="disciplineSearch" class="field" type="search" placeholder="Поиск по игроку или причине">
+        <div class="tournament-switch" id="disciplineTypeFilters" style="margin:10px 0">
+          <button type="button" class="admin-tab active" data-discipline-type="all">ВСЕ</button>
+          <button type="button" class="admin-tab" data-discipline-type="ШБ">ШБ</button>
+          <button type="button" class="admin-tab" data-discipline-type="Дисквалификация">ДИСКВАЛИФИКАЦИИ</button>
+          <button type="button" class="admin-tab" data-discipline-type="Штраф">ШТРАФЫ</button>
+        </div>
+        <div id="disciplineHistoryList"><div class="muted">Загрузка истории…</div></div>
+        <div id="disciplineAdminImport" class="admin-section hidden" style="margin-top:18px">
+          <h3 style="margin-top:0">Импорт журнала (только администратор)</h3>
+          <div class="muted" style="text-align:left">Загрузи CSV из Memento. Повторный импорт обновит совпадающие записи, а не создаст копии.</div>
+          <input id="disciplineCsvFile" class="field" type="file" accept=".csv,text/csv" style="margin:10px 0">
+          <button type="button" id="importDisciplineCsvButton" class="action-btn">ИМПОРТИРОВАТЬ CSV</button>
+          <div id="disciplineImportMessage" class="message"></div>
+        </div>
+      </section>
+      <button type="button" class="small-btn section-back hidden" id="disciplineBackButton">← На главный экран</button>
       <section id="financePanel" class="vote-box hidden">
         <h2>ФИНАНСЫ СООБЩЕСТВА</h2>
         <div class="muted">Общий финансовый баланс и цели сообщества. Просмотр доступен всем участникам.</div>
@@ -1008,6 +1030,7 @@
       chatsPanel:APP_ROUTE('/chats/'),
       newsPanel:APP_ROUTE('/news/'),
       financePanel:APP_ROUTE('/finance/'),
+      disciplinePanel:APP_ROUTE('/discipline/'),
       schedulePanel:APP_ROUTE('/schedule/'),
       matchesPanel:APP_ROUTE('/matches/'),
       captainPanel:APP_ROUTE('/captain/'),
@@ -1050,10 +1073,10 @@
         if(current!==target) history.pushState({sectionId},'',target);
       }
       $('accountPanel')?.classList.toggle('main-menu-open',sectionId==='homeScreen');
-      ['homeScreen','statsCard','votePanel','newsPanel','adminPanel','teamGeneratorPanel','matchesPanel','schedulePanel','captainPanel','chatsPanel','financePanel','tournamentsPanel','protocolsPanel'].forEach(id => {
+      ['homeScreen','statsCard','votePanel','newsPanel','adminPanel','teamGeneratorPanel','matchesPanel','schedulePanel','captainPanel','chatsPanel','financePanel','disciplinePanel','tournamentsPanel','protocolsPanel'].forEach(id => {
         const panel=$(id); if(panel) panel.classList.toggle('hidden', id !== sectionId);
       });
-      const backButtons={statsCard:'statsBackButton',votePanel:'voteBackButton',adminPanel:'adminBackButton',teamGeneratorPanel:'teamGeneratorBackButton',newsPanel:'newsBackButton',matchesPanel:'matchesBackButton',schedulePanel:'scheduleBackButton',captainPanel:'captainBackButton',chatsPanel:'chatsBackButton',financePanel:'financeBackButton',tournamentsPanel:'tournamentsBackButton',protocolsPanel:'protocolsBackButton'};
+      const backButtons={statsCard:'statsBackButton',votePanel:'voteBackButton',adminPanel:'adminBackButton',teamGeneratorPanel:'teamGeneratorBackButton',newsPanel:'newsBackButton',matchesPanel:'matchesBackButton',schedulePanel:'scheduleBackButton',captainPanel:'captainBackButton',chatsPanel:'chatsBackButton',financePanel:'financeBackButton',disciplinePanel:'disciplineBackButton',tournamentsPanel:'tournamentsBackButton',protocolsPanel:'protocolsBackButton'};
       Object.entries(backButtons).forEach(([panelId,buttonId])=>{const button=$(buttonId);if(button)button.classList.toggle('hidden',sectionId!==panelId);});
       window.scrollTo({top:0,behavior:'smooth'});
       if(sectionId==='teamGeneratorPanel'&&currentProfile?.role!=='admin'){showSection('homeScreen',false);return;}
@@ -1076,7 +1099,7 @@
       if(!currentUser)return;
       const panel=panelFromCurrentPath();showSection(panel,false);
       try{const stage=tournamentResultsRouteStage();if(stage){await openTournamentResultsRoute(stage);return;}
-        if(panel==='newsPanel')await loadNews();else if(panel==='chatsPanel')await loadChats();else if(panel==='schedulePanel')await loadSchedule();else if(panel==='financePanel')await loadFinance();else if(panel==='tournamentsPanel'){await Promise.all([loadTournamentBrackets(),loadEventRegistrations(),loadDgStatistics()]);}else if(panel==='protocolsPanel')await loadRefereeProtocols();
+        if(panel==='newsPanel')await loadNews();else if(panel==='chatsPanel')await loadChats();else if(panel==='schedulePanel')await loadSchedule();else if(panel==='financePanel')await loadFinance();else if(panel==='disciplinePanel')await loadDisciplineHistory();else if(panel==='tournamentsPanel'){await Promise.all([loadTournamentBrackets(),loadEventRegistrations(),loadDgStatistics()]);}else if(panel==='protocolsPanel')await loadRefereeProtocols();
       }catch(error){console.error('Не удалось открыть раздел по ссылке:',error);}
     });
 
@@ -2745,6 +2768,77 @@
     });
     $('openTournamentsButton')?.addEventListener('click',async()=>{showSection('tournamentsPanel');await Promise.all([loadTournamentBrackets(),loadEventRegistrations(),loadDgStatistics(),tournamentIsAdmin()?loadTournamentParticipants():Promise.resolve()]);});
     $('tournamentsBackButton')?.addEventListener('click',()=>showSection('homeScreen'));
+
+
+    let disciplineRows=[];
+    function renderDisciplineHistory(){
+      const root=$('disciplineHistoryList');if(!root)return;
+      const activeType=document.querySelector('[data-discipline-type].active')?.dataset.disciplineType||'all';
+      const query=String($('disciplineSearch')?.value||'').trim().toLocaleLowerCase('ru-RU');
+      const filtered=disciplineRows.filter(row=>{
+        const type=row.penalty_type==='Начисление/списание ШБ'?'ШБ':row.penalty_type;
+        const hay=[...(row.players||[]),row.reason||'',row.penalty_type||''].join(' ').toLocaleLowerCase('ru-RU');
+        return (activeType==='all'||type===activeType)&&(!query||hay.includes(query));
+      });
+      root.replaceChildren();
+      if(!filtered.length){root.textContent=disciplineRows.length?'По выбранным условиям записей нет.':'История пока пуста.';return;}
+      filtered.forEach(row=>{
+        const card=document.createElement('article');
+        card.style.cssText='padding:14px 0;border-top:1px solid var(--border-color);text-align:left';
+        const top=document.createElement('div');top.style.cssText='display:flex;justify-content:space-between;gap:10px;align-items:flex-start;flex-wrap:wrap';
+        const kind=document.createElement('span');kind.style.cssText='font-size:11px;font-weight:900;letter-spacing:.04em;color:var(--accent-text)';kind.textContent=row.penalty_type==='Начисление/списание ШБ'?'ШТРАФНЫЕ БАЛЛЫ (ШБ)':String(row.penalty_type||'САНКЦИЯ').toUpperCase();
+        const date=document.createElement('time');date.className='muted';date.style.fontSize='12px';date.textContent=row.event_date?new Date(row.event_date+'T00:00:00').toLocaleDateString('ru-RU'):'Дата не указана';
+        top.append(kind,date);card.appendChild(top);
+        if(row.players?.length){const players=document.createElement('div');players.style.cssText='font-weight:850;margin:8px 0 5px';players.textContent=row.players.join(', ');card.appendChild(players);}
+        else{const team=document.createElement('div');team.style.cssText='font-weight:800;margin:8px 0 5px';team.textContent='Командная санкция / без указанного игрока';card.appendChild(team);}
+        if(row.quantity!==null&&row.quantity!==undefined){const amount=document.createElement('div');amount.style.cssText='font-size:14px;font-weight:900;margin:4px 0 8px';const n=Number(row.quantity);amount.textContent=(row.penalty_type==='Начисление/списание ШБ'&&n>0?'+':'')+String(n)+(row.penalty_type==='Начисление/списание ШБ'?' ШБ':row.penalty_type==='Дисквалификация'?' (количество)':'');card.appendChild(amount);}
+        if(row.reason){const reason=document.createElement('div');reason.style.cssText='font-size:13px;line-height:1.55;white-space:pre-wrap;overflow-wrap:anywhere';reason.textContent=row.reason;card.appendChild(reason);}
+        const links=[['Аудиодоказательство',row.audio_evidence],['Фотодоказательство',row.photo_evidence],['Прочие доказательства',row.other_evidence],['Связь с финансами',row.finance_reference]];
+        links.forEach(([label,value])=>{if(!value)return;const wrap=document.createElement('div');wrap.style.cssText='margin-top:7px;font-size:12px';const a=document.createElement('a');a.textContent=label+': '+value;a.style.color='var(--accent-text)';a.style.overflowWrap='anywhere';if(/^https?:\/\//i.test(value)){a.href=value;a.target='_blank';a.rel='noopener noreferrer';}else a.removeAttribute('href');wrap.appendChild(a);card.appendChild(wrap);});
+        root.appendChild(card);
+      });
+    }
+    async function loadDisciplineHistory(){
+      const root=$('disciplineHistoryList');if(!root||!sb||!currentUser)return;
+      $('disciplineAdminImport')?.classList.toggle('hidden',currentProfile?.role!=='admin');
+      root.textContent='Загружаем дисциплинарную историю…';
+      const {data,error}=await sb.from('disciplinary_sanctions').select('id,players,penalty_type,quantity,reason,event_date,audio_evidence,photo_evidence,other_evidence,finance_reference').order('event_date',{ascending:false}).order('created_at',{ascending:false}).limit(1000);
+      if(error){root.textContent='Не удалось загрузить историю: '+error.message+' · Администратору нужно выполнить SQL для таблицы disciplinary_sanctions.';return;}
+      disciplineRows=data||[];
+      const shb=disciplineRows.filter(x=>x.penalty_type==='Начисление/списание ШБ').reduce((n,x)=>n+(Number(x.quantity)||0),0);
+      const summary=$('disciplineSummary');summary.replaceChildren();
+      [[disciplineRows.length,'ЗАПИСЕЙ'],[disciplineRows.filter(x=>x.penalty_type==='Дисквалификация').length,'ДИСКВАЛИФИКАЦИЙ'],[shb,'САЛЬДО ШБ']].forEach(([value,label])=>{const box=document.createElement('div');box.className='stat-box';const v=document.createElement('div');v.className='stat-value';v.textContent=String(value);const l=document.createElement('div');l.className='stat-label';l.textContent=label;box.append(v,l);summary.appendChild(box);});
+      renderDisciplineHistory();
+    }
+    async function importDisciplineCsv(){
+      if(currentProfile?.role!=='admin')return;
+      const file=$('disciplineCsvFile')?.files?.[0];if(!file){setMessage('disciplineImportMessage','Сначала выбери CSV-файл.',true);return;}
+      const button=$('importDisciplineCsvButton');button.disabled=true;
+      try{
+        const text=await file.text();const parsed=parseCSV(text);if(parsed.length<2)throw new Error('В CSV нет строк с данными.');
+        const headers=parsed[0].map(normalizeHeader),col=name=>headers.indexOf(normalizeHeader(name));
+        const indexes={players:col('ИГРОКИ'),type:col('Вид наказания'),quantity:col('Количество'),reason:col('Причина'),date:col('Дата'),audio:col('Аудио доказательства'),photo:col('Фотодоказательства'),other:col('Прочие доказательства'),finance:col('Ссылка на штраф в Финансах')};
+        if(indexes.players<0||indexes.type<0||indexes.reason<0||indexes.date<0)throw new Error('Не найдены обязательные столбцы журнала.');
+        const records=[];
+        for(const row of parsed.slice(1)){
+          const get=k=>String(row[indexes[k]]??'').trim();
+          const dateText=get('date');const match=dateText.match(/^(\d{1,2})\.(\d{1,2})\.(\d{4})$/);if(!match)throw new Error('Некорректная дата: '+dateText);
+          const players=get('players').split(',').map(x=>x.trim()).filter(Boolean);
+          const type=get('type');if(!type)continue;
+          const qText=get('quantity').replace(',','.');const quantity=qText===''?null:Number(qText);if(quantity!==null&&!Number.isFinite(quantity))throw new Error('Некорректное количество в записи от '+dateText);
+          const reason=get('reason');
+          const payload={players,penalty_type:type,quantity,reason,event_date:match[3]+'-'+match[2].padStart(2,'0')+'-'+match[1].padStart(2,'0'),audio_evidence:get('audio')||null,photo_evidence:get('photo')||null,other_evidence:get('other')||null,finance_reference:get('finance')||null};
+          payload.record_key=JSON.stringify([payload.event_date,payload.players,payload.penalty_type,payload.quantity,payload.reason]);
+          records.push(payload);
+        }
+        if(!records.length)throw new Error('Не найдено записей для импорта.');
+        const {error}=await sb.from('disciplinary_sanctions').upsert(records,{onConflict:'record_key'});
+        if(error)throw error;
+        setMessage('disciplineImportMessage','Импортировано / обновлено записей: '+records.length+'.');
+        await loadDisciplineHistory();
+      }catch(error){setMessage('disciplineImportMessage','Ошибка импорта: '+(error.message||String(error)),true);}
+      finally{button.disabled=false;}
+    }
 
     const financeMoney=value=>new Intl.NumberFormat('ru-RU',{style:'currency',currency:'RUB',maximumFractionDigits:2}).format(Number(value)||0);
     let activeFinanceGoalId=null;
@@ -4637,6 +4731,11 @@
     $('refreshAdminMatches')?.addEventListener('click',loadAdminMatches);
     $('openFinanceButton')?.addEventListener('click',async()=>{showSection('financePanel');await loadFinance();});
     $('financeBackButton')?.addEventListener('click',()=>showSection('homeScreen'));
+    $('openDisciplineButton')?.addEventListener('click',async()=>{showSection('disciplinePanel');await loadDisciplineHistory();});
+    $('disciplineBackButton')?.addEventListener('click',()=>showSection('homeScreen'));
+    $('disciplineSearch')?.addEventListener('input',renderDisciplineHistory);
+    $('disciplineTypeFilters')?.addEventListener('click',e=>{const btn=e.target.closest('[data-discipline-type]');if(!btn)return;document.querySelectorAll('[data-discipline-type]').forEach(x=>x.classList.toggle('active',x===btn));renderDisciplineHistory();});
+    $('importDisciplineCsvButton')?.addEventListener('click',importDisciplineCsv);
     $('openScheduleButton')?.addEventListener('click',async()=>{showSection('schedulePanel');await loadSchedule();});
     $('scheduleBackButton')?.addEventListener('click',()=>showSection('homeScreen'));
     $('importScheduleCsvButton')?.addEventListener('click',importScheduleCSV);

@@ -1098,6 +1098,7 @@
         if(current!==target) history.pushState({sectionId},'',target);
       }
       $('accountPanel')?.classList.toggle('main-menu-open',sectionId==='homeScreen');
+      if(sectionId==='homeScreen'&&currentUser)loadTimers();
       ['homeScreen','statsCard','votePanel','newsPanel','adminPanel','teamGeneratorPanel','matchesPanel','schedulePanel','captainPanel','chatsPanel','financePanel','disciplinePanel','timerPanel','tournamentsPanel','protocolsPanel'].forEach(id => {
         const panel=$(id); if(panel) panel.classList.toggle('hidden', id !== sectionId);
       });

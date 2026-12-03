@@ -395,12 +395,14 @@
       <section id="homeScreen" class="vote-box">
         <h2>ГЛАВНОЕ МЕНЮ</h2>
         <div class="home-intro">Выбери нужный раздел личного кабинета</div>
+        <div id="homeTimerCountdowns" style="margin:12px 0"></div>
         <div class="dashboard-grid">
           <button type="button" class="dashboard-card" id="openStatsButton"><span class="dashboard-icon">📊</span><span><span class="dashboard-title">СТАТИСТИКА</span><span class="dashboard-description">Твои показатели, достижения и трансферная стоимость</span></span><span class="dashboard-arrow">›</span></button>
           <button type="button" class="dashboard-card" id="openChatsButton"><span class="dashboard-icon">💬</span><span><span class="dashboard-title">ЧАТЫ <span id="chatUnreadBadge" class="notice-pill hidden">0</span></span><span class="dashboard-description">Личные сообщения и групповые переписки</span></span><span class="dashboard-arrow">›</span></button>
           <button type="button" class="dashboard-card" id="openNewsButton"><span class="dashboard-icon">📰</span><span><span class="dashboard-title">НОВОСТИ <span id="newsUnreadBadge" class="notice-pill hidden">НОВОЕ</span></span><span class="dashboard-description">Новости сообщества и информационные сообщения</span></span><span class="dashboard-arrow">›</span></button>
           <button type="button" class="dashboard-card" id="openFinanceButton"><span class="dashboard-icon">💰</span><span><span class="dashboard-title">ФИНАНСЫ</span><span class="dashboard-description">Общий баланс и цели сообщества</span></span><span class="dashboard-arrow">›</span></button>
           <button type="button" class="dashboard-card" id="openDisciplineButton"><span class="dashboard-icon">⚖️</span><span><span class="dashboard-title">ДИСЦИПЛИНАРНАЯ ИСТОРИЯ</span><span class="dashboard-description">ШБ, дисквалификации и штрафы участников</span></span><span class="dashboard-arrow">›</span></button>
+          <button type="button" class="dashboard-card" id="openTimerButton"><span class="dashboard-icon">⏳</span><span><span class="dashboard-title">ОБРАТНЫЙ ОТСЧЁТ</span><span class="dashboard-description">Таймеры важных событий</span></span><span class="dashboard-arrow">›</span></button>
           <button type="button" class="dashboard-card" id="openScheduleButton"><span class="dashboard-icon">🗓️</span><span><span class="dashboard-title">РАСПИСАНИЕ</span><span class="dashboard-description">Предстоящие матчи и официальные мероприятия</span></span><span class="dashboard-arrow">›</span></button>
           <button type="button" class="dashboard-card" id="openMatchesButton"><span class="dashboard-icon">⚽</span><span><span class="dashboard-title">ЗАЯВКА НА МАТЧ</span><span class="dashboard-description">Подать заявку и посмотреть составы</span></span><span class="dashboard-arrow">›</span></button>
           <button type="button" class="dashboard-card hidden" id="openCaptainButton"><span class="dashboard-icon">🧢</span><span><span class="dashboard-title">КАПИТАН</span><span class="dashboard-description">Состав заявленных в твою команду</span></span><span class="dashboard-arrow">›</span></button>
@@ -445,6 +447,28 @@
         <h2>ЭЛЕКТРОННЫЕ ПРОТОКОЛЫ</h2>
         <div class="muted" style="text-align:left">Здесь отображаются только матчи, на которые администратор назначил тебя судьёй. Заполненный протокол отправляется администратору на проверку.</div>
         <div id="refereeProtocolsList" style="margin-top:14px"><div class="muted">Загрузка назначенных матчей…</div></div>
+      </section>
+      <button type="button" class="small-btn section-back hidden" id="timerBackButton">← На главный экран</button>
+      <section id="timerPanel" class="vote-box hidden">
+        <h2>ОБРАТНЫЙ ОТСЧЁТ</h2>
+        <div class="muted" style="text-align:left;margin-bottom:12px">Время до важных событий сообщества</div>
+        <div id="timerPublicList"><div class="muted">Загрузка таймеров…</div></div>
+        <div id="timerAdminEditor" class="admin-section hidden" style="margin-top:20px">
+          <h3>УПРАВЛЕНИЕ ТАЙМЕРАМИ</h3>
+          <input id="timerTitleInput" class="field" placeholder="Название события">
+          <textarea id="timerDescriptionInput" class="field" rows="3" placeholder="Описание события"></textarea>
+          <label class="muted">Дата и время окончания</label>
+          <input id="timerDateInput" class="field" type="datetime-local">
+          <label class="muted"><input id="timerShowHomeInput" type="checkbox"> Показывать этот отсчёт в главном меню</label>
+          <label class="muted">Фоновое оформление (изображение)</label>
+          <input id="timerThemeFile" class="field" type="file" accept="image/*">
+          <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">
+            <button type="button" class="action-btn" id="saveTimerButton">СОХРАНИТЬ ТАЙМЕР</button>
+            <button type="button" class="small-btn hidden" id="cancelTimerEditButton">ОТМЕНА</button>
+          </div>
+          <div id="timerAdminMessage" class="message"></div>
+          <div id="timerAdminList" style="margin-top:14px"></div>
+        </div>
       </section>
       <button type="button" class="small-btn section-back hidden" id="financeBackButton">← На главный экран</button>
       <section id="disciplinePanel" class="vote-box hidden">
@@ -1030,6 +1054,7 @@
       chatsPanel:APP_ROUTE('/chats/'),
       newsPanel:APP_ROUTE('/news/'),
       financePanel:APP_ROUTE('/finance/'),
+      timerPanel:APP_ROUTE('/timer/'),
       disciplinePanel:APP_ROUTE('/discipline/'),
       schedulePanel:APP_ROUTE('/schedule/'),
       matchesPanel:APP_ROUTE('/matches/'),
@@ -1073,12 +1098,13 @@
         if(current!==target) history.pushState({sectionId},'',target);
       }
       $('accountPanel')?.classList.toggle('main-menu-open',sectionId==='homeScreen');
-      ['homeScreen','statsCard','votePanel','newsPanel','adminPanel','teamGeneratorPanel','matchesPanel','schedulePanel','captainPanel','chatsPanel','financePanel','disciplinePanel','tournamentsPanel','protocolsPanel'].forEach(id => {
+      ['homeScreen','statsCard','votePanel','newsPanel','adminPanel','teamGeneratorPanel','matchesPanel','schedulePanel','captainPanel','chatsPanel','financePanel','disciplinePanel','timerPanel','tournamentsPanel','protocolsPanel'].forEach(id => {
         const panel=$(id); if(panel) panel.classList.toggle('hidden', id !== sectionId);
       });
-      const backButtons={statsCard:'statsBackButton',votePanel:'voteBackButton',adminPanel:'adminBackButton',teamGeneratorPanel:'teamGeneratorBackButton',newsPanel:'newsBackButton',matchesPanel:'matchesBackButton',schedulePanel:'scheduleBackButton',captainPanel:'captainBackButton',chatsPanel:'chatsBackButton',financePanel:'financeBackButton',disciplinePanel:'disciplineBackButton',tournamentsPanel:'tournamentsBackButton',protocolsPanel:'protocolsBackButton'};
+      const backButtons={statsCard:'statsBackButton',votePanel:'voteBackButton',adminPanel:'adminBackButton',teamGeneratorPanel:'teamGeneratorBackButton',newsPanel:'newsBackButton',matchesPanel:'matchesBackButton',schedulePanel:'scheduleBackButton',captainPanel:'captainBackButton',chatsPanel:'chatsBackButton',financePanel:'financeBackButton',disciplinePanel:'disciplineBackButton',timerPanel:'timerBackButton',tournamentsPanel:'tournamentsBackButton',protocolsPanel:'protocolsBackButton'};
       Object.entries(backButtons).forEach(([panelId,buttonId])=>{const button=$(buttonId);if(button)button.classList.toggle('hidden',sectionId!==panelId);});
       window.scrollTo({top:0,behavior:'smooth'});
+      if(sectionId==='timerPanel')loadTimers();
       if(sectionId==='teamGeneratorPanel'&&currentProfile?.role!=='admin'){showSection('homeScreen',false);return;}
       if(sectionId==='teamGeneratorPanel'){
         const panel=document.getElementById('teamGeneratorPanel');
@@ -2769,6 +2795,94 @@
     $('openTournamentsButton')?.addEventListener('click',async()=>{showSection('tournamentsPanel');await Promise.all([loadTournamentBrackets(),loadEventRegistrations(),loadDgStatistics(),tournamentIsAdmin()?loadTournamentParticipants():Promise.resolve()]);});
     $('tournamentsBackButton')?.addEventListener('click',()=>showSection('homeScreen'));
 
+
+
+    let timerRows=[],editingTimerId=null,timerTickHandle=null;
+    function formatTimerCountdown(target){
+      const diff=new Date(target).getTime()-Date.now();if(!Number.isFinite(diff))return 'Дата не задана';
+      if(diff<=0)return 'СОБЫТИЕ НАСТУПИЛО';
+      const total=Math.floor(diff/1000),days=Math.floor(total/86400),hours=Math.floor(total%86400/3600),minutes=Math.floor(total%3600/60),seconds=total%60;
+      return days+' дн. '+String(hours).padStart(2,'0')+':'+String(minutes).padStart(2,'0')+':'+String(seconds).padStart(2,'0');
+    }
+    function renderTimerCards(rows,root){
+      if(!root)return;root.replaceChildren();
+      if(!rows.length){root.textContent='Активных таймеров пока нет.';return;}
+      rows.forEach(row=>{
+        const card=document.createElement('article');card.className='timer-countdown-card';card.style.cssText='position:relative;overflow:hidden;padding:20px;margin:12px 0;border-radius:18px;border:1px solid var(--border-color);text-align:left;background:linear-gradient(135deg,#102f52,#071a30);color:white;'+(row.theme_url?'background-image:linear-gradient(90deg,rgba(3,14,28,.82),rgba(3,14,28,.55)),url("'+String(row.theme_url).replace(/["\\]/g,'')+'");background-size:cover;background-position:center;':'');
+        const title=document.createElement('h3');title.style.cssText='margin:0 0 8px;font-size:20px;color:white';title.textContent=row.title;
+        const desc=document.createElement('div');desc.style.cssText='white-space:pre-wrap;line-height:1.5;color:#e5edf7';desc.textContent=row.description||'';
+        const clock=document.createElement('div');clock.dataset.target=row.target_at;clock.style.cssText='font-size:clamp(22px,5vw,36px);font-weight:900;letter-spacing:.02em;margin-top:16px;color:white;font-variant-numeric:tabular-nums';clock.textContent=formatTimerCountdown(row.target_at);
+        const date=document.createElement('div');date.style.cssText='font-size:12px;margin-top:8px;color:#dbeafe';date.textContent=new Date(row.target_at).toLocaleString('ru-RU');
+        card.append(title,desc,clock,date);root.appendChild(card);
+      });
+    }
+    function renderHomeTimer(){
+      const host=$('homeTimerCountdowns');if(!host)return;
+      renderTimerCards(timerRows.filter(x=>x.show_in_home),host);
+      host.classList.toggle('hidden',!timerRows.some(x=>x.show_in_home));
+    }
+    function tickTimerClocks(){
+      document.querySelectorAll('[data-target]').forEach(node=>{node.textContent=formatTimerCountdown(node.dataset.target);});
+    }
+    async function loadTimers(){
+      if(!sb||!currentUser)return;
+      const root=$('timerPublicList');if(root)root.textContent='Загрузка таймеров…';
+      const {data,error}=await sb.from('countdown_timers').select('id,title,description,target_at,theme_url,show_in_home,created_at').eq('is_active',true).order('target_at',{ascending:true});
+      if(error){if(root)root.textContent='Не удалось загрузить таймеры: '+error.message;return;}
+      timerRows=data||[];renderTimerCards(timerRows,root);renderHomeTimer();
+      const admin=currentProfile?.role==='admin';$('timerAdminEditor')?.classList.toggle('hidden',!admin);
+      if(admin)renderTimerAdminList();
+      if(timerTickHandle)clearInterval(timerTickHandle);timerTickHandle=setInterval(tickTimerClocks,1000);
+    }
+    function renderTimerAdminList(){
+      const root=$('timerAdminList');if(!root)return;root.replaceChildren();
+      timerRows.forEach(row=>{
+        const line=document.createElement('div');line.style.cssText='display:flex;gap:8px;align-items:center;justify-content:space-between;padding:10px 0;border-top:1px solid var(--border-color);flex-wrap:wrap';
+        const name=document.createElement('span');name.textContent=row.title+(row.show_in_home?' · В ГЛАВНОМ МЕНЮ':'');
+        const edit=document.createElement('button');edit.className='small-btn';edit.textContent='ИЗМЕНИТЬ';edit.addEventListener('click',()=>editTimer(row));
+        const del=document.createElement('button');del.className='small-btn';del.textContent='УДАЛИТЬ';del.addEventListener('click',()=>deleteTimer(row.id));
+        line.append(name,edit,del);root.appendChild(line);
+      });
+    }
+    function resetTimerEditor(){
+      editingTimerId=null;['timerTitleInput','timerDescriptionInput','timerDateInput'].forEach(id=>$(id).value='');
+      $('timerShowHomeInput').checked=false;$('timerThemeFile').value='';
+      $('saveTimerButton').textContent='СОХРАНИТЬ ТАЙМЕР';$('cancelTimerEditButton').classList.add('hidden');
+    }
+    function editTimer(row){
+      editingTimerId=row.id;$('timerTitleInput').value=row.title||'';$('timerDescriptionInput').value=row.description||'';
+      $('timerDateInput').value=row.target_at?new Date(row.target_at).toISOString().slice(0,16):'';
+      $('timerShowHomeInput').checked=!!row.show_in_home;$('saveTimerButton').textContent='СОХРАНИТЬ ИЗМЕНЕНИЯ';$('cancelTimerEditButton').classList.remove('hidden');
+      $('timerAdminEditor').scrollIntoView({behavior:'smooth',block:'start'});
+    }
+    async function saveTimer(){
+      if(currentProfile?.role!=='admin')return;
+      const title=$('timerTitleInput').value.trim(),target=$('timerDateInput').value;
+      if(!title||!target){setMessage('timerAdminMessage','Укажи название, дату и время.',true);return;}
+      const button=$('saveTimerButton');button.disabled=true;
+      try{
+        let themeUrl=editingTimerId?timerRows.find(x=>x.id===editingTimerId)?.theme_url||null:null;
+        const file=$('timerThemeFile').files?.[0];
+        if(file){
+          if(!file.type.startsWith('image/'))throw new Error('Можно загрузить только изображение.');
+          const path='timer-themes/'+Date.now()+'-'+file.name.replace(/[^a-zA-Z0-9._-]/g,'_');
+          const {error:uploadError}=await sb.storage.from('timer-themes').upload(path,file,{upsert:true,contentType:file.type});
+          if(uploadError)throw uploadError;
+          themeUrl=sb.storage.from('timer-themes').getPublicUrl(path).data.publicUrl;
+        }
+        const payload={title,description:$('timerDescriptionInput').value.trim(),target_at:new Date(target).toISOString(),theme_url:themeUrl,show_in_home:$('timerShowHomeInput').checked,is_active:true};
+        const result=editingTimerId?await sb.from('countdown_timers').update(payload).eq('id',editingTimerId):await sb.from('countdown_timers').insert(payload);
+        if(result.error)throw result.error;
+        setMessage('timerAdminMessage','Таймер сохранён.');resetTimerEditor();await loadTimers();
+      }catch(error){setMessage('timerAdminMessage','Ошибка: '+(error.message||String(error)),true);}
+      finally{button.disabled=false;}
+    }
+    async function deleteTimer(id){
+      if(currentProfile?.role!=='admin'||!confirm('Удалить этот таймер?'))return;
+      const {error}=await sb.from('countdown_timers').delete().eq('id',id);
+      if(error){setMessage('timerAdminMessage','Ошибка удаления: '+error.message,true);return;}
+      await loadTimers();
+    }
 
     let disciplineRows=[];
     function renderDisciplineHistory(){
@@ -4732,6 +4846,10 @@
     $('openFinanceButton')?.addEventListener('click',async()=>{showSection('financePanel');await loadFinance();});
     $('financeBackButton')?.addEventListener('click',()=>showSection('homeScreen'));
     $('openDisciplineButton')?.addEventListener('click',async()=>{showSection('disciplinePanel');await loadDisciplineHistory();});
+    $('openTimerButton')?.addEventListener('click',async()=>{showSection('timerPanel');await loadTimers();});
+    $('timerBackButton')?.addEventListener('click',()=>showSection('homeScreen'));
+    $('saveTimerButton')?.addEventListener('click',saveTimer);
+    $('cancelTimerEditButton')?.addEventListener('click',resetTimerEditor);
     $('disciplineBackButton')?.addEventListener('click',()=>showSection('homeScreen'));
     $('disciplineSearch')?.addEventListener('input',renderDisciplineHistory);
     $('disciplineTypeFilters')?.addEventListener('click',e=>{const btn=e.target.closest('[data-discipline-type]');if(!btn)return;document.querySelectorAll('[data-discipline-type]').forEach(x=>x.classList.toggle('active',x===btn));renderDisciplineHistory();});

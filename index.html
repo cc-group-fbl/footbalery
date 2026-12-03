@@ -5039,7 +5039,8 @@
           if (window.Capacitor?.isNativePlatform?.() && biometricEnabled && biometricAutoLoginAllowed) {
             await biometricSignIn();
           }
-        } else if(isPublicTimerRoute()) {
+        }
+        if(isPublicTimerRoute()) {
           $('loginPanel')?.classList.add('hidden');
           $('accountPanel')?.classList.remove('hidden');
           showSection('timerPanel',false);

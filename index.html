@@ -4863,7 +4863,7 @@
     $('financeBackButton')?.addEventListener('click',()=>showSection('homeScreen'));
     $('openDisciplineButton')?.addEventListener('click',async()=>{showSection('disciplinePanel');await loadDisciplineHistory();});
     $('openTimerButton')?.addEventListener('click',()=>showSection('timerPanel'));
-    $('timerBackButton')?.addEventListener('click',()=>showSection('homeScreen'));
+    $('timerBackButton')?.addEventListener('click',()=>{if(timerIdFromCurrentPath())showSection('timerPanel');else showSection('homeScreen');});
     $('saveTimerButton')?.addEventListener('click',saveTimer);
     $('cancelTimerEditButton')?.addEventListener('click',resetTimerEditor);
     $('disciplineBackButton')?.addEventListener('click',()=>showSection('homeScreen'));

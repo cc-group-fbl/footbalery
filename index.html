@@ -2826,7 +2826,7 @@
       document.querySelectorAll('[data-target]').forEach(node=>{node.textContent=formatTimerCountdown(node.dataset.target);});
     }
     async function loadTimers(){
-      if(!sb||!currentUser)return;
+      if(!sb)return;
       const root=$('timerPublicList');if(root)root.textContent='Загрузка таймеров…';
       const {data,error}=await sb.from('countdown_timers').select('id,title,description,target_at,theme_url,show_in_home,created_at').eq('is_active',true).order('target_at',{ascending:true});
       if(error){if(root)root.textContent='Не удалось загрузить таймеры: '+error.message;return;}
@@ -4847,7 +4847,7 @@
     $('openFinanceButton')?.addEventListener('click',async()=>{showSection('financePanel');await loadFinance();});
     $('financeBackButton')?.addEventListener('click',()=>showSection('homeScreen'));
     $('openDisciplineButton')?.addEventListener('click',async()=>{showSection('disciplinePanel');await loadDisciplineHistory();});
-    $('openTimerButton')?.addEventListener('click',async()=>{showSection('timerPanel');await loadTimers();});
+    $('openTimerButton')?.addEventListener('click',()=>showSection('timerPanel'));
     $('timerBackButton')?.addEventListener('click',()=>showSection('homeScreen'));
     $('saveTimerButton')?.addEventListener('click',saveTimer);
     $('cancelTimerEditButton')?.addEventListener('click',resetTimerEditor);
@@ -4974,6 +4974,12 @@
     } else if (!sb) {
       setMessage('loginMessage','Не удалось запустить подключение к Supabase. Обновите страницу.',true);
     } else {
+      const isPublicTimerRoute=()=>{const path=window.location.pathname.replace(/\/+$/,'/')||'/';return path==='/timer/'||path==='/footbalery/timer/';};
+      if(isPublicTimerRoute()){
+        $('loginPanel')?.classList.add('hidden');
+        $('accountPanel')?.classList.remove('hidden');
+        showSection('timerPanel',false);
+      }
       sb.auth.getSession().then(async ({data,error:sessionError})=>{
         let rememberSession = true;
         let backupState = "не проверена";
@@ -5015,6 +5021,7 @@
           if ($('rememberMeCheckbox')) $('rememberMeCheckbox').checked = true;
           currentUser = data.session.user;offlineWrite('user_snapshot',currentUser);
           await showAccount();
+          if(isPublicTimerRoute())showSection('timerPanel',false);
           recordAppEntry(currentUser.id).catch(()=>{});
           await updateBiometricControls();
         } else if (data.session && !rememberSession) {
@@ -5032,8 +5039,13 @@
           if (window.Capacitor?.isNativePlatform?.() && biometricEnabled && biometricAutoLoginAllowed) {
             await biometricSignIn();
           }
+        } else if(isPublicTimerRoute()) {
+          $('loginPanel')?.classList.add('hidden');
+          $('accountPanel')?.classList.remove('hidden');
+          showSection('timerPanel',false);
+          await loadTimers();
         }
-      }).catch(err=>{setMessage('loginMessage','Ошибка связи с сервером: '+(err?.message||'не удалось проверить сессию'),true);});
+      }).catch(err=>{if(isPublicTimerRoute()){ $('loginPanel')?.classList.add('hidden');$('accountPanel')?.classList.remove('hidden');showSection('timerPanel',false);loadTimers(); }else setMessage('loginMessage','Ошибка связи с сервером: '+(err?.message||'не удалось проверить сессию'),true);});
     }
   
     // Каталог турниров/мероприятий и индивидуальные возможности каждой записи.

@@ -1076,9 +1076,15 @@
       const match=normalizedAppPath().match(/^\/tournaments\/1-na-1\/results\/(autumn|winter|spring|summer-playoff|overall)\/?$/);
       return match?match[1]:null;
     }
+    function timerIdFromCurrentPath(){
+      const match=normalizedAppPath().match(/^\/timer\/([^/]+)\/$/);
+      if(!match)return null;
+      try{return decodeURIComponent(match[1]);}catch(_){return match[1];}
+    }
     function panelFromCurrentPath(){
       const path=normalizedAppPath();
       if(tournamentResultsRouteStage())return 'tournamentsPanel';
+      if(path==='/timer/'||timerIdFromCurrentPath())return 'timerPanel';
       return ROUTE_SECTIONS[APP_ROUTE(path)]||ROUTE_SECTIONS[path]||'homeScreen';
     }
     const TOURNAMENT_RESULT_ROUTES={autumn:'/tournaments/1-na-1/results/autumn',winter:'/tournaments/1-na-1/results/winter',spring:'/tournaments/1-na-1/results/spring','summer-playoff':'/tournaments/1-na-1/results/summer-playoff',overall:'/tournaments/1-na-1/results/overall'};
@@ -2814,7 +2820,8 @@
         const desc=document.createElement('div');desc.style.cssText='white-space:pre-wrap;line-height:1.5;color:#e5edf7';desc.textContent=row.description||'';
         const clock=document.createElement('div');clock.dataset.target=row.target_at;clock.style.cssText='font-size:clamp(22px,5vw,36px);font-weight:900;letter-spacing:.02em;margin-top:16px;color:white;font-variant-numeric:tabular-nums';clock.textContent=formatTimerCountdown(row.target_at);
         const date=document.createElement('div');date.style.cssText='font-size:12px;margin-top:8px;color:#dbeafe';date.textContent=new Date(row.target_at).toLocaleString('ru-RU');
-        card.append(title,desc,clock,date);root.appendChild(card);
+        const link=document.createElement('a');link.href=APP_ROUTE('/timer/'+encodeURIComponent(row.id)+'/');link.textContent='ОТКРЫТЬ ОТСЧЁТ ↗';link.style.cssText='display:inline-flex;margin-top:14px;padding:9px 12px;border:1px solid rgba(255,255,255,.35);border-radius:9px;color:white;text-decoration:none;font-size:11px;font-weight:900';
+        card.append(title,desc,clock,date,link);root.appendChild(card);
       });
     }
     function renderHomeTimer(){
@@ -2830,9 +2837,15 @@
       const root=$('timerPublicList');if(root)root.textContent='Загрузка таймеров…';
       const {data,error}=await sb.from('countdown_timers').select('id,title,description,target_at,theme_url,show_in_home,created_at').eq('is_active',true).order('target_at',{ascending:true});
       if(error){if(root)root.textContent='Не удалось загрузить таймеры: '+error.message;return;}
-      timerRows=data||[];renderTimerCards(timerRows,root);renderHomeTimer();
+      timerRows=data||[];
+      const requestedTimerId=timerIdFromCurrentPath();
+      const visibleRows=requestedTimerId?timerRows.filter(row=>String(row.id)===requestedTimerId):timerRows;
+      if(root&&requestedTimerId&&!visibleRows.length)root.textContent='Этот таймер не найден или больше не опубликован.';
+      else renderTimerCards(visibleRows,root);
+      renderHomeTimer();
       const admin=currentProfile?.role==='admin';$('timerAdminEditor')?.classList.toggle('hidden',!admin);
       if(admin)renderTimerAdminList();
+      const back=$('timerBackButton');if(back)back.textContent=requestedTimerId?'← Ко всем таймерам':'← На главный экран';
       if(timerTickHandle)clearInterval(timerTickHandle);timerTickHandle=setInterval(tickTimerClocks,1000);
     }
     function renderTimerAdminList(){
@@ -2840,9 +2853,11 @@
       timerRows.forEach(row=>{
         const line=document.createElement('div');line.style.cssText='display:flex;gap:8px;align-items:center;justify-content:space-between;padding:10px 0;border-top:1px solid var(--border-color);flex-wrap:wrap';
         const name=document.createElement('span');name.textContent=row.title+(row.show_in_home?' · В ГЛАВНОМ МЕНЮ':'');
+        const open=document.createElement('a');open.className='small-btn';open.href=APP_ROUTE('/timer/'+encodeURIComponent(row.id)+'/');open.textContent='ССЫЛКА';
+        const copy=document.createElement('button');copy.className='small-btn';copy.textContent='КОПИРОВАТЬ';copy.addEventListener('click',()=>{const url=new URL(open.href,window.location.href).href;navigator.clipboard?.writeText(url).then(()=>setMessage('timerAdminMessage','Ссылка скопирована: '+url)).catch(()=>setMessage('timerAdminMessage','Не удалось скопировать ссылку.',true));});
         const edit=document.createElement('button');edit.className='small-btn';edit.textContent='ИЗМЕНИТЬ';edit.addEventListener('click',()=>editTimer(row));
         const del=document.createElement('button');del.className='small-btn';del.textContent='УДАЛИТЬ';del.addEventListener('click',()=>deleteTimer(row.id));
-        line.append(name,edit,del);root.appendChild(line);
+        line.append(name,open,copy,edit,del);root.appendChild(line);
       });
     }
     function resetTimerEditor(){
@@ -4974,7 +4989,7 @@
     } else if (!sb) {
       setMessage('loginMessage','Не удалось запустить подключение к Supabase. Обновите страницу.',true);
     } else {
-      const isPublicTimerRoute=()=>{const path=window.location.pathname.replace(/\/+$/,'/')||'/';return path==='/timer/'||path==='/footbalery/timer/';};
+      const isPublicTimerRoute=()=>{const path=window.location.pathname.replace(/\/+$/,'/')||'/';const normalized=APP_BASE_PATH&&path.startsWith(APP_BASE_PATH+'/')?path.slice(APP_BASE_PATH.length):path;return normalized==='/timer/'||/^\/timer\/[^/]+\/$/.test(normalized);};
       if(isPublicTimerRoute()){
         $('loginPanel')?.classList.add('hidden');
         $('accountPanel')?.classList.remove('hidden');

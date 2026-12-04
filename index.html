@@ -194,7 +194,12 @@
   .theme-control-title { font-size:13px; font-weight:900; margin-bottom:6px; }
 
 
-    .admin-section{border:1px solid rgba(255,255,255,.14);border-radius:12px;padding:12px;margin:14px 0;background:rgba(255,255,255,.025)}
+    .admin-file-card{min-width:0;padding:12px;border:1px solid rgba(255,255,255,.13);border-radius:12px;background:rgba(7,15,28,.58)}
+  .admin-file-card>b{display:block;font-size:13px;margin-bottom:5px}
+  .admin-file-card input[type=file]{display:block;width:100%;margin:9px 0;padding:9px;font-size:11px;background:rgba(0,0,0,.2);border:1px solid rgba(255,255,255,.16);border-radius:9px;color:#eaf4ff}
+  .admin-file-card input[type=file]::file-selector-button{border:0;border-radius:7px;padding:7px 9px;margin-right:8px;background:var(--accent-text);color:#071525;font:800 10px 'Gilroy',sans-serif}
+  .admin-file-card .action-btn{margin-top:5px}
+  .admin-section{border:1px solid rgba(255,255,255,.14);border-radius:12px;padding:12px;margin:14px 0;background:rgba(255,255,255,.025)}
     .admin-section>summary{cursor:pointer;font-weight:900;padding:8px 4px;list-style:revert;user-select:none}.admin-section>summary::marker{color:var(--accent,#ffd21f)}.admin-section[open]>summary{margin-bottom:8px}.admin-section:not([open]){padding-bottom:8px}
     .stats-setting-row{display:grid;grid-template-columns:minmax(110px,1fr) minmax(140px,1.2fr);gap:8px;align-items:center;padding:8px;border:1px solid rgba(255,255,255,.1);border-radius:9px}
     .stats-setting-row label{display:flex;align-items:center;gap:8px;font-size:12px}
@@ -626,6 +631,18 @@
       <button type="button" class="small-btn section-back hidden" id="adminBackButton">← На главный экран</button>
       <section id="adminPanel" class="vote-box hidden">
         <h2>ПАНЕЛЬ АДМИНИСТРАТОРА</h2>
+        <section id="adminFileHub" class="admin-section" style="border-color:rgba(70,190,255,.38);background:linear-gradient(145deg,rgba(0,130,210,.13),rgba(255,255,255,.025))">
+          <h3 style="font-size:16px;margin:2px 0 5px">📁 ЕДИНЫЙ ЦЕНТР ЗАГРУЗКИ</h3>
+          <div class="muted" style="text-align:left;margin:0 0 12px">Все основные импорты собраны здесь. Выбери файл и запусти соответствующую загрузку — существующие проверки и обработка данных сохраняются.</div>
+          <div id="adminFileHubGrid" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px">
+            <div class="admin-file-card" data-file-hub="discipline"><b>⚖️ Дисциплинарная история</b><div class="muted" style="text-align:left">CSV из Memento — журнал санкций</div></div>
+            <div class="admin-file-card" data-file-hub="dg"><b>⚽ Статистика Д×Г</b><div class="muted" style="text-align:left">CSV экспорта библиотеки «ПРОТОКОЛ»</div></div>
+            <div class="admin-file-card" data-file-hub="schedule"><b>🗓️ Расписание</b><div class="muted" style="text-align:left">Матчи и мероприятия из CSV</div></div>
+            <div class="admin-file-card" data-file-hub="balances"><b>💰 Балансы команд</b><div class="muted" style="text-align:left">Файл КОМАНДЫ.csv с балансами FC</div></div>
+            <div class="admin-file-card" data-file-hub="events"><b>🏆 Турниры и мероприятия</b><div class="muted" style="text-align:left">Каталог событий из CSV</div></div>
+          </div>
+          <div class="muted" style="text-align:left;margin-top:10px">Фото к голосованиям, вложения новостей, файлы чатов и фон таймеров остаются рядом с соответствующими формами создания — так их не перепутаешь с импортами.</div>
+        </section>
         <section class="admin-section" style="border-color:rgba(0,210,255,.35);background:linear-gradient(135deg,rgba(0,160,220,.10),rgba(255,255,255,.02))">
           <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap">
             <div><h3 style="font-size:16px;margin:0">🔔 Последние события</h3><div class="muted" style="margin:4px 0 0">Новые участники, голоса и заявки на матчи</div></div>
@@ -5498,6 +5515,25 @@
       try{const maxDiff=Math.max(0,Math.min(100,Math.round(Number($('teamGeneratorMaxDiff')?.value)||0)));$('teamGeneratorMaxDiff').value=String(maxDiff);const results=[];let best=Infinity;for(let attempt=0;attempt<Math.max(500,variants*250);attempt++){const candidate=buildTeamVariant(players,count,rules,attempt),spread=Math.max(...candidate.map(t=>t.skill))-Math.min(...candidate.map(t=>t.skill));best=Math.min(best,spread);if(spread<=maxDiff)results.push(candidate);if(results.length>=variants)break;}if(!results.length)throw new Error('Не удалось получить разницу до '+maxDiff+' баллов. Ближайший результат: '+best+'. Измени ограничения или увеличь предел.');renderTeamGeneratorResults(results);setMessage('teamGeneratorMessage','Готово: '+results.length+' вариантов. Разница не превышает '+maxDiff+' баллов.');}
       catch(error){$('teamGeneratorResults').replaceChildren();setMessage('teamGeneratorMessage',error.message||'Ошибка распределения.',true);}
     });
+
+    // Единый центр импорта: перемещаем существующие элементы, сохраняя их ID и обработчики.
+    (() => {
+      const moves=[
+        {key:'discipline',ids:['disciplineCsvFile','importDisciplineCsvButton','disciplineImportMessage']},
+        {key:'dg',ids:['dgStatisticsCsvFile','dgStatisticsImportButton','dgStatisticsImportStatus']},
+        {key:'schedule',ids:['scheduleCsvFile','importScheduleCsvButton','downloadScheduleTemplateButton','scheduleImportMessage']},
+        {key:'balances',ids:['teamBalancesCsvFile','importTeamBalancesCsvButton','teamBalancesImportMessage']},
+        {key:'events',ids:['eventCatalogCsv','importEventCatalogCsv','downloadEventCatalogTemplate','eventCatalogMessage']}
+      ];
+      moves.forEach(group=>{
+        const card=document.querySelector('[data-file-hub="'+group.key+'"]');
+        if(!card)return;
+        group.ids.forEach(id=>{
+          const node=document.getElementById(id);
+          if(node)card.appendChild(node);
+        });
+      });
+    })();
 
     // Вкладки панели администратора: содержимое разделов сохраняет прежние ID и обработчики.
     document.querySelectorAll('[data-admin-tab]').forEach(tab=>{

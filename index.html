@@ -633,6 +633,7 @@
           <div id="adminFileHubGrid" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px">
             <div class="admin-file-card" data-file-hub="discipline"><b>⚖️ Дисциплинарная история</b><div class="muted" style="text-align:left">CSV из Memento — журнал санкций</div></div>
             <div class="admin-file-card" data-file-hub="dg"><b>⚽ Статистика Д×Г</b><div class="muted" style="text-align:left">CSV экспорта библиотеки «ПРОТОКОЛ»</div></div>
+            <div class="admin-file-card" data-file-hub="protocol"><b>📋 Протокол — все турниры</b><div class="muted" style="text-align:left">Полная выгрузка Memento. Поле «Мероприятие» формирует список турниров.</div><input id="protocolRecordsCsvFile" class="field" type="file" accept=".csv,text/csv" style="width:100%;margin-top:8px"><button id="importProtocolRecordsButton" type="button" class="small-btn" style="width:100%;margin-top:7px">ЗАГРУЗИТЬ ПРОТОКОЛ</button><div id="protocolRecordsImportStatus" class="message" aria-live="polite"></div></div>
             <div class="admin-file-card" data-file-hub="schedule"><b>🗓️ Расписание</b><div class="muted" style="text-align:left">Матчи и мероприятия из CSV</div></div>
             <div class="admin-file-card" data-file-hub="balances"><b>💰 Балансы команд</b><div class="muted" style="text-align:left">Файл КОМАНДЫ.csv с балансами FC</div></div>
             <div class="admin-file-card" data-file-hub="events"><b>🏆 Турниры и мероприятия</b><div class="muted" style="text-align:left">Каталог событий из CSV</div></div>
@@ -2096,75 +2097,108 @@
     async function loadProtocolTournaments(){
       const root=$('eventTournamentTabs');
       if(!root||!sb||!currentUser)return;
-      root.textContent='Загружаем турниры из протоколов…';
+      root.textContent='Загружаем турниры из выгрузки ПРОТОКОЛ…';
       try{
-        const {data:submissions,error:submissionError}=await sb.from('match_protocol_submissions').select('match_id,status');
-        if(submissionError)throw submissionError;
-        const submittedIds=[...new Set((submissions||[]).map(x=>String(x.match_id)).filter(Boolean))];
-        if(!submittedIds.length){
-          protocolTournamentItems=[];activeTournamentKey='';
-          renderTournamentSwitch();root.textContent='Пока нет турниров с заполненными электронными протоколами.';return;
-        }
-        const {data:matches,error:matchesError}=await sb.from('matches').select('id,tournament,title,match_date,match_time,protocol_data').in('id',submittedIds);
-        if(matchesError)throw matchesError;
-        const names=new Map();
-        (matches||[]).forEach(match=>{
-          const submission=(submissions||[]).find(x=>String(x.match_id)===String(match.id));
-          const eventName=String(match.tournament||match.protocol_data?.tournament||match.protocol_data?.event||'').trim();
-          if(!eventName)return;
-          const key=eventName.toLocaleLowerCase('ru').replace(/ё/g,'е').replace(/\s+/g,' ');
-          const item=names.get(key)||{key,name:eventName,matches:[],approved:0};
-          item.matches.push(match);
-          if(submission?.status==='approved')item.approved++;
-          names.set(key,item);
+        const {data,error}=await sb.from('site_settings').select('value,updated_at').eq('key','memento_protocol_records').maybeSingle();
+        if(error)throw error;
+        let records=[];
+        try{const raw=data?.value;records=Array.isArray(raw)?raw:(typeof raw==='string'?JSON.parse(raw||'[]'):[]);}catch(_){records=[];}
+        const grouped=new Map();
+        records.forEach(record=>{
+          const name=String(record['Мероприятие']||'').trim();
+          if(!name)return;
+          const key=name.toLocaleLowerCase('ru').replace(/ё/g,'е').replace(/\s+/g,' ');
+          const item=grouped.get(key)||{key,name,records:[]};
+          item.records.push(record);grouped.set(key,item);
         });
-        protocolTournamentItems=[...names.values()].sort((a,b)=>a.name.localeCompare(b.name,'ru'));
+        protocolTournamentItems=[...grouped.values()].sort((a,b)=>a.name.localeCompare(b.name,'ru'));
         if(!protocolTournamentItems.some(x=>'event:'+x.key===activeTournamentKey))activeTournamentKey=protocolTournamentItems.length?'event:'+protocolTournamentItems[0].key:'';
         renderTournamentSwitch();
-        if(!protocolTournamentItems.length)root.textContent='В отправленных протоколах пока нет заполненного поля «Мероприятие».';
-        else loadProtocolTournamentStatistics(protocolTournamentItems.find(x=>'event:'+x.key===activeTournamentKey)||protocolTournamentItems[0]);
+        if(!protocolTournamentItems.length){
+          root.textContent=records.length?'В выгрузке пока нет записей с заполненным полем «Мероприятие».':'Загрузите CSV библиотеки «ПРОТОКОЛ» в едином центре загрузки панели администратора.';
+          const title=$('eventTournamentStatisticsTitle'),content=$('eventTournamentStatisticsContent');if(title)title.textContent='';if(content)content.replaceChildren();
+          return;
+        }
+        loadProtocolTournamentStatistics(protocolTournamentItems.find(x=>'event:'+x.key===activeTournamentKey)||protocolTournamentItems[0],data?.updated_at);
       }catch(error){
-        root.textContent='Не удалось получить турниры из протоколов: '+(error?.message||String(error));
+        root.textContent='Не удалось получить турниры из выгрузки протокола: '+(error?.message||String(error));
       }
     }
-    function loadProtocolTournamentStatistics(item){
+    function loadProtocolTournamentStatistics(item,updatedAt){
       const title=$('eventTournamentStatisticsTitle'),root=$('eventTournamentStatisticsContent');
       if(!title||!root||!item)return;
       title.textContent='📊 '+item.name;
       root.replaceChildren();
-      const matches=item.matches||[];
-      const note=document.createElement('div');note.className='muted';note.textContent='Матчей с отправленными протоколами: '+matches.length+' · одобренных протоколов: '+item.approved;root.appendChild(note);
-      const scores=matches.filter(m=>m.protocol_data&&m.protocol_data.score_home!==undefined&&m.protocol_data.score_away!==undefined);
-      if(scores.length){
-        const heading=document.createElement('h4');heading.className='dg-stats-section-title';heading.textContent='РЕЗУЛЬТАТЫ МАТЧЕЙ';root.appendChild(heading);
-        const wrap=document.createElement('div');wrap.className='dg-stats-table-wrap';
-        const table=document.createElement('table');table.className='dg-stats-table';
-        const thead=document.createElement('thead'),hr=document.createElement('tr');
-        ['Дата','Матч','Счёт'].forEach(v=>{const th=document.createElement('th');th.textContent=v;hr.appendChild(th);});thead.appendChild(hr);table.appendChild(thead);
-        const tbody=document.createElement('tbody');
-        scores.forEach(m=>{const tr=document.createElement('tr');[m.match_date||'—',m.title||item.name,String(m.protocol_data.score_home)+':'+String(m.protocol_data.score_away)].forEach(v=>{const td=document.createElement('td');td.textContent=String(v);tr.appendChild(td);});tbody.appendChild(tr);});
-        table.appendChild(tbody);wrap.appendChild(table);root.appendChild(wrap);
-      }
+      const norm=value=>String(value||'').trim().toLocaleLowerCase('ru').replace(/ё/g,'е').replace(/\s+/g,' ');
+      const countByEvent={};
       const players={};
-      matches.forEach(m=>{
-        const rows=Array.isArray(m.protocol_data?.player_stats)?m.protocol_data.player_stats:[];
-        rows.forEach(p=>{
-          const name=String(p.name||'').trim();if(!name)return;
-          const key=name.toLocaleLowerCase('ru').replace(/ё/g,'е');
-          const x=players[key]||(players[key]={name,goals:0,yellow:0,red:0});
-          x.goals+=Number(p.goals)||0;x.yellow+=Number(p.yellow_cards)||0;x.red+=Number(p.red_cards)||0;
-        });
+      let totalGoals=0,totalPenalties=0,totalYellow=0,totalRed=0;
+      const qty=record=>{
+        const raw=String(record['Количество']??'').trim().replace(',','.');
+        const n=raw===''?1:Number(raw);
+        return Number.isFinite(n)&&n>=0?Math.floor(n):1;
+      };
+      item.records.forEach(record=>{
+        const event=norm(record['Вид события']),q=qty(record);
+        if(!event)return;
+        countByEvent[record['Вид события']]=(countByEvent[record['Вид события']]||0)+q;
+        const player=String(record['ЛДУЧ ФБЛ В ЕСБ']||'').trim();
+        if(event==='гол'||event==='автогол'||event==='забитый пенальти'){
+          if(event==='гол')totalGoals+=q;
+          if(event==='забитый пенальти')totalPenalties+=q;
+          if(player){
+            const key=norm(player),p=players[key]||(players[key]={name:player,goals:0,penalties:0,ownGoals:0});
+            if(event==='гол')p.goals+=q;
+            else if(event==='забитый пенальти')p.penalties+=q;
+            else p.ownGoals+=q;
+          }
+        }else if(event==='желтая карточка'||event==='жёлтая карточка')totalYellow+=q;
+        else if(event==='красная карточка')totalRed+=q;
       });
-      const list=Object.values(players).sort((a,b)=>b.goals-a.goals||a.name.localeCompare(b.name,'ru'));
-      if(list.length){
-        const heading=document.createElement('h4');heading.className='dg-stats-section-title';heading.textContent='СТАТИСТИКА ИГРОКОВ';root.appendChild(heading);
+      const summary=document.createElement('div');summary.className='dg-stats-leaders';
+      [['Записей',item.records.length],['Голы',totalGoals],['Забитые пенальти',totalPenalties],['Жёлтые карточки',totalYellow],['Красные карточки',totalRed]].forEach(([label,value])=>{
+        const card=document.createElement('div');card.className='dg-stats-leader-card';const l=document.createElement('div');l.className='muted';l.textContent=label;const v=document.createElement('strong');v.textContent=String(value);card.append(l,v);summary.appendChild(card);
+      });
+      root.appendChild(summary);
+      const leaders=Object.values(players).sort((a,b)=>(b.goals+b.penalties)-(a.goals+a.penalties)||a.name.localeCompare(b.name,'ru'));
+      if(leaders.length){
+        const heading=document.createElement('h4');heading.className='dg-stats-section-title';heading.textContent='БОМБАРДИРЫ';root.appendChild(heading);
         const wrap=document.createElement('div');wrap.className='dg-stats-table-wrap';const table=document.createElement('table');table.className='dg-stats-table';
-        const thead=document.createElement('thead'),hr=document.createElement('tr');['№','Игрок','Голы','ЖК','КК'].forEach(v=>{const th=document.createElement('th');th.textContent=v;hr.appendChild(th);});thead.appendChild(hr);table.appendChild(thead);
-        const tbody=document.createElement('tbody');list.forEach((p,i)=>{const tr=document.createElement('tr');[i+1,p.name,p.goals,p.yellow,p.red].forEach(v=>{const td=document.createElement('td');td.textContent=String(v);tr.appendChild(td);});tbody.appendChild(tr);});table.appendChild(tbody);wrap.appendChild(table);root.appendChild(wrap);
-      }else{
-        const empty=document.createElement('div');empty.className='muted';empty.textContent='Статистика появится после заполнения электронных протоколов.';root.appendChild(empty);
+        const thead=document.createElement('thead'),hr=document.createElement('tr');['№','Игрок','Голы','Пенальти','Автоголы','Всего голов'].forEach(v=>{const th=document.createElement('th');th.textContent=v;hr.appendChild(th);});thead.appendChild(hr);table.appendChild(thead);
+        const tbody=document.createElement('tbody');leaders.forEach((p,i)=>{const tr=document.createElement('tr');[i+1,p.name,p.goals,p.penalties,p.ownGoals,p.goals+p.penalties].forEach(v=>{const td=document.createElement('td');td.textContent=String(v);tr.appendChild(td);});tbody.appendChild(tr);});table.appendChild(tbody);wrap.appendChild(table);root.appendChild(wrap);
       }
+      const heading=document.createElement('h4');heading.className='dg-stats-section-title';heading.textContent='СОБЫТИЯ В ПРОТОКОЛЕ';root.appendChild(heading);
+      const wrap=document.createElement('div');wrap.className='dg-stats-table-wrap';const table=document.createElement('table');table.className='dg-stats-table';
+      const thead=document.createElement('thead'),hr=document.createElement('tr');['Вид события','Количество'].forEach(v=>{const th=document.createElement('th');th.textContent=v;hr.appendChild(th);});thead.appendChild(hr);table.appendChild(thead);
+      const tbody=document.createElement('tbody');Object.entries(countByEvent).sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0],'ru')).forEach(([name,count])=>{const tr=document.createElement('tr');[name,count].forEach(v=>{const td=document.createElement('td');td.textContent=String(v);tr.appendChild(td);});tbody.appendChild(tr);});table.appendChild(tbody);wrap.appendChild(table);root.appendChild(wrap);
+      const note=document.createElement('div');note.className='muted';note.style.marginTop='10px';note.textContent='Источник: загруженная выгрузка Memento «ПРОТОКОЛ» · записей турнира: '+item.records.length+(updatedAt?' · обновлено: '+new Date(updatedAt).toLocaleString('ru-RU'):'');root.appendChild(note);
     }
+    async function importProtocolRecordsCsv(){
+      const status=$('protocolRecordsImportStatus'),file=$('protocolRecordsCsvFile')?.files?.[0],button=$('importProtocolRecordsButton');
+      if(!status||!button||currentProfile?.role!=='admin'||!currentUser)return;
+      if(!file){status.textContent='Выберите CSV-файл библиотеки «ПРОТОКОЛ» из Memento.';return;}
+      button.disabled=true;status.textContent='Проверяем структуру CSV…';
+      try{
+        const rows=parseDgCsvRows(await file.text());
+        if(rows.length<2)throw new Error('В файле нет строк данных.');
+        const headers=rows[0].map(x=>String(x||'').replace(/^\uFEFF/,'').trim());
+        const eventIndex=headers.findIndex(x=>normProtocolHeader(x)==='мероприятие');
+        if(eventIndex<0)throw new Error('Не найден обязательный столбец «Мероприятие».');
+        const records=rows.slice(1).map(row=>{
+          const item={};headers.forEach((header,index)=>{item[header]=row[index]??'';});return item;
+        });
+        const tournaments=new Set(records.map(x=>String(x['Мероприятие']||'').trim()).filter(Boolean));
+        const summary='Строк: '+records.length+' · турниров: '+tournaments.size+' · без турнира: '+records.filter(x=>!String(x['Мероприятие']||'').trim()).length;
+        if(!confirm('Полностью заменить текущую выгрузку протокола? '+summary+'. Список турниров на сайте будет построен по полю «Мероприятие».')){status.textContent='Импорт отменён.';return;}
+        const payload={key:'memento_protocol_records',value:JSON.stringify(records),updated_by:currentUser.id,updated_at:new Date().toISOString()};
+        const {error}=await sb.from('site_settings').upsert(payload,{onConflict:'key'});
+        if(error)throw error;
+        status.textContent='Готово! '+summary+'. Раздел «Турниры» обновлён.';
+        await loadProtocolTournaments();
+      }catch(error){status.textContent='Ошибка импорта: '+(error?.message||String(error));}
+      finally{button.disabled=false;}
+    }
+    function normProtocolHeader(value){return String(value||'').replace(/^\uFEFF/,'').trim().toLocaleLowerCase('ru');}
     async function loadCatalogTournamentStatistics(item){
       const title=$('eventTournamentStatisticsTitle'),root=$('eventTournamentStatisticsContent');
       if(!title||!root)return;
@@ -2884,6 +2918,7 @@
       if(!enabled&&activeTournamentPhase==='playoff')activeTournamentPhase='qualification';
       event.target.disabled=false;renderTournamentSwitch();await loadTournamentBrackets();
     });
+    $('importProtocolRecordsButton')?.addEventListener('click',importProtocolRecordsCsv);
     $('openTournamentsButton')?.addEventListener('click',async()=>{showSection('tournamentsPanel');await Promise.all([loadProtocolTournaments(),loadTournamentBrackets(),tournamentIsAdmin()?loadTournamentParticipants():Promise.resolve()]);});
     $('tournamentsBackButton')?.addEventListener('click',()=>showSection('homeScreen'));
 

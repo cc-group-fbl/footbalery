@@ -3295,6 +3295,8 @@
       const note=document.createElement('div');note.className='muted';note.style.marginTop='8px';
       note.textContent='Всего пользователей: '+data.length;root.appendChild(note);
     }
+    function localTodayISO(){const now=new Date();return now.getFullYear()+'-'+String(now.getMonth()+1).padStart(2,'0')+'-'+String(now.getDate()).padStart(2,'0');}
+    function isMatchDateCurrentOrFuture(matchDate){const date=String(matchDate||'').slice(0,10);return !/^\\d{4}-\\d{2}-\\d{2}$/.test(date)||date>=localTodayISO();}
     async function loadMatchOptions(){
       const sel=$('matchSelect');if(!sel||!sb)return;
       const [{data,error},catalog]=await Promise.all([
@@ -3303,7 +3305,7 @@
       ]);
       sel.replaceChildren();
       if(error||!data?.length){const o=document.createElement('option');o.value='';o.textContent='Пока нет открытых матчей (администратор должен добавить их в таблицу matches)';sel.appendChild(o);updateMatchTeamVisibility();return;}
-      const available=data.filter(m=>!isOneOnOneMatch(m)&&eventFeatureEnabledForMatch(m,catalog,'applications'));
+      const available=data.filter(m=>isMatchDateCurrentOrFuture(m.match_date)&&!isOneOnOneMatch(m)&&eventFeatureEnabledForMatch(m,catalog,'applications'));
       if(!available.length){const o=document.createElement('option');o.value='';o.textContent='Нет матчей с открытой подачей заявок (матчи 1 на 1 не требуют заявок)';sel.appendChild(o);updateMatchTeamVisibility();return;}
       available.forEach(m=>{const o=document.createElement('option');o.value=m.id;o.dataset.tournament=m.tournament||'';o.textContent=[m.title,m.match_date,m.match_time,m.location].filter(Boolean).join(' · ');sel.appendChild(o);});
       updateMatchTeamVisibility();
@@ -4327,7 +4329,9 @@
       const {data,error}=await sb.from('match_applications').select('id,team,ready_to_help,created_at,matches(title,match_date,match_time,location)').eq('user_id',currentUser.id).order('created_at',{ascending:false});
       root.replaceChildren();if(error){root.textContent='Не удалось загрузить заявки. Проверьте SQL-настройку ready_to_help в Supabase.';return;}
       if(!data?.length){root.textContent='Заявок пока нет.';return;}
-      data.forEach(a=>{const d=document.createElement('div');d.style.cssText='padding:9px 0;border-top:1px solid #ffffff22';d.textContent=(a.matches?.title||'Матч')+(a.team?' · ФК '+a.team:' · без распределения по командам')+' · '+(a.matches?.match_date||'дата не указана')+' · помощь: '+(a.ready_to_help?'готов':'не указана');root.appendChild(d);});
+      const currentApplications=data.filter(a=>isMatchDateCurrentOrFuture(a.matches?.match_date));
+      if(!currentApplications.length){root.textContent='Активных заявок на предстоящие матчи пока нет.';return;}
+      currentApplications.forEach(a=>{const d=document.createElement('div');d.style.cssText='padding:9px 0;border-top:1px solid #ffffff22';d.textContent=(a.matches?.title||'Матч')+(a.team?' · ФК '+a.team:' · без распределения по командам')+' · '+(a.matches?.match_date||'дата не указана')+' · помощь: '+(a.ready_to_help?'готов':'не указана');root.appendChild(d);});
     }
     function updateMatchTeamVisibility(){const isDXG=$('matchSelect')?.selectedOptions[0]?.dataset.tournament==='DXG';const wrap=$('teamSelectWrap');if(wrap)wrap.classList.toggle('hidden',!isDXG);if($('teamSelect'))$('teamSelect').required=!!isDXG;}
     async function submitMatchApplication(e){

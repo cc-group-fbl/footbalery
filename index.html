@@ -2056,8 +2056,6 @@
       const playoffButton=document.querySelector('[data-phase="playoff"]');if(playoffButton)playoffButton.disabled=!playoffEnabled;
       const phaseDescription=$('tournamentPhaseDescription');if(phaseDescription)phaseDescription.textContent=activeTournamentPhase==='playoff'?'Победители матчей автоматически переходят в следующий раунд. Проигравшие полуфиналов попадают в матч за 3-е место.':'Правила, состав участников и порядок прохождения квалификации настраиваются администратором.';
       document.querySelectorAll('[data-phase]').forEach(b=>b.classList.toggle('active',b.dataset.phase===activeTournamentPhase));
-      $('dgTeamsView')?.classList.add('hidden');
-      $('dgStatisticsPanel')?.classList.add('hidden');
       $('protocolTournamentAdminSettings')?.classList.toggle('hidden',!tournamentIsAdmin()||!isCatalogTournament);
       if(tournamentIsAdmin()&&isCatalogTournament)renderProtocolTournamentSettings();
       $('eventTournamentStatisticsPanel')?.classList.toggle('hidden',!isCatalogTournament);
@@ -2712,7 +2710,6 @@
     async function loadTournamentBrackets(){
       const root=$('tournamentBracketsList');if(!root||!sb||!currentUser)return;
       renderTournamentSwitch();
-      if(activeTournamentKey==='dg'){tournamentBrackets=[];root.replaceChildren();return;}
       if(!navigator.onLine){
         const saved=offlineRead('one_brackets');
         if(!saved){root.textContent='Нет сохранённых турнирных сеток. Откройте раздел с интернетом хотя бы один раз.';return;}
@@ -2896,12 +2893,6 @@
       }
       bracket.bracket_data={...bracket.bracket_data,rounds};renderTournamentBrackets();
     });
-    document.querySelectorAll('[data-tournament]').forEach(button=>button.addEventListener('click',async()=>{
-      activeTournamentKey=button.dataset.tournament;await loadTournamentBrackets();
-      if(activeTournamentKey==='dg')await loadDgStatistics();
-    }));
-    $('dgStatisticsSeason')?.addEventListener('change',renderDgStatistics);
-    $('dgStatisticsImportButton')?.addEventListener('click',importDgStatisticsCsv);
     $('tournamentStageSelect')?.addEventListener('change',async event=>{
       activeTournamentStage=event.target.value;
 

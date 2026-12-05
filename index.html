@@ -2085,7 +2085,7 @@
       $('dgStatisticsPanel')?.classList.add('hidden');
       $('dgStatisticsAdminImport')?.classList.toggle('hidden',!tournamentIsAdmin());
       $('eventTournamentStatisticsPanel')?.classList.toggle('hidden',!isCatalogTournament);
-      $('tournamentBracketsList')?.classList.toggle('hidden',activeTournamentKey==='dg'||isCatalogTournament||isOverallStage||activeOneOnOneView!=='matches');
+      $('tournamentBracketsList')?.classList.toggle('hidden',activeTournamentKey!=='one'||isOverallStage||activeOneOnOneView!=='matches');
       $('oneOnOneViewTabs')?.classList.toggle('hidden',activeTournamentKey!=='one'||isOverallStage);
       $('oneOnOneStandings')?.classList.toggle('hidden',activeTournamentKey!=='one'||isOverallStage||activeOneOnOneView!=='table');
       $('oneOnOneOverall')?.classList.toggle('hidden',activeTournamentKey!=='one'||(!isOverallStage&&activeOneOnOneView!=='overall'));

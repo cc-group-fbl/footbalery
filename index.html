@@ -2239,7 +2239,7 @@
         const protocolEventKeys=new Set(item.records.map(record=>norm(record['Событие'])).filter(Boolean));
         scheduleMatches=(schedule||[]).filter(row=>{
           if(row.type!=='match')return false;
-          const identifiers=[row.title,row.id,row.match_id].map(norm).filter(Boolean);
+          const identifiers=[row.title,row.match?.title,row.id,row.match_id].map(norm).filter(Boolean);
           const belongsToTournament=norm(row.tournament)===tournamentKey;
           const hasProtocol=identifiers.some(value=>protocolEventKeys.has(value));
           return belongsToTournament||hasProtocol;

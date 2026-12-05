@@ -534,6 +534,7 @@
       <section id="tournamentsPanel" class="vote-box hidden">
         <h2>ТУРНИРЫ</h2>
         <div class="muted" style="margin:8px 0;text-align:left">Здесь отображаются только турниры, по которым уже отправлены электронные протоколы. Название берётся из поля «Мероприятие».</div>
+        <button type="button" id="openOneOnOneTablesButton" class="action-btn" style="width:100%;margin:10px 0 4px">🏆 ТУРНИРНЫЕ ТАБЛИЦЫ 1 НА 1</button>
         <div id="eventTournamentTabs" class="tournament-switch" style="margin-top:8px"></div>
         <section id="protocolTournamentAdminSettings" class="admin-section hidden" style="margin-top:12px">
           <h3 style="font-size:14px;margin:0 0 8px">⚙️ НАСТРОЙКИ ЭТОГО ТУРНИРА</h3>
@@ -2155,56 +2156,143 @@
         const message=document.createElement('div');message.className='muted';message.style.marginTop='8px';message.textContent='Не удалось получить список турниров из выгрузки протокола: '+(error?.message||String(error));root.appendChild(message);
       }
     }
-    function loadProtocolTournamentStatistics(item,updatedAt){
+    async function loadProtocolTournamentStatistics(item,updatedAt){
       const title=$('eventTournamentStatisticsTitle'),root=$('eventTournamentStatisticsContent');
       if(!title||!root||!item)return;
       title.textContent='📊 '+item.name;
       root.replaceChildren();
-      const norm=value=>String(value||'').trim().toLocaleLowerCase('ru').replace(/ё/g,'е').replace(/\s+/g,' ');
-      const countByEvent={};
-      const players={};
-      let totalGoals=0,totalPenalties=0,totalYellow=0,totalRed=0;
+      const norm=value=>String(value??'').trim().toLocaleLowerCase('ru').replace(/ё/g,'е').replace(/\\s+/g,' ');
+      const eventLabel=record=>String(record['Вид события']||'').trim();
+      const eventKey=record=>norm(eventLabel(record));
       const qty=record=>{
         const raw=String(record['Количество']??'').trim().replace(',','.');
         const n=raw===''?1:Number(raw);
         return Number.isFinite(n)&&n>=0?Math.floor(n):1;
       };
+      const countByEvent={},players={},teams={};
+      let totalGoals=0,totalPenalties=0,missedPenalties=0,totalYellow=0,totalRed=0,technicalLosses=0,mvpAwards=0,attendance=0,lineups=0;
+      const isYellow=e=>e.includes('желтая карточка')||e.includes('жёлтая карточка');
+      const isRed=e=>e.includes('красная карточка');
+      const isPenalty=e=>e.includes('пенальти');
       item.records.forEach(record=>{
-        const event=norm(record['Вид события']),q=qty(record);
+        const event=eventKey(record),q=qty(record);
         if(!event)return;
-        countByEvent[record['Вид события']]=(countByEvent[record['Вид события']]||0)+q;
+        const label=eventLabel(record);
+        countByEvent[label]=(countByEvent[label]||0)+q;
         const player=String(record['ЛДУЧ ФБЛ В ЕСБ']||'').trim();
-        if(event==='гол'||event==='автогол'||event==='забитый пенальти'){
-          if(event==='гол')totalGoals+=q;
-          if(event==='забитый пенальти')totalPenalties+=q;
-          if(player){
-            const key=norm(player),p=players[key]||(players[key]={name:player,goals:0,penalties:0,ownGoals:0});
-            if(event==='гол')p.goals+=q;
-            else if(event==='забитый пенальти')p.penalties+=q;
-            else p.ownGoals+=q;
-          }
-        }else if(event==='желтая карточка'||event==='жёлтая карточка')totalYellow+=q;
-        else if(event==='красная карточка')totalRed+=q;
+        const team=String(record['КОМАНДА']||'').trim();
+        if(event==='гол')totalGoals+=q;
+        if(event==='забитый пенальти')totalPenalties+=q;
+        if(event==='незабитый пенальти')missedPenalties+=q;
+        if(isYellow(event))totalYellow+=q;
+        if(isRed(event))totalRed+=q;
+        if(event.includes('техническ')&&event.includes('поражен'))technicalLosses+=q;
+        if(event.includes('лучший игрок'))mvpAwards+=q;
+        if(event.includes('посещаем'))attendance+=q;
+        if(event.includes('состав команды'))lineups+=q;
+        if(player){
+          const key=norm(player),p=players[key]||(players[key]={name:player,goals:0,penalties:0,ownGoals:0,yellow:0,red:0,awards:0});
+          if(event==='гол')p.goals+=q;
+          if(event==='забитый пенальти')p.penalties+=q;
+          if(event==='автогол')p.ownGoals+=q;
+          if(isYellow(event))p.yellow+=q;
+          if(isRed(event))p.red+=q;
+          if(event.includes('лучший игрок'))p.awards+=q;
+        }
+        if(team){
+          const key=norm(team),t=teams[key]||(teams[key]={name:team,goals:0,penalties:0,yellow:0,red:0,technical:0,lineups:0});
+          if(event==='гол')t.goals+=q;
+          if(event==='забитый пенальти')t.penalties+=q;
+          if(isYellow(event))t.yellow+=q;
+          if(isRed(event))t.red+=q;
+          if(event.includes('техническ')&&event.includes('поражен'))t.technical+=q;
+          if(event.includes('состав команды'))t.lineups+=q;
+        }
       });
       const summary=document.createElement('div');summary.className='dg-stats-leaders';
-      [['Записей',item.records.length],['Голы',totalGoals],['Забитые пенальти',totalPenalties],['Жёлтые карточки',totalYellow],['Красные карточки',totalRed]].forEach(([label,value])=>{
+      [['⚽ Голы',totalGoals],['🎯 Забитые пенальти',totalPenalties],['✖ Незабитые пенальти',missedPenalties],['🟨 Жёлтые карточки',totalYellow],['🟥 Красные карточки',totalRed],['🏅 Награды лучшему игроку',mvpAwards],['⚖ Технические поражения',technicalLosses],['👥 Составы команд',lineups],['🙋 Посещения',attendance]].forEach(([label,value])=>{
         const card=document.createElement('div');card.className='dg-stats-leader-card';const l=document.createElement('div');l.className='muted';l.textContent=label;const v=document.createElement('strong');v.textContent=String(value);card.append(l,v);summary.appendChild(card);
       });
       root.appendChild(summary);
-      const leaders=Object.values(players).sort((a,b)=>(b.goals+b.penalties)-(a.goals+a.penalties)||a.name.localeCompare(b.name,'ru'));
-      if(leaders.length){
-        const heading=document.createElement('h4');heading.className='dg-stats-section-title';heading.textContent='БОМБАРДИРЫ';root.appendChild(heading);
-        const wrap=document.createElement('div');wrap.className='dg-stats-table-wrap';const table=document.createElement('table');table.className='dg-stats-table';
-        const thead=document.createElement('thead'),hr=document.createElement('tr');['№','Игрок','Голы','Пенальти','Автоголы','Всего голов'].forEach(v=>{const th=document.createElement('th');th.textContent=v;hr.appendChild(th);});thead.appendChild(hr);table.appendChild(thead);
-        const tbody=document.createElement('tbody');leaders.forEach((p,i)=>{const tr=document.createElement('tr');[i+1,p.name,p.goals,p.penalties,p.ownGoals,p.goals+p.penalties].forEach(v=>{const td=document.createElement('td');td.textContent=String(v);tr.appendChild(td);});tbody.appendChild(tr);});table.appendChild(tbody);wrap.appendChild(table);root.appendChild(wrap);
+      const addTable=(headingText,headers,rows)=>{
+        if(!rows.length)return;
+        const heading=document.createElement('h4');heading.className='dg-stats-section-title';heading.textContent=headingText;root.appendChild(heading);
+        const wrap=document.createElement('div');wrap.className='dg-stats-table-wrap';
+        const table=document.createElement('table');table.className='dg-stats-table';
+        const thead=document.createElement('thead'),hr=document.createElement('tr');
+        headers.forEach(value=>{const th=document.createElement('th');th.textContent=String(value);hr.appendChild(th);});thead.appendChild(hr);table.appendChild(thead);
+        const tbody=document.createElement('tbody');
+        rows.forEach(values=>{const tr=document.createElement('tr');values.forEach(value=>{const td=document.createElement('td');td.textContent=String(value??'');tr.appendChild(td);});tbody.appendChild(tr);});
+        table.appendChild(tbody);wrap.appendChild(table);root.appendChild(wrap);
+      };
+      const playerList=Object.values(players);
+      addTable('БОМБАРДИРЫ',['№','Игрок','Голы','Пенальти','Автоголы','Всего'],playerList.filter(p=>p.goals||p.penalties||p.ownGoals).sort((a,b)=>(b.goals+b.penalties)-(a.goals+a.penalties)||a.name.localeCompare(b.name,'ru')).map((p,i)=>[i+1,p.name,p.goals,p.penalties,p.ownGoals,p.goals+p.penalties]));
+      addTable('ДИСЦИПЛИНАРНАЯ СТАТИСТИКА',['№','Игрок','🟨 ЖК','🟥 КК'],playerList.filter(p=>p.yellow||p.red).sort((a,b)=>(b.red*3+b.yellow)-(a.red*3+a.yellow)||a.name.localeCompare(b.name,'ru')).map((p,i)=>[i+1,p.name,p.yellow,p.red]));
+      addTable('ЛУЧШИЕ ИГРОКИ',['№','Игрок','Награды'],playerList.filter(p=>p.awards).sort((a,b)=>b.awards-a.awards||a.name.localeCompare(b.name,'ru')).map((p,i)=>[i+1,p.name,p.awards]));
+      const teamList=Object.values(teams);
+      addTable('СТАТИСТИКА КОМАНД',['Команда','Голы','Пенальти','ЖК','КК','Тех. поражения','Заявленные составы'],teamList.sort((a,b)=>(b.goals+b.penalties)-(a.goals+a.penalties)||a.name.localeCompare(b.name,'ru')).map(t=>[t.name,t.goals,t.penalties,t.yellow,t.red,t.technical,t.lineups]));
+      addTable('СОБЫТИЯ ТУРНИРА',['Событие','Количество'],Object.entries(countByEvent).sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0],'ru')).map(([name,count])=>[name,count]));
+
+      let scheduleMatches=[];
+      try{
+        const schedule=await getScheduleRows();
+        const tournamentKey=norm(item.name);
+        scheduleMatches=(schedule||[]).filter(row=>{
+          if(row.type!=='match')return false;
+          return [row.tournament,row.title].map(norm).some(value=>value===tournamentKey||(value.length>3&&value.includes(tournamentKey)));
+        }).filter(row=>row.match&&row.match.score_home!=null&&row.match.score_away!=null);
+      }catch(error){console.warn('Не удалось получить результаты матчей турнира:',error);}
+      if(scheduleMatches.length){
+        const heading=document.createElement('h4');heading.className='dg-stats-section-title';heading.textContent='РЕЗУЛЬТАТЫ МАТЧЕЙ И ПРОТОКОЛЫ';root.appendChild(heading);
+        const matchWrap=document.createElement('div');matchWrap.style.cssText='display:grid;gap:10px';
+        const protocolForMatch=row=>{
+          const matchName=norm(row.title);
+          if(!matchName)return [];
+          return item.records.filter(record=>{
+            const event=norm(record['Событие']);
+            return event&&(event===matchName||(event.length>4&&(event.includes(matchName)||matchName.includes(event))));
+          });
+        };
+        scheduleMatches.sort((a,b)=>String(a.event_date||'').localeCompare(String(b.event_date||''))).forEach(row=>{
+          const card=document.createElement('div');card.className='admin-section';card.style.margin='0';
+          const top=document.createElement('div');top.style.cssText='display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap';
+          const matchName=document.createElement('strong');matchName.textContent=row.title||item.name;
+          const score=document.createElement('strong');score.style.cssText='font-size:20px;white-space:nowrap';score.textContent=String(row.match.score_home)+':'+String(row.match.score_away);
+          top.append(matchName,score);card.appendChild(top);
+          const date=document.createElement('div');date.className='muted';date.style.marginTop='4px';date.textContent=scheduleDateLabel(row.event_date);card.appendChild(date);
+          const details=document.createElement('details');details.style.marginTop='9px';
+          const summaryEl=document.createElement('summary');summaryEl.textContent='📋 ПРОТОКОЛ МАТЧА';details.appendChild(summaryEl);
+          const linked=protocolForMatch(row);
+          if(linked.length){
+            const list=document.createElement('div');list.style.cssText='display:grid;gap:7px;margin-top:9px';
+            linked.forEach(record=>{
+              const line=document.createElement('div');line.style.cssText='padding:8px 10px;border:1px solid var(--border-color);border-radius:9px';
+              const event=document.createElement('strong');event.textContent=eventLabel(record)||'Событие';
+              const meta=[record['ЛДУЧ ФБЛ В ЕСБ'],record['КОМАНДА'],record['Дата события']].map(x=>String(x||'').trim()).filter(Boolean).join(' · ');
+              const description=String(record['Описание события']||record['Пояснение к награде']||record['Примечание']||'').trim();
+              line.appendChild(event);
+              if(meta){const m=document.createElement('div');m.className='muted';m.style.marginTop='3px';m.textContent=meta;line.appendChild(m);}
+              if(description){const d=document.createElement('div');d.style.marginTop='4px';d.textContent=description;line.appendChild(d);}
+              list.appendChild(line);
+            });
+            details.appendChild(list);
+          }else{
+            const none=document.createElement('div');none.className='muted';none.style.marginTop='8px';none.textContent='В выгрузке «ПРОТОКОЛ» пока нет событий, сопоставленных с этим матчем по полю «Событие».';details.appendChild(none);
+          }
+          card.appendChild(details);
+          const savedProtocol=row.match?.protocol_data;
+          if(savedProtocol){
+            const saved=document.createElement('div');saved.className='muted';saved.style.marginTop='8px';saved.textContent='Дополнительные данные электронного протокола матча также сохранены в карточке матча.';card.appendChild(saved);
+          }
+          matchWrap.appendChild(card);
+        });
+        root.appendChild(matchWrap);
+      }else{
+        const note=document.createElement('div');note.className='muted';note.style.marginTop='12px';note.textContent='Результаты матчей со счётом появятся здесь после загрузки расписания и результатов.';root.appendChild(note);
       }
-      const heading=document.createElement('h4');heading.className='dg-stats-section-title';heading.textContent='СОБЫТИЯ В ПРОТОКОЛЕ';root.appendChild(heading);
-      const wrap=document.createElement('div');wrap.className='dg-stats-table-wrap';const table=document.createElement('table');table.className='dg-stats-table';
-      const thead=document.createElement('thead'),hr=document.createElement('tr');['Вид события','Количество'].forEach(v=>{const th=document.createElement('th');th.textContent=v;hr.appendChild(th);});thead.appendChild(hr);table.appendChild(thead);
-      const tbody=document.createElement('tbody');Object.entries(countByEvent).sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0],'ru')).forEach(([name,count])=>{const tr=document.createElement('tr');[name,count].forEach(v=>{const td=document.createElement('td');td.textContent=String(v);tr.appendChild(td);});tbody.appendChild(tr);});table.appendChild(tbody);wrap.appendChild(table);root.appendChild(wrap);
-      const note=document.createElement('div');note.className='muted';note.style.marginTop='10px';note.textContent='Источник: загруженная выгрузка Memento «ПРОТОКОЛ» · записей турнира: '+item.records.length+(updatedAt?' · обновлено: '+new Date(updatedAt).toLocaleString('ru-RU'):'');root.appendChild(note);
+      const note=document.createElement('div');note.className='muted';note.style.marginTop='10px';note.textContent='Источник: электронные протоколы Memento'+(updatedAt?' · обновлено: '+new Date(updatedAt).toLocaleString('ru-RU'):'');root.appendChild(note);
     }
-    async function importProtocolRecordsCsv(){
+        async function importProtocolRecordsCsv(){
       const status=$('protocolRecordsImportStatus'),file=$('protocolRecordsCsvFile')?.files?.[0],button=$('importProtocolRecordsButton');
       if(!status||!button||currentProfile?.role!=='admin'||!currentUser)return;
       if(!file){status.textContent='Выберите CSV-файл библиотеки «ПРОТОКОЛ» из Memento.';return;}
@@ -2946,6 +3034,7 @@
     });
     $('importProtocolRecordsButton')?.addEventListener('click',importProtocolRecordsCsv);
     $('openTournamentsButton')?.addEventListener('click',async()=>{showSection('tournamentsPanel');await Promise.all([loadProtocolTournaments(),loadTournamentBrackets(),tournamentIsAdmin()?loadTournamentParticipants():Promise.resolve()]);});
+    $('openOneOnOneTablesButton')?.addEventListener('click',()=>openTournamentResultsRoute('autumn'));
     $('tournamentsBackButton')?.addEventListener('click',()=>showSection('homeScreen'));
 
 

@@ -2181,7 +2181,9 @@
       try{
         const rows=parseDgCsvRows(await file.text());
         if(rows.length<2)throw new Error('В файле нет строк данных.');
-        const headers=rows[0].map(x=>String(x||'').replace(/^\uFEFF/,'').trim());
+        const rawHeaders=rows[0].map(x=>String(x||'').replace(/^\uFEFF/,'').trim());
+        const seenHeaders={};
+        const headers=rawHeaders.map(header=>{const count=seenHeaders[header]||0;seenHeaders[header]=count+1;return count?header+'.'+count:header;});
         const eventIndex=headers.findIndex(x=>normProtocolHeader(x)==='мероприятие');
         if(eventIndex<0)throw new Error('Не найден обязательный столбец «Мероприятие».');
         const records=rows.slice(1).map(row=>{

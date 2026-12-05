@@ -2076,6 +2076,7 @@
       protocolTournamentSettingsBusy=true;root.textContent='Загружаем настройки…';
       try{
         const catalog=await getEventFeatureCatalog(true);
+        if(activeTournamentKey!=='event:'+item.key){protocolTournamentSettingsBusy=false;renderProtocolTournamentSettings();return;}
         const saved=(catalog||[]).find(x=>String(x.name||'').trim().toLocaleLowerCase('ru').replace(/ё/g,'е')===item.key);
         const features={...(saved?.features||{})};
         root.replaceChildren();

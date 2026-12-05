@@ -2151,8 +2151,8 @@
         }
         loadProtocolTournamentStatistics(protocolTournamentItems.find(x=>'event:'+x.key===activeTournamentKey)||protocolTournamentItems[0],data?.updated_at);
       }catch(error){
-        const message=document.createElement('div');message.className='muted';message.style.marginTop='8px';message.textContent='Не удалось получить список турниров из выгрузки протокола: '+(error?.message||String(error));root.appendChild(message);
         renderTournamentSwitch();
+        const message=document.createElement('div');message.className='muted';message.style.marginTop='8px';message.textContent='Не удалось получить список турниров из выгрузки протокола: '+(error?.message||String(error));root.appendChild(message);
       }
     }
     function loadProtocolTournamentStatistics(item,updatedAt){

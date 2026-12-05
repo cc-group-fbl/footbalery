@@ -2269,18 +2269,25 @@
           if(linked.length){
             const list=document.createElement('div');list.style.cssText='display:grid;gap:7px;margin-top:9px';
             linked.forEach(record=>{
-              const line=document.createElement('div');line.style.cssText='padding:8px 10px;border:1px solid var(--border-color);border-radius:9px';
-              const event=document.createElement('strong');event.textContent=eventLabel(record)||'Событие';
-              const meta=[record['ЛДУЧ ФБЛ В ЕСБ'],record['КОМАНДА'],record['Дата события']].map(x=>String(x||'').trim()).filter(Boolean).join(' · ');
-              const description=String(record['Описание события']||record['Пояснение к награде']||record['Примечание']||'').trim();
-              line.appendChild(event);
+              const line=document.createElement('div');line.style.cssText='padding:9px 10px;border:1px solid var(--border-color);border-radius:9px';
+              const event=eventLabel(record)||'Событие';
+              const player=String(record['ЛДУЧ ФБЛ В ЕСБ']||'').trim();
+              const team=String(record['КОМАНДА']||'').trim();
+              const rawQty=String(record['Количество']??'').trim().replace(',','.');
+              const quantity=rawQty===''?1:Number(rawQty);
+              const qtyText=Number.isFinite(quantity)?String(quantity):rawQty;
+              const heading=document.createElement('strong');
+              heading.textContent=[player||'Игрок не указан',event,qtyText!==''?'× '+qtyText:''].filter(Boolean).join(' · ');
+              line.appendChild(heading);
+              const meta=[team,record['Дата события']].map(x=>String(x||'').trim()).filter(Boolean).join(' · ');
               if(meta){const m=document.createElement('div');m.className='muted';m.style.marginTop='3px';m.textContent=meta;line.appendChild(m);}
+              const description=String(record['Описание события']||record['Пояснение к награде']||record['Примечание']||'').trim();
               if(description){const d=document.createElement('div');d.style.marginTop='4px';d.textContent=description;line.appendChild(d);}
               list.appendChild(line);
             });
             details.appendChild(list);
           }else{
-            const none=document.createElement('div');none.className='muted';none.style.marginTop='8px';none.textContent='В выгрузке «ПРОТОКОЛ» пока нет событий, сопоставленных с этим матчем по полю «Событие».';details.appendChild(none);
+            const none=document.createElement('div');none.className='muted';none.style.marginTop='8px';none.textContent='Выгрузка «ПРОТОКОЛ» пока не содержит событий, сопоставленных с этим матчем по полю «Событие». Проверьте, что в этом поле указан идентификатор матча.';details.appendChild(none);
           }
           card.appendChild(details);
           if(typeof renderScheduleLineups==='function')renderScheduleLineups(row,card);
@@ -3038,7 +3045,7 @@
     });
     $('importProtocolRecordsButton')?.addEventListener('click',importProtocolRecordsCsv);
     $('openTournamentsButton')?.addEventListener('click',async()=>{showSection('tournamentsPanel');await Promise.all([loadProtocolTournaments(),loadTournamentBrackets(),tournamentIsAdmin()?loadTournamentParticipants():Promise.resolve()]);});
-    $('openOneOnOneTablesButton')?.addEventListener('click',()=>openTournamentResultsRoute('autumn'));
+    $('openOneOnOneTablesButton')?.addEventListener('click',()=>openTournamentResultsRoute('overall'));
     $('tournamentsBackButton')?.addEventListener('click',()=>showSection('homeScreen'));
 
 

@@ -2240,7 +2240,8 @@
         // Связь с конкретным матчем — по значению поля «Событие» в CSV протокола.
         const isDxg=/д\\s*[×xх]\\s*г/i.test(item.name);
         const belongsToScheduleTournament=row=>isDxg?norm(row.tournament)==='dxg':norm(row.tournament)===tournamentKey;
-        scheduleMatches=(schedule||[]).filter(row=>row.type==='match'&&belongsToScheduleTournament(row))
+        const protocolDateKeys=new Set(item.records.map(record=>dateKey(record['Дата события'])).filter(Boolean));
+        scheduleMatches=(schedule||[]).filter(row=>row.type==='match'&&belongsToScheduleTournament(row)&&protocolDateKeys.has(dateKey(row.event_date)))
           .filter(row=>row.match&&row.match.score_home!=null&&row.match.score_away!=null);
       }catch(error){console.warn('Не удалось получить результаты матчей турнира:',error);}
       if(scheduleMatches.length){

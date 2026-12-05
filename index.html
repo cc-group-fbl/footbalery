@@ -1827,7 +1827,7 @@
 
     // Турнирные сетки: участники могут смотреть, администраторы — полностью редактировать.
     const tournamentStages={autumn:'Осень',winter:'Зима',spring:'Весна',summer_playoff:'Летний плей-офф'};
-    let activeTournamentKey='dg',activeTournamentStage='autumn',activeTournamentPhase='qualification',tournamentBrackets=[],oneOnOneStageBracketsCache=[];
+    let activeTournamentKey='one',activeTournamentStage='autumn',activeTournamentPhase='qualification',tournamentBrackets=[],oneOnOneStageBracketsCache=[];
     let protocolTournamentItems=[];
     function oneOnOnePlayoffEnabled(){
       const qualification=(oneOnOneStageBracketsCache||[]).filter(b=>b.phase==='qualification');
@@ -2031,6 +2031,15 @@
       const dynamicRoot=$('eventTournamentTabs');
       if(dynamicRoot){
         dynamicRoot.replaceChildren();
+        const oneButton=document.createElement('button');
+        oneButton.type='button';oneButton.className='admin-tab';oneButton.dataset.oneOnOneTournament='1';
+        oneButton.textContent='ТУРНИР 1 НА 1';
+        oneButton.classList.toggle('active',activeTournamentKey==='one');
+        oneButton.addEventListener('click',async()=>{
+          activeTournamentKey='one';activeTournamentStage='autumn';activeTournamentPhase='qualification';activeOneOnOneView='matches';
+          renderTournamentSwitch();await loadTournamentBrackets();
+        });
+        dynamicRoot.appendChild(oneButton);
         (protocolTournamentItems||[]).forEach(item=>{
           const name=String(item.name||'').trim();
           if(!name)return;
@@ -2119,7 +2128,6 @@
     async function loadProtocolTournaments(){
       const root=$('eventTournamentTabs');
       if(!root||!sb||!currentUser)return;
-      root.textContent='Загружаем турниры из выгрузки ПРОТОКОЛ…';
       try{
         const {data,error}=await sb.from('site_settings').select('value,updated_at').eq('key','memento_protocol_records').maybeSingle();
         if(error)throw error;
@@ -2134,16 +2142,17 @@
           item.records.push(record);grouped.set(key,item);
         });
         protocolTournamentItems=[...grouped.values()].sort((a,b)=>a.name.localeCompare(b.name,'ru'));
-        if(!protocolTournamentItems.some(x=>'event:'+x.key===activeTournamentKey))activeTournamentKey=protocolTournamentItems.length?'event:'+protocolTournamentItems[0].key:'';
+        if(!activeTournamentKey||(String(activeTournamentKey).startsWith('event:')&&!protocolTournamentItems.some(x=>'event:'+x.key===activeTournamentKey)))activeTournamentKey=protocolTournamentItems.length?'event:'+protocolTournamentItems[0].key:'one';
         renderTournamentSwitch();
         if(!protocolTournamentItems.length){
-          root.textContent=records.length?'В выгрузке пока нет записей с заполненным полем «Мероприятие».':'Загрузите CSV библиотеки «ПРОТОКОЛ» в едином центре загрузки панели администратора.';
+          const empty=document.createElement('div');empty.className='muted';empty.style.marginTop='8px';empty.textContent=records.length?'В выгрузке пока нет записей с заполненным полем «Мероприятие».':'Загрузите CSV библиотеки «ПРОТОКОЛ» в едином центре загрузки панели администратора.';root.appendChild(empty);
           const title=$('eventTournamentStatisticsTitle'),content=$('eventTournamentStatisticsContent');if(title)title.textContent='';if(content)content.replaceChildren();
           return;
         }
         loadProtocolTournamentStatistics(protocolTournamentItems.find(x=>'event:'+x.key===activeTournamentKey)||protocolTournamentItems[0],data?.updated_at);
       }catch(error){
-        root.textContent='Не удалось получить турниры из выгрузки протокола: '+(error?.message||String(error));
+        const message=document.createElement('div');message.className='muted';message.style.marginTop='8px';message.textContent='Не удалось получить список турниров из выгрузки протокола: '+(error?.message||String(error));root.appendChild(message);
+        renderTournamentSwitch();
       }
     }
     function loadProtocolTournamentStatistics(item,updatedAt){

@@ -534,7 +534,7 @@
       <section id="tournamentsPanel" class="vote-box hidden">
         <h2>ТУРНИРЫ</h2>
         <div class="muted" style="margin:8px 0;text-align:left">Здесь отображаются только турниры, по которым уже отправлены электронные протоколы. Название берётся из поля «Мероприятие».</div>
-        <button type="button" id="openOneOnOneTablesButton" class="action-btn" style="width:100%;margin:10px 0 4px">🏆 ТУРНИРНЫЕ ТАБЛИЦЫ 1 НА 1</button>
+        <a id="openOneOnOneTablesButton" class="action-btn" href="${APP_ROUTE('/tournaments/1-na-1/results/autumn')}" style="display:block;text-align:center;width:100%;margin:10px 0 4px;text-decoration:none">🏆 ТУРНИРНЫЕ ТАБЛИЦЫ 1 НА 1</a>
         <div id="eventTournamentTabs" class="tournament-switch" style="margin-top:8px"></div>
         <section id="protocolTournamentAdminSettings" class="admin-section hidden" style="margin-top:12px">
           <h3 style="font-size:14px;margin:0 0 8px">⚙️ НАСТРОЙКИ ЭТОГО ТУРНИРА</h3>
@@ -3045,7 +3045,7 @@
     });
     $('importProtocolRecordsButton')?.addEventListener('click',importProtocolRecordsCsv);
     $('openTournamentsButton')?.addEventListener('click',async()=>{showSection('tournamentsPanel');await Promise.all([loadProtocolTournaments(),loadTournamentBrackets(),tournamentIsAdmin()?loadTournamentParticipants():Promise.resolve()]);});
-    $('openOneOnOneTablesButton')?.addEventListener('click',()=>openTournamentResultsRoute('overall'));
+    $('openOneOnOneTablesButton')?.addEventListener('click',event=>{event.preventDefault();openTournamentResultsRoute('autumn');});
     $('tournamentsBackButton')?.addEventListener('click',()=>showSection('homeScreen'));
 
 

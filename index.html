@@ -2169,7 +2169,7 @@
         const n=raw===''?1:Number(raw);
         return Number.isFinite(n)&&n>=0?Math.floor(n):1;
       };
-      const countByEvent={},players={},teams={};
+      const players={},teams={};
       let totalGoals=0,totalPenalties=0,missedPenalties=0,totalYellow=0,totalRed=0,technicalLosses=0,mvpAwards=0,attendance=0,lineups=0;
       const isYellow=e=>e.includes('желтая карточка')||e.includes('жёлтая карточка');
       const isRed=e=>e.includes('красная карточка');
@@ -2177,8 +2177,6 @@
       item.records.forEach(record=>{
         const event=eventKey(record),q=qty(record);
         if(!event)return;
-        const label=eventLabel(record);
-        countByEvent[label]=(countByEvent[label]||0)+q;
         const player=String(record['ЛДУЧ ФБЛ В ЕСБ']||'').trim();
         const team=String(record['КОМАНДА']||'').trim();
         if(event==='гол')totalGoals+=q;
@@ -2231,18 +2229,19 @@
       addTable('ЛУЧШИЕ ИГРОКИ',['№','Игрок','Награды'],playerList.filter(p=>p.awards).sort((a,b)=>b.awards-a.awards||a.name.localeCompare(b.name,'ru')).map((p,i)=>[i+1,p.name,p.awards]));
       const teamList=Object.values(teams);
       addTable('СТАТИСТИКА КОМАНД',['Команда','Голы','Пенальти','ЖК','КК','Тех. поражения','Заявленные составы'],teamList.sort((a,b)=>(b.goals+b.penalties)-(a.goals+a.penalties)||a.name.localeCompare(b.name,'ru')).map(t=>[t.name,t.goals,t.penalties,t.yellow,t.red,t.technical,t.lineups]));
-      addTable('СОБЫТИЯ ТУРНИРА',['Событие','Количество'],Object.entries(countByEvent).sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0],'ru')).map(([name,count])=>[name,count]));
 
       let scheduleMatches=[];
       try{
         const schedule=await getScheduleRows();
         const tournamentKey=norm(item.name);
+        // Турнир определяется строго по полю «Мероприятие» расписания.
+        // Связь с конкретным матчем — по значению поля «Событие» в CSV протокола.
         const protocolEventKeys=new Set(item.records.map(record=>norm(record['Событие'])).filter(Boolean));
         scheduleMatches=(schedule||[]).filter(row=>{
           if(row.type!=='match')return false;
           const identifiers=[row.title,row.id,row.match_id].map(norm).filter(Boolean);
-          const belongsToTournament=[row.tournament,row.title].map(norm).some(value=>value===tournamentKey||(value.length>3&&value.includes(tournamentKey)));
-          const hasProtocol=identifiers.some(value=>protocolEventKeys.has(value)||[...protocolEventKeys].some(key=>key.length>4&&(key.includes(value)||value.includes(key))));
+          const belongsToTournament=norm(row.tournament)===tournamentKey;
+          const hasProtocol=identifiers.some(value=>protocolEventKeys.has(value));
           return belongsToTournament||hasProtocol;
         }).filter(row=>row.match&&row.match.score_home!=null&&row.match.score_away!=null);
       }catch(error){console.warn('Не удалось получить результаты матчей турнира:',error);}
@@ -2337,7 +2336,7 @@
         const name=norm(item.name);
         const matches=(rows||[]).filter(row=>{
           if(row.type!=='match')return false;
-          return [row.tournament,row.title].map(norm).some(value=>value===name||(value.length>3&&value.includes(name)));
+          return norm(row.tournament)===name;
         });
         root.replaceChildren();
         if(!matches.length){root.textContent='В расписании пока нет матчей, относящихся к этому турниру.';return;}

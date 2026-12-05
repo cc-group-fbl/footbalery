@@ -535,6 +535,13 @@
         <h2>ТУРНИРЫ</h2>
         <div class="muted" style="margin:8px 0;text-align:left">Здесь отображаются только турниры, по которым уже отправлены электронные протоколы. Название берётся из поля «Мероприятие».</div>
         <div id="eventTournamentTabs" class="tournament-switch" style="margin-top:8px"></div>
+        <section id="protocolTournamentAdminSettings" class="admin-section hidden" style="margin-top:12px">
+          <h3 style="font-size:14px;margin:0 0 8px">⚙️ НАСТРОЙКИ ЭТОГО ТУРНИРА</h3>
+          <div class="muted" style="margin-bottom:10px">Настройки видны только администратору и применяются только к выбранному турниру.</div>
+          <div id="protocolTournamentFeatureSettings"></div>
+          <button id="saveProtocolTournamentSettings" type="button" class="action-btn" style="margin-top:10px">СОХРАНИТЬ НАСТРОЙКИ</button>
+          <div id="protocolTournamentSettingsStatus" class="message" aria-live="polite"></div>
+        </section>
         <div id="tournamentStageWrap" class="hidden" style="margin:12px 0">
           <label for="tournamentStageSelect" class="muted" style="display:block;margin-bottom:7px;font-weight:700">ВЫБЕРИТЕ ЭТАП ТУРНИРА</label>
           <select id="tournamentStageSelect" class="field" style="width:100%;min-height:46px;font-size:15px;font-weight:700;padding:10px 12px">
@@ -566,26 +573,6 @@
             <div class="dg-team-card dg-city"><div class="dg-team-symbol">Г</div><div class="dg-team-name">ГОРОДСКИЕ</div></div>
           </div>
         </div>
-        <section id="dgStatisticsPanel" class="dg-stats-panel hidden">
-          <div style="display:flex;justify-content:space-between;gap:10px;align-items:center;flex-wrap:wrap">
-            <h3 style="font-size:15px;margin:0">📊 СТАТИСТИКА Д×Г</h3>
-            <span id="dgStatisticsUpdated" class="muted" style="font-size:10px"></span>
-          </div>
-          <div class="dg-stats-toolbar">
-            <select id="dgStatisticsSeason" class="field" aria-label="Сезон статистики Д×Г">
-              <option value="2026/2027">Сезон 2026/2027</option>
-              <option value="2025/2026">Сезон 2025/2026</option>
-            </select>
-          </div>
-          <div id="dgStatisticsContent"><div class="muted">Загрузка статистики…</div></div>
-          <section id="dgStatisticsAdminImport" class="admin-section dg-stats-admin hidden">
-            <h3 style="font-size:13px;margin-bottom:5px">⬆️ Обновить статистику из Memento</h3>
-            <div class="muted" style="text-align:left">Выберите свежий экспорт библиотеки «ПРОТОКОЛ» в формате CSV. Данные выбранных сезонов будут заменены новыми.</div>
-            <input id="dgStatisticsCsvFile" type="file" accept=".csv,text/csv">
-            <button id="dgStatisticsImportButton" type="button" class="action-btn">ЗАГРУЗИТЬ СТАТИСТИКУ</button>
-            <div id="dgStatisticsImportStatus" class="message" aria-live="polite"></div>
-          </section>
-        </section>
         <section id="eventTournamentStatisticsPanel" class="dg-stats-panel hidden" style="margin-top:16px"><h3 id="eventTournamentStatisticsTitle" style="font-size:15px;margin:0 0 12px"></h3><div id="eventTournamentStatisticsContent"></div></section>
         <div id="tournamentBracketsList" style="margin-top:14px"><div class="muted">Загрузка турнирных сеток…</div></div>
         <div id="oneOnOneStandings" class="hidden" style="margin-top:14px"></div>
@@ -632,11 +619,9 @@
           <div class="muted" style="text-align:left;margin:0 0 12px">Все основные импорты собраны здесь. Выбери файл и запусти соответствующую загрузку — существующие проверки и обработка данных сохраняются.</div>
           <div id="adminFileHubGrid" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px">
             <div class="admin-file-card" data-file-hub="discipline"><b>⚖️ Дисциплинарная история</b><div class="muted" style="text-align:left">CSV из Memento — журнал санкций</div></div>
-            <div class="admin-file-card" data-file-hub="dg"><b>⚽ Статистика Д×Г</b><div class="muted" style="text-align:left">CSV экспорта библиотеки «ПРОТОКОЛ»</div></div>
             <div class="admin-file-card" data-file-hub="protocol"><b>📋 Протокол — все турниры</b><div class="muted" style="text-align:left">Полная выгрузка Memento. Поле «Мероприятие» формирует список турниров.</div><input id="protocolRecordsCsvFile" class="field" type="file" accept=".csv,text/csv" style="width:100%;margin-top:8px"><button id="importProtocolRecordsButton" type="button" class="small-btn" style="width:100%;margin-top:7px">ЗАГРУЗИТЬ ПРОТОКОЛ</button><div id="protocolRecordsImportStatus" class="message" aria-live="polite"></div></div>
             <div class="admin-file-card" data-file-hub="schedule"><b>🗓️ Расписание</b><div class="muted" style="text-align:left">Матчи и мероприятия из CSV</div></div>
             <div class="admin-file-card" data-file-hub="balances"><b>💰 Балансы команд</b><div class="muted" style="text-align:left">Файл КОМАНДЫ.csv с балансами FC</div></div>
-            <div class="admin-file-card" data-file-hub="events"><b>🏆 Турниры и мероприятия</b><div class="muted" style="text-align:left">Каталог событий из CSV</div></div>
           </div>
           <div class="muted" style="text-align:left;margin-top:10px">Фото к голосованиям, вложения новостей, файлы чатов и фон таймеров остаются рядом с соответствующими формами создания — так их не перепутаешь с импортами.</div>
         </section>
@@ -663,8 +648,7 @@
           <button type="button" class="admin-tab" data-admin-tab="users" role="tab" aria-selected="false">👤 Участники</button>
           <button type="button" class="admin-tab" data-admin-tab="design" role="tab" aria-selected="false">🎨 Оформление</button>
           <button type="button" class="admin-tab" data-admin-tab="logins" role="tab" aria-selected="false">🔐 Входы</button>
-          <button type="button" class="admin-tab" data-admin-tab="events" role="tab" aria-selected="false">🏆 Турниры и события</button>
-          
+
         </div><div class="admin-tab-panel" data-admin-panel="matches"><details class="admin-section" open>
           <summary>⚽ Создание матча</summary>
           <div class="muted">Создай новый матч и настрой регистрацию участников.</div>
@@ -821,16 +805,6 @@
           <button type="button" id="refreshLoginHistory" class="small-btn">ОБНОВИТЬ СТАТИСТИКУ</button>
           <div id="loginHistorySummary" style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:12px 0"></div>
           <div id="loginHistoryList" style="margin-top:12px"><div class="muted">Нажмите «Обновить статистику».</div></div>
-        </div>        </div><div class="admin-tab-panel" data-admin-panel="events" hidden>
-          <div class="admin-section">
-            <h3 style="font-size:15px;margin:4px 0 8px">🏆 Конструктор турниров и мероприятий</h3>
-            <div class="muted" style="text-align:left;margin-bottom:10px">Загрузи CSV со списком турниров и мероприятий. Для каждой записи отдельно настрой доступные функции. Повторная загрузка обновляет список по ID или названию и сохраняет уже выставленные переключатели.</div>
-            <input id="eventCatalogCsv" class="field" type="file" accept=".csv,text/csv">
-            <button type="button" id="importEventCatalogCsv" class="action-btn">ИМПОРТИРОВАТЬ СПИСОК CSV</button>
-            <button type="button" id="downloadEventCatalogTemplate" class="small-btn" style="width:100%;margin-top:8px">СКАЧАТЬ ПРИМЕР CSV</button>
-            <div id="eventCatalogMessage" class="message" aria-live="polite"></div>
-            <div id="eventCatalogList" style="margin-top:12px"><div class="muted">Загрузка списка…</div></div>
-          </div>
         </div>
 
       </div></section>
@@ -2084,7 +2058,8 @@
       document.querySelectorAll('[data-phase]').forEach(b=>b.classList.toggle('active',b.dataset.phase===activeTournamentPhase));
       $('dgTeamsView')?.classList.add('hidden');
       $('dgStatisticsPanel')?.classList.add('hidden');
-      $('dgStatisticsAdminImport')?.classList.toggle('hidden',!tournamentIsAdmin());
+      $('protocolTournamentAdminSettings')?.classList.toggle('hidden',!tournamentIsAdmin()||!isCatalogTournament);
+      if(tournamentIsAdmin()&&isCatalogTournament)renderProtocolTournamentSettings();
       $('eventTournamentStatisticsPanel')?.classList.toggle('hidden',!isCatalogTournament);
       $('tournamentBracketsList')?.classList.toggle('hidden',activeTournamentKey!=='one'||isOverallStage||activeOneOnOneView!=='matches');
       $('oneOnOneViewTabs')?.classList.toggle('hidden',activeTournamentKey!=='one'||isOverallStage);
@@ -2093,6 +2068,54 @@
       document.querySelectorAll('[data-one-view]').forEach(b=>b.classList.toggle('active',b.dataset.oneView===activeOneOnOneView));
       document.querySelectorAll('[data-stage]').forEach(b=>b.classList.toggle('active',b.dataset.stage===activeTournamentStage));
       $('tournamentAdminCreate')?.classList.toggle('hidden',!tournamentIsAdmin()||activeTournamentKey!=='one');
+    }
+    let protocolTournamentSettingsBusy=false;
+    async function renderProtocolTournamentSettings(){
+      const root=$('protocolTournamentFeatureSettings'),status=$('protocolTournamentSettingsStatus');
+      if(!root||protocolTournamentSettingsBusy)return;
+      const item=protocolTournamentItems.find(x=>'event:'+x.key===activeTournamentKey);
+      if(!item){root.textContent='Выберите турнир.';return;}
+      protocolTournamentSettingsBusy=true;root.textContent='Загружаем настройки…';
+      try{
+        const catalog=await getEventFeatureCatalog(true);
+        const saved=(catalog||[]).find(x=>String(x.name||'').trim().toLocaleLowerCase('ru').replace(/ё/g,'е')===item.key);
+        const features={...(saved?.features||{})};
+        root.replaceChildren();
+        EVENT_FEATURES.forEach(([key,label])=>{
+          const row=document.createElement('label');row.className='candidate';row.style.cssText='display:flex;align-items:center;gap:9px;margin:10px 0';
+          const check=document.createElement('input');check.type='checkbox';check.checked=features[key]!==false;check.dataset.feature=key;
+          const text=document.createElement('span');text.textContent=label;text.style.fontWeight='700';row.append(check,text);
+          const desc=document.createElement('div');desc.className='muted';desc.style.cssText='font-size:12px;margin:-5px 0 8px 29px';desc.textContent=EVENT_FEATURE_DESCRIPTIONS[key]||'Настройка возможности для турнира.';
+          root.append(row,desc);
+        });
+        const save=$('saveProtocolTournamentSettings');
+        if(save&&!save.dataset.bound){
+          save.dataset.bound='1';
+          save.addEventListener('click',async()=>{
+            if(!tournamentIsAdmin())return;
+            const selected=protocolTournamentItems.find(x=>'event:'+x.key===activeTournamentKey);if(!selected)return;
+            const button=$('saveProtocolTournamentSettings'),message=$('protocolTournamentSettingsStatus');
+            button.disabled=true;button.textContent='СОХРАНЯЕМ…';
+            try{
+              const {data,error}=await sb.from('site_settings').select('value').eq('key',EVENT_CATALOG_KEY).maybeSingle();
+              if(error)throw error;
+              let config=[];try{const raw=data?.value;config=Array.isArray(raw)?raw:(typeof raw==='string'?JSON.parse(raw||'[]'):[]);}catch(_){config=[];}
+              if(!Array.isArray(config))config=[];
+              let target=config.find(x=>String(x.name||'').trim().toLocaleLowerCase('ru').replace(/ё/g,'е')===selected.key);
+              if(!target){target={id:'protocol:'+selected.key,name:selected.name,type:'tournament',features:{}};config.push(target);}
+              target.features={...(target.features||{})};
+              root.querySelectorAll('input[data-feature]').forEach(check=>target.features[check.dataset.feature]=check.checked);
+              const {error:saveError}=await sb.from('site_settings').upsert({key:EVENT_CATALOG_KEY,value:JSON.stringify(config),updated_by:currentUser.id,updated_at:new Date().toISOString()},{onConflict:'key'});
+              if(saveError)throw saveError;
+              eventFeatureCatalogCache=config;eventFeatureCatalogLoadedAt=Date.now();
+              if(message)message.textContent='Настройки турнира «'+selected.name+'» сохранены.';
+            }catch(error){if(message)message.textContent='Не удалось сохранить: '+(error?.message||String(error));}
+            finally{button.disabled=false;button.textContent='СОХРАНИТЬ НАСТРОЙКИ';}
+          });
+        }
+        if(status)status.textContent='';
+      }catch(error){root.textContent='Не удалось загрузить настройки: '+(error?.message||String(error));}
+      finally{protocolTournamentSettingsBusy=false;}
     }
     async function loadProtocolTournaments(){
       const root=$('eventTournamentTabs');
@@ -5639,10 +5662,8 @@
     (() => {
       const moves=[
         {key:'discipline',ids:['disciplineCsvFile','importDisciplineCsvButton','disciplineImportMessage']},
-        {key:'dg',ids:['dgStatisticsCsvFile','dgStatisticsImportButton','dgStatisticsImportStatus']},
         {key:'schedule',ids:['scheduleCsvFile','importScheduleCsvButton','downloadScheduleTemplateButton','scheduleImportMessage']},
-        {key:'balances',ids:['teamBalancesCsvFile','importTeamBalancesCsvButton','teamBalancesImportMessage']},
-        {key:'events',ids:['eventCatalogCsv','importEventCatalogCsv','downloadEventCatalogTemplate','eventCatalogMessage']}
+        {key:'balances',ids:['teamBalancesCsvFile','importTeamBalancesCsvButton','teamBalancesImportMessage']}
       ];
       moves.forEach(group=>{
         const card=document.querySelector('[data-file-hub="'+group.key+'"]');
@@ -5659,7 +5680,6 @@
       tab.addEventListener('click',()=>{
         const name=tab.dataset.adminTab;
         if(name==='logins') loadLoginHistory();
-        if(name==='events') loadEventCatalog();
         document.querySelectorAll('[data-admin-tab]').forEach(btn=>{
           const selected=btn===tab;
           btn.classList.toggle('active',selected);

@@ -2161,8 +2161,8 @@
       if(!title||!root||!item)return;
       title.textContent='📊 '+item.name;
       root.replaceChildren();
-      const norm=value=>String(value??'').trim().toLocaleLowerCase('ru').replace(/ё/g,'е').replace(/\\s+/g,' ');
-      const dateKey=value=>{const raw=String(value??'').trim();const m=raw.match(/^(\\d{1,2})[.\\-/](\\d{1,2})[.\\-/](\\d{4})$/);return m?m[3]+'-'+m[2].padStart(2,'0')+'-'+m[1].padStart(2,'0'):raw.slice(0,10);};
+      const norm=value=>String(value??'').trim().toLocaleLowerCase('ru').replace(/ё/g,'е').replace(/\s+/g,' ');
+      const dateKey=value=>{const raw=String(value??'').trim();const m=raw.match(/^(\d{1,2})[.\-/](\d{1,2})[.\-/](\d{4})$/);return m?m[3]+'-'+m[2].padStart(2,'0')+'-'+m[1].padStart(2,'0'):raw.slice(0,10);};
       const eventLabel=record=>String(record['Вид события']||'').trim();
       const eventKey=record=>norm(eventLabel(record));
       const qty=record=>{
@@ -2238,7 +2238,7 @@
         const tournamentKey=norm(item.name);
         // Турнир определяется строго по полю «Мероприятие» расписания.
         // Связь с конкретным матчем — по значению поля «Событие» в CSV протокола.
-        const isDxg=/д\\s*[×xх]\\s*г/i.test(item.name);
+        const isDxg=/д\s*[×xх]\s*г/i.test(item.name);
         const belongsToScheduleTournament=row=>isDxg?norm(row.tournament)==='dxg':norm(row.tournament)===tournamentKey;
         const protocolDateKeys=new Set(item.records.map(record=>dateKey(record['Дата события'])).filter(Boolean));
         scheduleMatches=(schedule||[]).filter(row=>row.type==='match'&&belongsToScheduleTournament(row)&&protocolDateKeys.has(dateKey(row.event_date)))

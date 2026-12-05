@@ -2136,7 +2136,7 @@
         try{const raw=data?.value;records=Array.isArray(raw)?raw:(typeof raw==='string'?JSON.parse(raw||'[]'):[]);}catch(_){records=[];}
         const grouped=new Map();
         records.forEach(record=>{
-          const name=String(record['Мероприятие']||'').trim();
+          const name=String(record['Мероприятие']||record['Турнир/Мероприятие']||record['Турнир']||'').trim();
           if(!name)return;
           const key=name.toLocaleLowerCase('ru').replace(/ё/g,'е').replace(/\s+/g,' ');
           const item=grouped.get(key)||{key,name,records:[]};
@@ -2162,6 +2162,7 @@
       title.textContent='📊 '+item.name;
       root.replaceChildren();
       const norm=value=>String(value??'').trim().toLocaleLowerCase('ru').replace(/ё/g,'е').replace(/\\s+/g,' ');
+      const dateKey=value=>{const raw=String(value??'').trim();const m=raw.match(/^(\\d{1,2})[.\\-/](\\d{1,2})[.\\-/](\\d{4})$/);return m?m[3]+'-'+m[2].padStart(2,'0')+'-'+m[1].padStart(2,'0'):raw.slice(0,10);};
       const eventLabel=record=>String(record['Вид события']||'').trim();
       const eventKey=record=>norm(eventLabel(record));
       const qty=record=>{
@@ -2212,6 +2213,7 @@
         const card=document.createElement('div');card.className='dg-stats-leader-card';const l=document.createElement('div');l.className='muted';l.textContent=label;const v=document.createElement('strong');v.textContent=String(value);card.append(l,v);summary.appendChild(card);
       });
       root.appendChild(summary);
+      const goalNote=document.createElement('div');goalNote.className='muted';goalNote.style.marginTop='8px';goalNote.textContent='Забитые пенальти уже входят в количество голов. Показатель «Пенальти» — справочная часть голов; повторно прибавлять его к голам нельзя.';root.appendChild(goalNote);
       const addTable=(headingText,headers,rows)=>{
         if(!rows.length)return;
         const heading=document.createElement('h4');heading.className='dg-stats-section-title';heading.textContent=headingText;root.appendChild(heading);
@@ -2224,11 +2226,11 @@
         table.appendChild(tbody);wrap.appendChild(table);root.appendChild(wrap);
       };
       const playerList=Object.values(players);
-      addTable('БОМБАРДИРЫ',['№','Игрок','Голы','Пенальти','Автоголы','Всего'],playerList.filter(p=>p.goals||p.penalties||p.ownGoals).sort((a,b)=>b.goals-a.goals||a.name.localeCompare(b.name,'ru')).map((p,i)=>[i+1,p.name,p.goals,p.penalties,p.ownGoals,p.goals]));
+      addTable('БОМБАРДИРЫ',['№','Игрок','Голы (включая пенальти)','Из них пенальти','Автоголы','Всего голов'],playerList.filter(p=>p.goals||p.penalties||p.ownGoals).sort((a,b)=>b.goals-a.goals||a.name.localeCompare(b.name,'ru')).map((p,i)=>[i+1,p.name,p.goals,p.penalties,p.ownGoals,p.goals]));
       addTable('ДИСЦИПЛИНАРНАЯ СТАТИСТИКА',['№','Игрок','🟨 ЖК','🟥 КК'],playerList.filter(p=>p.yellow||p.red).sort((a,b)=>(b.red*3+b.yellow)-(a.red*3+a.yellow)||a.name.localeCompare(b.name,'ru')).map((p,i)=>[i+1,p.name,p.yellow,p.red]));
       addTable('ЛУЧШИЕ ИГРОКИ',['№','Игрок','Награды'],playerList.filter(p=>p.awards).sort((a,b)=>b.awards-a.awards||a.name.localeCompare(b.name,'ru')).map((p,i)=>[i+1,p.name,p.awards]));
       const teamList=Object.values(teams);
-      addTable('СТАТИСТИКА КОМАНД',['Команда','Голы','Пенальти','ЖК','КК','Тех. поражения','Заявленные составы'],teamList.sort((a,b)=>b.goals-a.goals||a.name.localeCompare(b.name,'ru')).map(t=>[t.name,t.goals,t.penalties,t.yellow,t.red,t.technical,t.lineups]));
+      addTable('СТАТИСТИКА КОМАНД',['Команда','Голы (включая пенальти)','Из них пенальти','ЖК','КК','Тех. поражения','Заявленные составы'],teamList.sort((a,b)=>b.goals-a.goals||a.name.localeCompare(b.name,'ru')).map(t=>[t.name,t.goals,t.penalties,t.yellow,t.red,t.technical,t.lineups]));
 
       let scheduleMatches=[];
       try{
@@ -2236,24 +2238,24 @@
         const tournamentKey=norm(item.name);
         // Турнир определяется строго по полю «Мероприятие» расписания.
         // Связь с конкретным матчем — по значению поля «Событие» в CSV протокола.
-        const protocolEventKeys=new Set(item.records.map(record=>norm(record['Событие'])).filter(Boolean));
-        scheduleMatches=(schedule||[]).filter(row=>{
-          if(row.type!=='match')return false;
-          const identifiers=[row.title,row.match?.title,row.id,row.match_id].map(norm).filter(Boolean);
-          const belongsToTournament=norm(row.tournament)===tournamentKey;
-          const hasProtocol=identifiers.some(value=>protocolEventKeys.has(value));
-          return belongsToTournament||hasProtocol;
-        }).filter(row=>row.match&&row.match.score_home!=null&&row.match.score_away!=null);
+        const isDxg=/д\\s*[×xх]\\s*г/i.test(item.name);
+        const belongsToScheduleTournament=row=>isDxg?norm(row.tournament)==='dxg':norm(row.tournament)===tournamentKey;
+        scheduleMatches=(schedule||[]).filter(row=>row.type==='match'&&belongsToScheduleTournament(row))
+          .filter(row=>row.match&&row.match.score_home!=null&&row.match.score_away!=null);
       }catch(error){console.warn('Не удалось получить результаты матчей турнира:',error);}
       if(scheduleMatches.length){
         const heading=document.createElement('h4');heading.className='dg-stats-section-title';heading.textContent='РЕЗУЛЬТАТЫ МАТЧЕЙ И ПРОТОКОЛЫ';root.appendChild(heading);
         const matchWrap=document.createElement('div');matchWrap.style.cssText='display:grid;gap:10px';
         const protocolForMatch=row=>{
           const matchIdentifiers=[row.title,row.match?.title,row.id,row.match_id].map(norm).filter(Boolean);
-          if(!matchIdentifiers.length)return [];
+          const rowDate=dateKey(row.event_date);
+          const sameDateMatches=scheduleMatches.filter(match=>dateKey(match.event_date)===rowDate);
           return item.records.filter(record=>{
-            const event=norm(record['Событие']);
-            return event&&matchIdentifiers.includes(event);
+            const event=norm(record['Конкретное событие']||record['Событие']);
+            if(event&&matchIdentifiers.includes(event))return true;
+            // В Memento «Конкретное событие» — это описание составов, а не ID матча.
+            // Поэтому для единственного матча этого турнира в конкретную дату связываем по дате.
+            return sameDateMatches.length===1&&dateKey(record['Дата события'])===rowDate;
           });
         };
         scheduleMatches.sort((a,b)=>String(a.event_date||'').localeCompare(String(b.event_date||''))).forEach(row=>{
@@ -2314,10 +2316,13 @@
         const rawHeaders=rows[0].map(x=>String(x||'').replace(/^\uFEFF/,'').trim());
         const seenHeaders={};
         const headers=rawHeaders.map(header=>{const count=seenHeaders[header]||0;seenHeaders[header]=count+1;return count?header+'.'+count:header;});
-        const eventIndex=headers.findIndex(x=>normProtocolHeader(x)==='мероприятие');
-        if(eventIndex<0)throw new Error('Не найден обязательный столбец «Мероприятие».');
+        const eventIndex=headers.findIndex(x=>['мероприятие','турнир/мероприятие','турнир'].includes(normProtocolHeader(x)));
+        if(eventIndex<0)throw new Error('Не найден столбец «Мероприятие», «Турнир/Мероприятие» или «Турнир».');
         const records=rows.slice(1).map(row=>{
-          const item={};headers.forEach((header,index)=>{item[header]=row[index]??'';});return item;
+          const item={};headers.forEach((header,index)=>{item[header]=row[index]??'';});
+          item['Мероприятие']=String(row[eventIndex]??'').trim();
+          if(!item['Событие']&&item['Конкретное событие'])item['Событие']=item['Конкретное событие'];
+          return item;
         });
         const tournaments=new Set(records.map(x=>String(x['Мероприятие']||'').trim()).filter(Boolean));
         const summary='Строк: '+records.length+' · турниров: '+tournaments.size+' · без турнира: '+records.filter(x=>!String(x['Мероприятие']||'').trim()).length;

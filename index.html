@@ -2179,7 +2179,7 @@
         if(!event)return;
         const player=String(record['ЛДУЧ ФБЛ В ЕСБ']||'').trim();
         const team=String(record['КОМАНДА']||'').trim();
-        if(event==='гол')totalGoals+=q;
+        if(event==='гол'||event==='забитый пенальти')totalGoals+=q;
         if(event==='забитый пенальти')totalPenalties+=q;
         if(event==='незабитый пенальти')missedPenalties+=q;
         if(isYellow(event))totalYellow+=q;
@@ -2190,7 +2190,7 @@
         if(event.includes('состав команды'))lineups+=q;
         if(player){
           const key=norm(player),p=players[key]||(players[key]={name:player,goals:0,penalties:0,ownGoals:0,yellow:0,red:0,awards:0});
-          if(event==='гол')p.goals+=q;
+          if(event==='гол'||event==='забитый пенальти')p.goals+=q;
           if(event==='забитый пенальти')p.penalties+=q;
           if(event==='автогол')p.ownGoals+=q;
           if(isYellow(event))p.yellow+=q;
@@ -2199,7 +2199,7 @@
         }
         if(team){
           const key=norm(team),t=teams[key]||(teams[key]={name:team,goals:0,penalties:0,yellow:0,red:0,technical:0,lineups:0});
-          if(event==='гол')t.goals+=q;
+          if(event==='гол'||event==='забитый пенальти')t.goals+=q;
           if(event==='забитый пенальти')t.penalties+=q;
           if(isYellow(event))t.yellow+=q;
           if(isRed(event))t.red+=q;
@@ -2224,11 +2224,11 @@
         table.appendChild(tbody);wrap.appendChild(table);root.appendChild(wrap);
       };
       const playerList=Object.values(players);
-      addTable('БОМБАРДИРЫ',['№','Игрок','Голы','Пенальти','Автоголы','Всего'],playerList.filter(p=>p.goals||p.penalties||p.ownGoals).sort((a,b)=>(b.goals+b.penalties)-(a.goals+a.penalties)||a.name.localeCompare(b.name,'ru')).map((p,i)=>[i+1,p.name,p.goals,p.penalties,p.ownGoals,p.goals+p.penalties]));
+      addTable('БОМБАРДИРЫ',['№','Игрок','Голы','Пенальти','Автоголы','Всего'],playerList.filter(p=>p.goals||p.penalties||p.ownGoals).sort((a,b)=>b.goals-a.goals||a.name.localeCompare(b.name,'ru')).map((p,i)=>[i+1,p.name,p.goals,p.penalties,p.ownGoals,p.goals]));
       addTable('ДИСЦИПЛИНАРНАЯ СТАТИСТИКА',['№','Игрок','🟨 ЖК','🟥 КК'],playerList.filter(p=>p.yellow||p.red).sort((a,b)=>(b.red*3+b.yellow)-(a.red*3+a.yellow)||a.name.localeCompare(b.name,'ru')).map((p,i)=>[i+1,p.name,p.yellow,p.red]));
       addTable('ЛУЧШИЕ ИГРОКИ',['№','Игрок','Награды'],playerList.filter(p=>p.awards).sort((a,b)=>b.awards-a.awards||a.name.localeCompare(b.name,'ru')).map((p,i)=>[i+1,p.name,p.awards]));
       const teamList=Object.values(teams);
-      addTable('СТАТИСТИКА КОМАНД',['Команда','Голы','Пенальти','ЖК','КК','Тех. поражения','Заявленные составы'],teamList.sort((a,b)=>(b.goals+b.penalties)-(a.goals+a.penalties)||a.name.localeCompare(b.name,'ru')).map(t=>[t.name,t.goals,t.penalties,t.yellow,t.red,t.technical,t.lineups]));
+      addTable('СТАТИСТИКА КОМАНД',['Команда','Голы','Пенальти','ЖК','КК','Тех. поражения','Заявленные составы'],teamList.sort((a,b)=>b.goals-a.goals||a.name.localeCompare(b.name,'ru')).map(t=>[t.name,t.goals,t.penalties,t.yellow,t.red,t.technical,t.lineups]));
 
       let scheduleMatches=[];
       try{
@@ -2249,11 +2249,11 @@
         const heading=document.createElement('h4');heading.className='dg-stats-section-title';heading.textContent='РЕЗУЛЬТАТЫ МАТЧЕЙ И ПРОТОКОЛЫ';root.appendChild(heading);
         const matchWrap=document.createElement('div');matchWrap.style.cssText='display:grid;gap:10px';
         const protocolForMatch=row=>{
-          const matchIdentifiers=[row.title,row.id,row.match_id].map(norm).filter(Boolean);
+          const matchIdentifiers=[row.title,row.match?.title,row.id,row.match_id].map(norm).filter(Boolean);
           if(!matchIdentifiers.length)return [];
           return item.records.filter(record=>{
             const event=norm(record['Событие']);
-            return event&&matchIdentifiers.some(matchName=>event===matchName||(event.length>4&&matchName.length>4&&(event.includes(matchName)||matchName.includes(event))));
+            return event&&matchIdentifiers.includes(event);
           });
         };
         scheduleMatches.sort((a,b)=>String(a.event_date||'').localeCompare(String(b.event_date||''))).forEach(row=>{
@@ -4083,7 +4083,7 @@
       if(error)throw error;
       const matchIds=[...new Set((events||[]).map(x=>x.match_id).filter(Boolean))];
       let matches=[];
-      if(matchIds.length){const result=await sb.from('matches').select('id,is_open,score_home,score_away,home_players,away_players,protocol_data,registration_deadline').in('id',matchIds);if(result.error)throw result.error;matches=result.data||[];}
+      if(matchIds.length){const result=await sb.from('matches').select('id,title,is_open,score_home,score_away,home_players,away_players,protocol_data,registration_deadline').in('id',matchIds);if(result.error)throw result.error;matches=result.data||[];}
       const matchMap=Object.fromEntries(matches.map(m=>[m.id,m]));
       const rows=(events||[]).map(e=>({...e,match:matchMap[e.match_id]||null}));offlineWrite('schedule_rows',rows);return rows;
     }

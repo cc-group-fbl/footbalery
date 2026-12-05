@@ -490,7 +490,7 @@
         <div id="disciplineHistoryList"><div class="muted">Загрузка истории…</div></div>
         <div id="disciplineAdminImport" class="admin-section hidden" style="margin-top:18px">
           <h3 style="margin-top:0">Импорт журнала (только администратор)</h3>
-          <div class="muted" style="text-align:left">Загрузи CSV из Memento. Повторный импорт обновит совпадающие записи, а не создаст копии.</div>
+          <div class="muted" style="text-align:left">Загрузи актуальный CSV из Memento. При импорте список будет полностью заменён содержимым файла: старые записи, которых в файле больше нет, удалятся.</div>
           <input id="disciplineCsvFile" class="field" type="file" accept=".csv,text/csv" style="margin:10px 0">
           <button type="button" id="importDisciplineCsvButton" class="action-btn">ИМПОРТИРОВАТЬ CSV</button>
           <div id="disciplineImportMessage" class="message"></div>
@@ -2954,7 +2954,7 @@
       disciplineRows=data||[];
       const shb=disciplineRows.filter(x=>x.penalty_type==='Начисление/списание ШБ').reduce((n,x)=>n+(Number(x.quantity)||0),0);
       const summary=$('disciplineSummary');summary.replaceChildren();
-      [[disciplineRows.length,'ЗАПИСЕЙ'],[disciplineRows.filter(x=>x.penalty_type==='Дисквалификация').length,'ДИСКВАЛИФИКАЦИЙ'],[shb,'САЛЬДО ШБ']].forEach(([value,label])=>{const box=document.createElement('div');box.className='stat-box';const v=document.createElement('div');v.className='stat-value';v.textContent=String(value);const l=document.createElement('div');l.className='stat-label';l.textContent=label;box.append(v,l);summary.appendChild(box);});
+      [[disciplineRows.length,'ЗАПИСЕЙ'],[disciplineRows.filter(x=>x.penalty_type==='Дисквалификация').length,'ДИСКВАЛИФИКАЦИЙ'],[shb,'ШБ']].forEach(([value,label])=>{const box=document.createElement('div');box.className='stat-box';const v=document.createElement('div');v.className='stat-value';v.textContent=String(value);const l=document.createElement('div');l.className='stat-label';l.textContent=label;box.append(v,l);summary.appendChild(box);});
       renderDisciplineHistory();
     }
     async function importDisciplineCsv(){
@@ -2979,9 +2979,19 @@
           records.push(payload);
         }
         if(!records.length)throw new Error('Не найдено записей для импорта.');
-        const {error}=await sb.from('disciplinary_sanctions').upsert(records,{onConflict:'record_key'});
-        if(error)throw error;
-        setMessage('disciplineImportMessage','Импортировано / обновлено записей: '+records.length+'.');
+        const uniqueRecords=[...new Map(records.map(record=>[record.record_key,record])).values()];
+        if(!confirm('Заменить весь журнал дисциплинарных наказаний содержимым выбранного CSV? Записи, которых нет в файле, будут удалены. Это действие нельзя отменить.'))return;
+        const {error:upsertError}=await sb.from('disciplinary_sanctions').upsert(uniqueRecords,{onConflict:'record_key'});
+        if(upsertError)throw upsertError;
+        const {data:existingRows,error:readError}=await sb.from('disciplinary_sanctions').select('id,record_key').limit(10000);
+        if(readError)throw readError;
+        const importedKeys=new Set(uniqueRecords.map(record=>record.record_key));
+        const staleIds=(existingRows||[]).filter(row=>!importedKeys.has(row.record_key)).map(row=>row.id);
+        for(let i=0;i<staleIds.length;i+=100){
+          const {error:deleteError}=await sb.from('disciplinary_sanctions').delete().in('id',staleIds.slice(i,i+100));
+          if(deleteError)throw deleteError;
+        }
+        setMessage('disciplineImportMessage','Список полностью обновлён по CSV. Записей в файле: '+uniqueRecords.length+'. Удалено устаревших: '+staleIds.length+'.');
         await loadDisciplineHistory();
       }catch(error){setMessage('disciplineImportMessage','Ошибка импорта: '+(error.message||String(error)),true);}
       finally{button.disabled=false;}

@@ -2237,20 +2237,24 @@
       try{
         const schedule=await getScheduleRows();
         const tournamentKey=norm(item.name);
+        const protocolEventKeys=new Set(item.records.map(record=>norm(record['Событие'])).filter(Boolean));
         scheduleMatches=(schedule||[]).filter(row=>{
           if(row.type!=='match')return false;
-          return [row.tournament,row.title].map(norm).some(value=>value===tournamentKey||(value.length>3&&value.includes(tournamentKey)));
+          const identifiers=[row.title,row.id,row.match_id].map(norm).filter(Boolean);
+          const belongsToTournament=[row.tournament,row.title].map(norm).some(value=>value===tournamentKey||(value.length>3&&value.includes(tournamentKey)));
+          const hasProtocol=identifiers.some(value=>protocolEventKeys.has(value)||[...protocolEventKeys].some(key=>key.length>4&&(key.includes(value)||value.includes(key))));
+          return belongsToTournament||hasProtocol;
         }).filter(row=>row.match&&row.match.score_home!=null&&row.match.score_away!=null);
       }catch(error){console.warn('Не удалось получить результаты матчей турнира:',error);}
       if(scheduleMatches.length){
         const heading=document.createElement('h4');heading.className='dg-stats-section-title';heading.textContent='РЕЗУЛЬТАТЫ МАТЧЕЙ И ПРОТОКОЛЫ';root.appendChild(heading);
         const matchWrap=document.createElement('div');matchWrap.style.cssText='display:grid;gap:10px';
         const protocolForMatch=row=>{
-          const matchName=norm(row.title);
-          if(!matchName)return [];
+          const matchIdentifiers=[row.title,row.id,row.match_id].map(norm).filter(Boolean);
+          if(!matchIdentifiers.length)return [];
           return item.records.filter(record=>{
             const event=norm(record['Событие']);
-            return event&&(event===matchName||(event.length>4&&(event.includes(matchName)||matchName.includes(event))));
+            return event&&matchIdentifiers.some(matchName=>event===matchName||(event.length>4&&matchName.length>4&&(event.includes(matchName)||matchName.includes(event))));
           });
         };
         scheduleMatches.sort((a,b)=>String(a.event_date||'').localeCompare(String(b.event_date||''))).forEach(row=>{
@@ -2280,6 +2284,7 @@
             const none=document.createElement('div');none.className='muted';none.style.marginTop='8px';none.textContent='В выгрузке «ПРОТОКОЛ» пока нет событий, сопоставленных с этим матчем по полю «Событие».';details.appendChild(none);
           }
           card.appendChild(details);
+          if(typeof renderScheduleLineups==='function')renderScheduleLineups(row,card);
           const savedProtocol=row.match?.protocol_data;
           if(savedProtocol){
             const saved=document.createElement('div');saved.className='muted';saved.style.marginTop='8px';saved.textContent='Дополнительные данные электронного протокола матча также сохранены в карточке матча.';card.appendChild(saved);

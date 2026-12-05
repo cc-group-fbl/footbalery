@@ -533,11 +533,7 @@
       <button type="button" class="small-btn section-back hidden" id="tournamentsBackButton">← На главный экран</button>
       <section id="tournamentsPanel" class="vote-box hidden">
         <h2>ТУРНИРЫ</h2>
-        <div class="admin-section" style="margin:12px 0"><h3 style="font-size:15px;margin:0 0 8px">📝 Регистрация на турниры</h3><div class="muted" style="text-align:left;margin-bottom:10px">Выберите турнир из списка и отправьте заявку на участие. Статус заявки будет отображаться здесь.</div><div id="eventRegistrationList"><div class="muted">Загрузка турниров…</div></div></div>
-        <div class="tournament-switch">
-          <button type="button" class="admin-tab active" data-tournament="dg">Д×Г</button>
-          <button type="button" class="admin-tab" data-tournament="one">ТУРНИР 1 НА 1</button>
-        </div>
+        <div class="muted" style="margin:8px 0;text-align:left">Здесь отображаются только турниры, по которым уже отправлены электронные протоколы. Название берётся из поля «Мероприятие».</div>
         <div id="eventTournamentTabs" class="tournament-switch" style="margin-top:8px"></div>
         <div id="tournamentStageWrap" class="hidden" style="margin:12px 0">
           <label for="tournamentStageSelect" class="muted" style="display:block;margin-bottom:7px;font-weight:700">ВЫБЕРИТЕ ЭТАП ТУРНИРА</label>
@@ -1149,7 +1145,7 @@
       if(!currentUser)return;
       const panel=panelFromCurrentPath();showSection(panel,false);
       try{const stage=tournamentResultsRouteStage();if(stage){await openTournamentResultsRoute(stage);return;}
-        if(panel==='newsPanel')await loadNews();else if(panel==='chatsPanel')await loadChats();else if(panel==='schedulePanel')await loadSchedule();else if(panel==='financePanel')await loadFinance();else if(panel==='disciplinePanel')await loadDisciplineHistory();else if(panel==='tournamentsPanel'){await Promise.all([loadTournamentBrackets(),loadEventRegistrations(),loadDgStatistics()]);}else if(panel==='protocolsPanel')await loadRefereeProtocols();
+        if(panel==='newsPanel')await loadNews();else if(panel==='chatsPanel')await loadChats();else if(panel==='schedulePanel')await loadSchedule();else if(panel==='financePanel')await loadFinance();else if(panel==='disciplinePanel')await loadDisciplineHistory();else if(panel==='tournamentsPanel'){await Promise.all([loadProtocolTournaments(),loadTournamentBrackets()]);}else if(panel==='protocolsPanel')await loadRefereeProtocols();
       }catch(error){console.error('Не удалось открыть раздел по ссылке:',error);}
     });
 
@@ -1857,6 +1853,7 @@
     // Турнирные сетки: участники могут смотреть, администраторы — полностью редактировать.
     const tournamentStages={autumn:'Осень',winter:'Зима',spring:'Весна',summer_playoff:'Летний плей-офф'};
     let activeTournamentKey='dg',activeTournamentStage='autumn',activeTournamentPhase='qualification',tournamentBrackets=[],oneOnOneStageBracketsCache=[];
+    let protocolTournamentItems=[];
     function oneOnOnePlayoffEnabled(){
       const qualification=(oneOnOneStageBracketsCache||[]).filter(b=>b.phase==='qualification');
       return qualification.length?qualification.every(b=>b.bracket_data?.playoffEnabled!==false):true;
@@ -2059,14 +2056,13 @@
       const dynamicRoot=$('eventTournamentTabs');
       if(dynamicRoot){
         dynamicRoot.replaceChildren();
-        (eventCatalog||[]).forEach(item=>{
+        (protocolTournamentItems||[]).forEach(item=>{
           const name=String(item.name||'').trim();
-          const normalized=name.toLocaleLowerCase('ru').replace(/ё/g,'е').replace(/\s+/g,' ');
-          if(!name||/^(д\s*[×xх]\s*г|деревенские\s*[×x]\s*городские|турнир\s*1\s*на\s*1)$/i.test(normalized))return;
-          const key='event:'+String(item.id||item.name);
+          if(!name)return;
+          const key='event:'+item.key;
           const button=document.createElement('button');button.type='button';button.className='admin-tab';button.dataset.catalogTournament=key;button.textContent=name;
           button.classList.toggle('active',activeTournamentKey===key);
-          button.addEventListener('click',()=>{activeTournamentKey=key;renderTournamentSwitch();loadCatalogTournamentStatistics(item);});
+          button.addEventListener('click',()=>{activeTournamentKey=key;renderTournamentSwitch();loadProtocolTournamentStatistics(item);});
           dynamicRoot.appendChild(button);
         });
       }
@@ -2085,8 +2081,8 @@
       const playoffButton=document.querySelector('[data-phase="playoff"]');if(playoffButton)playoffButton.disabled=!playoffEnabled;
       const phaseDescription=$('tournamentPhaseDescription');if(phaseDescription)phaseDescription.textContent=activeTournamentPhase==='playoff'?'Победители матчей автоматически переходят в следующий раунд. Проигравшие полуфиналов попадают в матч за 3-е место.':'Правила, состав участников и порядок прохождения квалификации настраиваются администратором.';
       document.querySelectorAll('[data-phase]').forEach(b=>b.classList.toggle('active',b.dataset.phase===activeTournamentPhase));
-      $('dgTeamsView')?.classList.toggle('hidden',activeTournamentKey!=='dg');
-      $('dgStatisticsPanel')?.classList.toggle('hidden',activeTournamentKey!=='dg');
+      $('dgTeamsView')?.classList.add('hidden');
+      $('dgStatisticsPanel')?.classList.add('hidden');
       $('dgStatisticsAdminImport')?.classList.toggle('hidden',!tournamentIsAdmin());
       $('eventTournamentStatisticsPanel')?.classList.toggle('hidden',!isCatalogTournament);
       $('tournamentBracketsList')?.classList.toggle('hidden',activeTournamentKey==='dg'||isCatalogTournament||isOverallStage||activeOneOnOneView!=='matches');
@@ -2096,6 +2092,78 @@
       document.querySelectorAll('[data-one-view]').forEach(b=>b.classList.toggle('active',b.dataset.oneView===activeOneOnOneView));
       document.querySelectorAll('[data-stage]').forEach(b=>b.classList.toggle('active',b.dataset.stage===activeTournamentStage));
       $('tournamentAdminCreate')?.classList.toggle('hidden',!tournamentIsAdmin()||activeTournamentKey!=='one');
+    }
+    async function loadProtocolTournaments(){
+      const root=$('eventTournamentTabs');
+      if(!root||!sb||!currentUser)return;
+      root.textContent='Загружаем турниры из протоколов…';
+      try{
+        const {data:submissions,error:submissionError}=await sb.from('match_protocol_submissions').select('match_id,status');
+        if(submissionError)throw submissionError;
+        const submittedIds=[...new Set((submissions||[]).map(x=>String(x.match_id)).filter(Boolean))];
+        if(!submittedIds.length){
+          protocolTournamentItems=[];activeTournamentKey='';
+          renderTournamentSwitch();root.textContent='Пока нет турниров с заполненными электронными протоколами.';return;
+        }
+        const {data:matches,error:matchesError}=await sb.from('matches').select('id,tournament,title,match_date,match_time,protocol_data').in('id',submittedIds);
+        if(matchesError)throw matchesError;
+        const names=new Map();
+        (matches||[]).forEach(match=>{
+          const submission=(submissions||[]).find(x=>String(x.match_id)===String(match.id));
+          const eventName=String(match.tournament||match.protocol_data?.tournament||match.protocol_data?.event||'').trim();
+          if(!eventName)return;
+          const key=eventName.toLocaleLowerCase('ru').replace(/ё/g,'е').replace(/\s+/g,' ');
+          const item=names.get(key)||{key,name:eventName,matches:[],approved:0};
+          item.matches.push(match);
+          if(submission?.status==='approved')item.approved++;
+          names.set(key,item);
+        });
+        protocolTournamentItems=[...names.values()].sort((a,b)=>a.name.localeCompare(b.name,'ru'));
+        if(!protocolTournamentItems.some(x=>'event:'+x.key===activeTournamentKey))activeTournamentKey=protocolTournamentItems.length?'event:'+protocolTournamentItems[0].key:'';
+        renderTournamentSwitch();
+        if(!protocolTournamentItems.length)root.textContent='В отправленных протоколах пока нет заполненного поля «Мероприятие».';
+        else loadProtocolTournamentStatistics(protocolTournamentItems.find(x=>'event:'+x.key===activeTournamentKey)||protocolTournamentItems[0]);
+      }catch(error){
+        root.textContent='Не удалось получить турниры из протоколов: '+(error?.message||String(error));
+      }
+    }
+    function loadProtocolTournamentStatistics(item){
+      const title=$('eventTournamentStatisticsTitle'),root=$('eventTournamentStatisticsContent');
+      if(!title||!root||!item)return;
+      title.textContent='📊 '+item.name;
+      root.replaceChildren();
+      const matches=item.matches||[];
+      const note=document.createElement('div');note.className='muted';note.textContent='Матчей с отправленными протоколами: '+matches.length+' · одобренных протоколов: '+item.approved;root.appendChild(note);
+      const scores=matches.filter(m=>m.protocol_data&&m.protocol_data.score_home!==undefined&&m.protocol_data.score_away!==undefined);
+      if(scores.length){
+        const heading=document.createElement('h4');heading.className='dg-stats-section-title';heading.textContent='РЕЗУЛЬТАТЫ МАТЧЕЙ';root.appendChild(heading);
+        const wrap=document.createElement('div');wrap.className='dg-stats-table-wrap';
+        const table=document.createElement('table');table.className='dg-stats-table';
+        const thead=document.createElement('thead'),hr=document.createElement('tr');
+        ['Дата','Матч','Счёт'].forEach(v=>{const th=document.createElement('th');th.textContent=v;hr.appendChild(th);});thead.appendChild(hr);table.appendChild(thead);
+        const tbody=document.createElement('tbody');
+        scores.forEach(m=>{const tr=document.createElement('tr');[m.match_date||'—',m.title||item.name,String(m.protocol_data.score_home)+':'+String(m.protocol_data.score_away)].forEach(v=>{const td=document.createElement('td');td.textContent=String(v);tr.appendChild(td);});tbody.appendChild(tr);});
+        table.appendChild(tbody);wrap.appendChild(table);root.appendChild(wrap);
+      }
+      const players={};
+      matches.forEach(m=>{
+        const rows=Array.isArray(m.protocol_data?.player_stats)?m.protocol_data.player_stats:[];
+        rows.forEach(p=>{
+          const name=String(p.name||'').trim();if(!name)return;
+          const key=name.toLocaleLowerCase('ru').replace(/ё/g,'е');
+          const x=players[key]||(players[key]={name,goals:0,yellow:0,red:0});
+          x.goals+=Number(p.goals)||0;x.yellow+=Number(p.yellow_cards)||0;x.red+=Number(p.red_cards)||0;
+        });
+      });
+      const list=Object.values(players).sort((a,b)=>b.goals-a.goals||a.name.localeCompare(b.name,'ru'));
+      if(list.length){
+        const heading=document.createElement('h4');heading.className='dg-stats-section-title';heading.textContent='СТАТИСТИКА ИГРОКОВ';root.appendChild(heading);
+        const wrap=document.createElement('div');wrap.className='dg-stats-table-wrap';const table=document.createElement('table');table.className='dg-stats-table';
+        const thead=document.createElement('thead'),hr=document.createElement('tr');['№','Игрок','Голы','ЖК','КК'].forEach(v=>{const th=document.createElement('th');th.textContent=v;hr.appendChild(th);});thead.appendChild(hr);table.appendChild(thead);
+        const tbody=document.createElement('tbody');list.forEach((p,i)=>{const tr=document.createElement('tr');[i+1,p.name,p.goals,p.yellow,p.red].forEach(v=>{const td=document.createElement('td');td.textContent=String(v);tr.appendChild(td);});tbody.appendChild(tr);});table.appendChild(tbody);wrap.appendChild(table);root.appendChild(wrap);
+      }else{
+        const empty=document.createElement('div');empty.className='muted';empty.textContent='Статистика появится после заполнения электронных протоколов.';root.appendChild(empty);
+      }
     }
     async function loadCatalogTournamentStatistics(item){
       const title=$('eventTournamentStatisticsTitle'),root=$('eventTournamentStatisticsContent');
@@ -2816,7 +2884,7 @@
       if(!enabled&&activeTournamentPhase==='playoff')activeTournamentPhase='qualification';
       event.target.disabled=false;renderTournamentSwitch();await loadTournamentBrackets();
     });
-    $('openTournamentsButton')?.addEventListener('click',async()=>{showSection('tournamentsPanel');await Promise.all([loadTournamentBrackets(),loadEventRegistrations(),loadDgStatistics(),tournamentIsAdmin()?loadTournamentParticipants():Promise.resolve()]);});
+    $('openTournamentsButton')?.addEventListener('click',async()=>{showSection('tournamentsPanel');await Promise.all([loadProtocolTournaments(),loadTournamentBrackets(),tournamentIsAdmin()?loadTournamentParticipants():Promise.resolve()]);});
     $('tournamentsBackButton')?.addEventListener('click',()=>showSection('homeScreen'));
 
 
@@ -3220,7 +3288,7 @@
         else if(panel==='chatsPanel')await loadChats();
         else if(panel==='schedulePanel')await loadSchedule();
         else if(panel==='financePanel')await loadFinance();
-        else if(panel==='tournamentsPanel'){const stage=tournamentResultsRouteStage();if(stage)await openTournamentResultsRoute(stage);else await Promise.all([loadTournamentBrackets(),loadEventRegistrations()]);}
+        else if(panel==='tournamentsPanel'){const stage=tournamentResultsRouteStage();if(stage)await openTournamentResultsRoute(stage);else await Promise.all([loadProtocolTournaments(),loadTournamentBrackets()]);}
         else if(panel==='protocolsPanel')await loadRefereeProtocols();
       };
       if(!cachedProfile){

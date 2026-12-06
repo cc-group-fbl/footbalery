@@ -3096,17 +3096,21 @@
         const matched=[];
         for(const page of pages){
           const pageNorm=normalize(page.text);
+          const compactPage=compact(page.text);
           const pageDates=new Set();
-          for(const m of page.text.matchAll(/(\d{1,2})\s*[./-]\s*(\d{1,2})\s*[./-]\s*(\d{4})/g))pageDates.add(dateKey(m[0].replace(/\s+/g,'')));
+          // Сначала убираем все пробелы во всём тексте: PDF.js может разбивать даже цифры даты.
+          for(const m of compactPage.matchAll(/(\d{1,2})[./-](\d{1,2})[./-](\d{4})/g))pageDates.add(dateKey(m[0]));
           for(const m of page.text.matchAll(/(\d{1,2})\s+(января|февраля|марта|апреля|мая|июня|июля|августа|сентября|октября|ноября|декабря)\s+(\d{4})/giu))pageDates.add(dateKey(m[0]));
           for(const item of candidates){
             const titles=[...new Set([item.event.title,item.match.title].map(normalize).filter(title=>title.length>=4))];
-            const titleHit=titles.find(title=>pageNorm.includes(title)||compact(page.text).includes(title.replace(/\s+/g,'')));
+            const compactTitles=titles.map(title=>title.replace(/\s+/g,''));
+            const titleHit=titles.find((title,index)=>pageNorm.includes(title)||compactPage.includes(compactTitles[index]));
             const candidateDate=dateKey(item.event.event_date)||dateKey(item.match.match_date);
             const dateHit=!!candidateDate&&pageDates.has(candidateDate);
-            // Названия в расписании Memento могут отличаться от «Название мероприятия» в PDF.
-            // Поэтому дата служит основным ключом, а совпадение названия — дополнительным подтверждением.
-            if(dateHit&&(titleHit||candidates.filter(x=>(dateKey(x.event.event_date)||dateKey(x.match.match_date))===candidateDate).length===1)){
+            // Если название распалось на фрагменты PDF.js, дата и номер матча из заголовка остаются надёжными ключами.
+            const titleDigits=compactTitles.some(title=>title.match(/\d+/)?.[0]&&compactPage.includes(title.match(/\d+/)[0]));
+            const sameDateCandidates=candidates.filter(x=>(dateKey(x.event.event_date)||dateKey(x.match.match_date))===candidateDate);
+            if(dateHit&&(titleHit||sameDateCandidates.length===1||(titleDigits&&sameDateCandidates.length>1))){
               matched.push({page,item,dateInPage:true,titleHit:titleHit||''});
             }
           }

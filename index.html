@@ -3097,7 +3097,7 @@
         for(const page of pages){
           const pageNorm=normalize(page.text);
           const pageDates=new Set();
-          for(const m of page.text.matchAll(/(\d{1,2})\s*[./-]\s*(\d{1,2})\s*[./-]\s*(\d{4})/g))pageDates.add(dateKey(m[0]));
+          for(const m of page.text.matchAll(/(\d{1,2})\s*[./-]\s*(\d{1,2})\s*[./-]\s*(\d{4})/g))pageDates.add(dateKey(m[0].replace(/\s+/g,'')));
           for(const m of page.text.matchAll(/(\d{1,2})\s+(января|февраля|марта|апреля|мая|июня|июля|августа|сентября|октября|ноября|декабря)\s+(\d{4})/giu))pageDates.add(dateKey(m[0]));
           for(const item of candidates){
             const titles=[...new Set([item.event.title,item.match.title].map(normalize).filter(title=>title.length>=4))];

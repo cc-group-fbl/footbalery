@@ -538,7 +538,7 @@
         <div id="eventTournamentTabs" class="tournament-switch" style="margin-top:8px"></div>
         <section id="protocolTournamentAdminSettings" class="admin-section hidden" style="margin-top:12px">
           <h3 style="font-size:14px;margin:0 0 8px">⚙️ НАСТРОЙКИ ЭТОГО ТУРНИРА</h3>
-          <div class="muted" style="margin-bottom:10px">Настройки видны только администратору и применяются только к выбранному турниру.</div>
+          <div class="muted" style="margin-bottom:10px">Настройки видны только администратору и применяются только к выбранному турниру.</div><div class="muted" style="padding:10px;border:1px solid var(--border-color);border-radius:10px;margin-bottom:10px">💡 <b>Подсказка:</b> сначала выбери нужный турнир и этап. Настройки здесь относятся только к выбранному турниру; после изменений нажми «Сохранить настройки».</div>
           <div id="protocolTournamentFeatureSettings"></div>
           <button id="saveProtocolTournamentSettings" type="button" class="action-btn" style="margin-top:10px">СОХРАНИТЬ НАСТРОЙКИ</button>
           <div id="protocolTournamentSettingsStatus" class="message" aria-live="polite"></div>
@@ -617,7 +617,7 @@
         <h2>ПАНЕЛЬ АДМИНИСТРАТОРА</h2>
         <section id="adminFileHub" class="admin-section" style="border-color:rgba(70,190,255,.38);background:linear-gradient(145deg,rgba(0,130,210,.13),rgba(255,255,255,.025))">
           <h3 style="font-size:16px;margin:2px 0 5px">📁 ЕДИНЫЙ ЦЕНТР ЗАГРУЗКИ</h3>
-          <div class="muted" style="text-align:left;margin:0 0 12px">Все основные импорты собраны здесь. Выбери файл и запусти соответствующую загрузку — существующие проверки и обработка данных сохраняются.</div>
+          <div class="muted" style="text-align:left;margin:0 0 12px">Все основные импорты собраны здесь. Выбери файл и запусти соответствующую загрузку — существующие проверки и обработка данных сохраняются.</div><div class="muted" style="text-align:left;padding:10px;border:1px solid var(--border-color);border-radius:10px;margin-bottom:12px">💡 <b>Подсказка:</b> CSV и PDF — разные источники. CSV «ПРОТОКОЛ» содержит события и статистику; общий PDF прикрепляет оригинал протокола к уже существующему матчу. PDF не создаёт матчи. Для повторной загрузки используй тот же общий файл целиком.</div>
           <div id="adminFileHubGrid" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px">
             <div class="admin-file-card" data-file-hub="discipline"><b>⚖️ Дисциплинарная история</b><div class="muted" style="text-align:left">CSV из Memento — журнал санкций</div></div>
             <div class="admin-file-card" data-file-hub="protocol"><b>📋 Протокол — все турниры</b><div class="muted" style="text-align:left">Полная выгрузка Memento. Поле «Мероприятие» формирует список турниров.</div><input id="protocolRecordsCsvFile" class="field" type="file" accept=".csv,text/csv" style="width:100%;margin-top:8px"><button id="importProtocolRecordsButton" type="button" class="small-btn" style="width:100%;margin-top:7px">ЗАГРУЗИТЬ ПРОТОКОЛ</button><div id="protocolRecordsImportStatus" class="message" aria-live="polite"></div></div><div class="admin-file-card" data-file-hub="protocol-pdf"><b>📄 Общий PDF с протоколами матчей</b><div class="muted" style="text-align:left">Сопоставление по названию матча и дате. Новые матчи не создаются.</div><input id="matchProtocolsPdfFile" class="field" type="file" accept="application/pdf,.pdf" style="width:100%;margin-top:8px"><button id="importMatchProtocolsPdfButton" type="button" class="small-btn" style="width:100%;margin-top:7px">ЗАГРУЗИТЬ PDF И ПРИВЯЗАТЬ</button><div id="matchProtocolsPdfStatus" class="message" aria-live="polite"></div></div>
@@ -670,7 +670,7 @@
           <div id="createMatchMessage" class="message"></div>
         </details><details class="admin-section" open>
           <summary>🗓️ Импорт официального расписания из CSV</summary>
-          <div class="muted" style="text-align:left">Загрузи один CSV со всеми матчами и мероприятиями. Повторная загрузка обновляет записи по столбцу id и не удаляет мероприятия, которых нет в файле. Для матча используй type=match, для другого мероприятия — type=event. Для Д×Г укажи tournament=DXG.</div>
+          <div class="muted" style="text-align:left">Загрузи один CSV со всеми матчами и мероприятиями. Повторная загрузка обновляет записи по столбцу id и не удаляет мероприятия, которых нет в файле. Для матча используй type=match, для другого мероприятия — type=event. Для Д×Г укажи tournament=DXG.</div><div class="muted" style="text-align:left;padding:10px;border:1px solid var(--border-color);border-radius:10px;margin:8px 0">💡 <b>Важно:</b> не меняй значения id между выгрузками — по ним сайт узнаёт существующие записи. «Событие» должно однозначно обозначать матч. Повторный импорт обновляет записи, но не удаляет отсутствующие в CSV. Кнопка удаления ниже очищает всё расписание.</div>
           <input id="scheduleCsvFile" class="field" type="file" accept=".csv,text/csv">
           <button type="button" id="importScheduleCsvButton" class="action-btn">ЗАГРУЗИТЬ CSV</button>
           <button type="button" id="downloadScheduleTemplateButton" class="small-btn" style="width:100%;margin-top:8px">Скачать пример CSV</button>
@@ -678,7 +678,7 @@
           <div id="scheduleImportMessage" class="message" aria-live="polite"></div><div id="scheduleExportTimestamp" class="muted" style="margin-top:8px;text-align:left;font-size:12px">Последняя выгрузка расписания: проверяем…</div>
         </details><details class="admin-section" open>
           <summary>💰 Импорт баланса команд из CSV</summary>
-          <div class="muted" style="text-align:left">Загрузи файл КОМАНДЫ.csv с колонками «Название команды» и «Баланс FC». После загрузки баланс станет виден капитанам соответствующих команд.</div>
+          <div class="muted" style="text-align:left">Загрузи файл КОМАНДЫ.csv с колонками «Название команды» и «Баланс FC». После загрузки баланс станет виден капитанам соответствующих команд.</div><div class="muted" style="text-align:left;padding:10px;border:1px solid var(--border-color);border-radius:10px;margin:8px 0">💡 <b>Подсказка:</b> проверь, чтобы названия команд в CSV совпадали с названиями команд на сайте, а баланс был числом. Импорт обновляет баланс, а не создаёт новые команды.</div>
           <input id="teamBalancesCsvFile" class="field" type="file" accept=".csv,text/csv">
           <button type="button" id="importTeamBalancesCsvButton" class="action-btn">ЗАГРУЗИТЬ БАЛАНСЫ FC</button>
           <div id="teamBalancesImportMessage" class="message" aria-live="polite"></div><div id="teamBalancesExportTimestamp" class="muted" style="margin-top:8px;text-align:left;font-size:12px">Последняя выгрузка баланса команд: проверяем…</div>
@@ -697,7 +697,7 @@
           <div id="adminMatchesList" style="margin-top:10px"></div>
         </details><details class="admin-section" open>
           <summary>📋 Электронные протоколы</summary>
-          <div class="muted" style="text-align:left">Назначь судью на матч. Ниже появятся отправленные протоколы для проверки.</div>
+          <div class="muted" style="text-align:left">Назначь судью на матч. Ниже появятся отправленные протоколы для проверки.</div><div class="muted" style="text-align:left;padding:10px;border:1px solid var(--border-color);border-radius:10px;margin:8px 0">💡 <b>Как это работает:</b> сначала выбери конкретный матч, затем участника-судью и нажми «Назначить судью». Судья сможет заполнить протокол назначенного матча; отправленные формы появятся ниже для проверки.</div>
           <label class="muted" for="protocolMatchSelect">Матч</label>
           <select id="protocolMatchSelect" class="field"><option value="">Загрузка матчей…</option></select>
           <label class="muted" for="protocolRefereeSelect">Назначенный судья</label>
@@ -812,7 +812,7 @@
       <button type="button" class="small-btn section-back hidden" id="teamGeneratorBackButton">← В главное меню</button>
       <section id="teamGeneratorPanel" class="vote-box hidden">
         <h2>🎲 ГЕНЕРАТОР КОМАНД</h2>
-        <div class="muted" style="margin-bottom:12px">Для обычных игровых дней и «Мегазарубы». Выбери участников, выставь силу от 1 до 10 и получи несколько вариантов сбалансированных составов. Рейтинг хранится отдельно от спортивной статистики.</div>
+        <div class="muted" style="margin-bottom:12px">Для обычных игровых дней и «Мегазарубы». Выбери участников, выставь силу от 1 до 10 и получи несколько вариантов сбалансированных составов. Рейтинг хранится отдельно от спортивной статистики.</div><div class="muted" style="text-align:left;padding:10px;border:1px solid var(--border-color);border-radius:10px;margin-bottom:12px">💡 <b>Порядок работы:</b> выбери игроков, оцени их силу от 1 до 10, задай число команд и количество вариантов. В «Гибких ограничениях» указывай по одному правилу на строку: <b>+Игрок 1 | Игрок 2</b> — играть вместе; <b>-Игрок 1 | Игрок 2</b> — не ставить вместе; <b>=Игрок | 1</b> — закрепить за командой №1. Имена должны совпадать с выбранными участниками.</div>
         <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
           <label class="muted">Количество команд<input id="teamGeneratorCount" class="field" type="number" min="2" max="10" value="2"></label>
           <label class="muted">Вариантов составов<input id="teamGeneratorVariants" class="field" type="number" min="1" max="8" value="5"></label>

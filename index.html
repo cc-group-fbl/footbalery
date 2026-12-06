@@ -4063,6 +4063,17 @@
       return result;
     }
     function scheduleDateLabel(value){if(!value)return '';const d=new Date(value+'T00:00:00');return Number.isNaN(d.getTime())?value:d.toLocaleDateString('ru-RU',{day:'numeric',month:'long',year:'numeric'});}
+    function cleanPdfProtocolText(value){
+      return String(value||'').split(/\r?\n/).map(line=>{
+        const tokens=line.trim().split(/\s+/).filter(Boolean);
+        const singleLetters=tokens.filter(token=>/^[а-яё]$/i.test(token)).length;
+        if(singleLetters>=3){
+          line=line.replace(/(?<=[а-яё])\s+(?=[а-яё])/giu,'');
+          line=line.replace(/([а-яё])([А-ЯЁ])/gu,'$1 $2');
+        }
+        return line.replace(/[ \t]{2,}/g,' ').trim();
+      }).join('\n');
+    }
     function renderScheduleLineups(item,card){
       const asPlayers=value=>Array.isArray(value)?value:String(value||'').split(/[,;\n]/).map(x=>x.trim()).filter(Boolean);
       const home=asPlayers(item.match?.home_players),away=asPlayers(item.match?.away_players),protocol=item.match?.protocol_data||null;
@@ -4081,8 +4092,8 @@
       if(protocol){const info=document.createElement('div');info.className='news-body';info.style.cssText='font-size:12px;margin-top:10px;white-space:pre-wrap';info.textContent=['Главный судья: '+(protocol.main_referee||'—')+(protocol.main_referee_rating!=null?' · оценка '+protocol.main_referee_rating:''),'Помощник: '+(protocol.assistant_referee||'—')+(protocol.assistant_referee_rating!=null?' · оценка '+protocol.assistant_referee_rating:''),'Комментарий: '+(protocol.referee_comment||'—')].join('\n');details.appendChild(info);}
       if(protocol?.pdf_protocol?.extracted_text){
         const pdfBox=document.createElement('div');pdfBox.style.cssText='margin-top:12px;padding:10px;border:1px solid var(--border-color);border-radius:10px';
-        const pdfTitle=document.createElement('b');pdfTitle.textContent='ПРОТОКОЛ ИЗ ОБЩЕГО PDF';pdfBox.appendChild(pdfTitle);
-        const pdfText=document.createElement('div');pdfText.className='news-body';pdfText.style.cssText='font-size:12px;margin-top:8px;white-space:pre-wrap';pdfText.textContent=protocol.pdf_protocol.extracted_text;pdfBox.appendChild(pdfText);
+        const pdfTitle=document.createElement('b');pdfTitle.textContent='ПРОТОКОЛ ИЗ ОБЩЕГО PDF';pdfBox.appendChild(pdfTitle);const pdfHint=document.createElement('div');pdfHint.className='muted';pdfHint.style.cssText='font-size:11px;margin-top:5px';pdfHint.textContent='Текст автоматически извлечён из PDF. Если нужно сверить оригинал, открой страницу PDF ниже.';pdfBox.appendChild(pdfHint);
+        const pdfText=document.createElement('div');pdfText.className='news-body';pdfText.style.cssText='font-size:12px;margin-top:8px;white-space:pre-wrap';pdfText.textContent=cleanPdfProtocolText(protocol.pdf_protocol.extracted_text);pdfBox.appendChild(pdfText);
         if(protocol.pdf_protocol.file_path){
           const open=document.createElement('button');open.type='button';open.className='small-btn';open.style.marginTop='8px';open.textContent='ОТКРЫТЬ СТРАНИЦУ PDF';
           open.addEventListener('click',async()=>{const {data,error}=await sb.storage.from('schedule-attachments').createSignedUrl(protocol.pdf_protocol.file_path,3600);if(error||!data?.signedUrl){alert('Не удалось открыть PDF: '+(error?.message||'ссылка недоступна'));return;}window.open(data.signedUrl+'#page='+Number(protocol.pdf_protocol.page_number||1),'_blank','noopener');});

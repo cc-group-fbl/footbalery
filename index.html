@@ -4535,7 +4535,7 @@
         showImportStage('Сверка завершена. Пакетно сохраняем '+matchWork.length+' матчей…');
         const matchRows=matchWork.map(({item,existing,payload})=>({
           ...payload,
-          ...(existing?{id:existing.id}:{}),
+          id:existing?.id||crypto.randomUUID(),
           schedule_id:item.id,
           ...(!existing?{registration_deadline:null}:{})
         }));

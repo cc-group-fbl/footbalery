@@ -620,7 +620,7 @@
           <div class="muted" style="text-align:left;margin:0 0 12px">Все основные импорты собраны здесь. Выбери файл и запусти соответствующую загрузку — существующие проверки и обработка данных сохраняются.</div>
           <div id="adminFileHubGrid" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px">
             <div class="admin-file-card" data-file-hub="discipline"><b>⚖️ Дисциплинарная история</b><div class="muted" style="text-align:left">CSV из Memento — журнал санкций</div></div>
-            <div class="admin-file-card" data-file-hub="protocol"><b>📋 Протокол — все турниры</b><div class="muted" style="text-align:left">Полная выгрузка Memento. Поле «Мероприятие» формирует список турниров.</div><input id="protocolRecordsCsvFile" class="field" type="file" accept=".csv,text/csv" style="width:100%;margin-top:8px"><button id="importProtocolRecordsButton" type="button" class="small-btn" style="width:100%;margin-top:7px">ЗАГРУЗИТЬ ПРОТОКОЛ</button><div id="protocolRecordsImportStatus" class="message" aria-live="polite"></div></div>
+            <div class="admin-file-card" data-file-hub="protocol"><b>📋 Протокол — все турниры</b><div class="muted" style="text-align:left">Полная выгрузка Memento. Поле «Мероприятие» формирует список турниров.</div><input id="protocolRecordsCsvFile" class="field" type="file" accept=".csv,text/csv" style="width:100%;margin-top:8px"><button id="importProtocolRecordsButton" type="button" class="small-btn" style="width:100%;margin-top:7px">ЗАГРУЗИТЬ ПРОТОКОЛ</button><div id="protocolRecordsImportStatus" class="message" aria-live="polite"></div></div><div class="admin-file-card" data-file-hub="protocol-pdf"><b>📄 Общий PDF с протоколами матчей</b><div class="muted" style="text-align:left">Сопоставление по названию матча и дате. Новые матчи не создаются.</div><input id="matchProtocolsPdfFile" class="field" type="file" accept="application/pdf,.pdf" style="width:100%;margin-top:8px"><button id="importMatchProtocolsPdfButton" type="button" class="small-btn" style="width:100%;margin-top:7px">ЗАГРУЗИТЬ PDF И ПРИВЯЗАТЬ</button><div id="matchProtocolsPdfStatus" class="message" aria-live="polite"></div></div>
             <div class="admin-file-card" data-file-hub="schedule"><b>🗓️ Расписание</b><div class="muted" style="text-align:left">Матчи и мероприятия из CSV</div></div>
             <div class="admin-file-card" data-file-hub="balances"><b>💰 Балансы команд</b><div class="muted" style="text-align:left">Файл КОМАНДЫ.csv с балансами FC</div></div>
           </div>
@@ -3049,7 +3049,72 @@
       if(!enabled&&activeTournamentPhase==='playoff')activeTournamentPhase='qualification';
       event.target.disabled=false;renderTournamentSwitch();await loadTournamentBrackets();
     });
+
+    async function importMatchProtocolsPdf(){
+      const status=$('matchProtocolsPdfStatus'),file=$('matchProtocolsPdfFile')?.files?.[0],button=$('importMatchProtocolsPdfButton');
+      if(!status||!button||currentProfile?.role!=='admin'||!currentUser)return;
+      if(!file){status.textContent='Сначала выбери общий PDF.';return;}
+      if(file.size>25*1024*1024){status.textContent='PDF больше 25 МБ.';return;}
+      button.disabled=true;status.textContent='Читаем PDF…';
+      let uploadedPath=null;
+      try{
+        const pdfjs=await import('https://cdnjs.cloudflare.com/ajax/libs/pdf.js/4.10.38/pdf.min.mjs');
+        pdfjs.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/4.10.38/pdf.worker.min.mjs';
+        const pdf=await pdfjs.getDocument({data:new Uint8Array(await file.arrayBuffer())}).promise;
+        if(pdf.numPages>500)throw new Error('В PDF больше 500 страниц. Раздели файл на части.');
+        const pages=[];
+        for(let pageNo=1;pageNo<=pdf.numPages;pageNo++){
+          status.textContent='Извлекаем текст: страница '+pageNo+' из '+pdf.numPages+'…';
+          const page=await pdf.getPage(pageNo),content=await page.getTextContent(),rows=new Map();
+          for(const item of content.items||[]){if(!item.str?.trim())continue;const y=Math.round(item.transform?.[5]||0);if(!rows.has(y))rows.set(y,[]);rows.get(y).push(item.str.trim());}
+          const lines=[...rows.entries()].sort((a,b)=>b[0]-a[0]).map(x=>x[1].join(' ').replace(/\s+/g,' ').trim()).filter(Boolean);
+          pages.push({page_number:pageNo,text:lines.join('\n')});
+        }
+        const {data:events,error:eventError}=await sb.from('schedule_events').select('id,title,event_date,match_id').not('match_id','is',null);
+        if(eventError)throw eventError;
+        const matchIds=[...new Set((events||[]).map(x=>x.match_id).filter(Boolean))];
+        if(!matchIds.length)throw new Error('В расписании нет матчей, связанных с таблицей matches.');
+        const {data:matches,error:matchError}=await sb.from('matches').select('id,title,match_date,protocol_data').in('id',matchIds);
+        if(matchError)throw matchError;
+        const normalize=value=>String(value||'').toLocaleLowerCase('ru').replace(/ё/g,'е').replace(/[«»"“”]/g,'').replace(/[№#]/g,' ').replace(/[–—-]/g,' ').replace(/[^\p{L}\p{N}]+/gu,' ').trim().replace(/\s+/g,' ');
+        const candidates=(events||[]).map(event=>({event,match:(matches||[]).find(m=>String(m.id)===String(event.match_id))})).filter(x=>x.match);
+        const matched=[];
+        for(const page of pages){
+          const pageNorm=normalize(page.text);
+          for(const item of candidates){
+            const title=normalize(item.event.title||item.match.title);
+            if(title.length>=4&&pageNorm.includes(title)){
+              const date=String(item.event.event_date||item.match.match_date||'');
+              const dateToken=date?date.split('-').reverse().join('.'): '';
+              matched.push({page,item,dateInPage:!!dateToken&&page.text.includes(dateToken)});
+            }
+          }
+        }
+        const unique=new Map();
+        for(const entry of matched){const key=String(entry.item.match.id),old=unique.get(key);if(!old||(!old.dateInPage&&entry.dateInPage))unique.set(key,entry);}
+        if(!unique.size)throw new Error('Совпадений не найдено. Название матча в PDF должно совпадать с полем «Событие» расписания.');
+        const path='protocol-pdf/'+crypto.randomUUID()+'-'+file.name.replace(/[^a-zA-Z0-9._-]/g,'_').slice(-80);
+        status.textContent='Сохраняем PDF и привязываем протоколы…';
+        const {error:uploadError}=await sb.storage.from('schedule-attachments').upload(path,file,{upsert:false,contentType:'application/pdf'});
+        if(uploadError)throw uploadError;uploadedPath=path;
+        let saved=0;
+        for(const [matchId,entry] of unique){
+          const old=entry.item.match.protocol_data&&typeof entry.item.match.protocol_data==='object'?entry.item.match.protocol_data:{};
+          const payload={...old,pdf_protocol:{file_path:path,page_number:entry.page.page_number,extracted_text:entry.page.text,source_file:file.name,imported_at:new Date().toISOString(),matched_schedule_event_id:entry.item.event.id}};
+          const {error:updateError}=await sb.from('matches').update({protocol_data:payload}).eq('id',matchId);
+          if(updateError)throw new Error('Матч «'+(entry.item.match.title||entry.item.event.title)+'»: '+updateError.message);
+          saved++;
+        }
+        status.textContent='Готово: протоколы привязаны к '+saved+' матчам. Матчи не создавались.';
+        if(typeof loadSchedule==='function')await loadSchedule();
+      }catch(error){
+        if(uploadedPath)await sb.storage.from('schedule-attachments').remove([uploadedPath]);
+        status.textContent='Ошибка: '+(error.message||'неизвестная ошибка');
+      }finally{button.disabled=false;}
+    }
+
     $('importProtocolRecordsButton')?.addEventListener('click',importProtocolRecordsCsv);
+    $('importMatchProtocolsPdfButton')?.addEventListener('click',importMatchProtocolsPdf);
     $('openTournamentsButton')?.addEventListener('click',async()=>{showSection('tournamentsPanel');await Promise.all([loadProtocolTournaments(),loadTournamentBrackets(),tournamentIsAdmin()?loadTournamentParticipants():Promise.resolve()]);});
     $('openOneOnOneTablesButton')?.addEventListener('click',event=>{event.preventDefault();openTournamentResultsRoute('autumn');});
     $('tournamentsBackButton')?.addEventListener('click',()=>showSection('homeScreen'));
@@ -3985,6 +4050,17 @@
       });
       details.appendChild(grid);
       if(protocol){const info=document.createElement('div');info.className='news-body';info.style.cssText='font-size:12px;margin-top:10px;white-space:pre-wrap';info.textContent=['Главный судья: '+(protocol.main_referee||'—')+(protocol.main_referee_rating!=null?' · оценка '+protocol.main_referee_rating:''),'Помощник: '+(protocol.assistant_referee||'—')+(protocol.assistant_referee_rating!=null?' · оценка '+protocol.assistant_referee_rating:''),'Комментарий: '+(protocol.referee_comment||'—')].join('\n');details.appendChild(info);}
+      if(protocol?.pdf_protocol?.extracted_text){
+        const pdfBox=document.createElement('div');pdfBox.style.cssText='margin-top:12px;padding:10px;border:1px solid var(--border-color);border-radius:10px';
+        const pdfTitle=document.createElement('b');pdfTitle.textContent='ПРОТОКОЛ ИЗ ОБЩЕГО PDF';pdfBox.appendChild(pdfTitle);
+        const pdfText=document.createElement('div');pdfText.className='news-body';pdfText.style.cssText='font-size:12px;margin-top:8px;white-space:pre-wrap';pdfText.textContent=protocol.pdf_protocol.extracted_text;pdfBox.appendChild(pdfText);
+        if(protocol.pdf_protocol.file_path){
+          const open=document.createElement('button');open.type='button';open.className='small-btn';open.style.marginTop='8px';open.textContent='ОТКРЫТЬ СТРАНИЦУ PDF';
+          open.addEventListener('click',async()=>{const {data,error}=await sb.storage.from('schedule-attachments').createSignedUrl(protocol.pdf_protocol.file_path,3600);if(error||!data?.signedUrl){alert('Не удалось открыть PDF: '+(error?.message||'ссылка недоступна'));return;}window.open(data.signedUrl+'#page='+Number(protocol.pdf_protocol.page_number||1),'_blank','noopener');});
+          pdfBox.appendChild(open);
+        }
+        details.appendChild(pdfBox);
+      }
       card.appendChild(details);
     }
     const MATCH_ATTACHMENT_BUCKET='schedule-attachments';

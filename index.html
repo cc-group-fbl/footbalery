@@ -4533,18 +4533,30 @@
         const toInsert=matchWork.filter(x=>!x.existing);
         const toUpdate=matchWork.filter(x=>x.existing);
         showImportStage('Сверка завершена. Пакетно сохраняем '+matchWork.length+' матчей…');
-        const matchRows=matchWork.map(({item,existing,payload})=>({
-          ...payload,
-          ...(existing?{id:existing.id}:{}),
-          schedule_id:item.id,
-          ...(!existing?{registration_deadline:null}:{})
-        }));
         const matchIdByScheduleId=new Map();
-        if(matchRows.length){
-          const {data,error}=await sb.from('matches').upsert(matchRows,{onConflict:'id'}).select('id,schedule_id');
-          if(error)throw new Error('Не удалось пакетно сохранить матчи: '+error.message);
+        // Новые матчи и существующие сохраняем раздельно:
+        // в смешанном bulk upsert пропущенный id у новых строк может превратиться в NULL.
+        if(toInsert.length){
+          const insertRows=toInsert.map(({item,payload})=>({
+            ...payload,
+            schedule_id:item.id,
+            registration_deadline:null
+          }));
+          const {data,error}=await sb.from('matches').insert(insertRows).select('id,schedule_id');
+          if(error)throw new Error('Не удалось добавить новые матчи: '+error.message);
           (data||[]).forEach(row=>matchIdByScheduleId.set(String(row.schedule_id),row.id));
-          if((data||[]).length!==matchRows.length)throw new Error('Сервер сохранил не все матчи. Проверь расписание перед повторным импортом.');
+          if((data||[]).length!==insertRows.length)throw new Error('Сервер добавил не все новые матчи. Проверь расписание перед повторным импортом.');
+        }
+        if(toUpdate.length){
+          const updateRows=toUpdate.map(({item,existing,payload})=>({
+            ...payload,
+            id:existing.id,
+            schedule_id:item.id
+          }));
+          const {data,error}=await sb.from('matches').upsert(updateRows,{onConflict:'id'}).select('id,schedule_id');
+          if(error)throw new Error('Не удалось обновить существующие матчи: '+error.message);
+          (data||[]).forEach(row=>matchIdByScheduleId.set(String(row.schedule_id),row.id));
+          if((data||[]).length!==updateRows.length)throw new Error('Сервер обновил не все существующие матчи. Проверь расписание перед повторным импортом.');
         }
         const eventRows=records.map(item=>({
           id:item.id,type:item.type,title:item.title,event_date:item.event_date,event_time:item.event_time,

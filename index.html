@@ -3078,25 +3078,33 @@
         if(matchError)throw matchError;
         const normalize=value=>String(value||'').toLocaleLowerCase('ru').replace(/ё/g,'е').replace(/[«»"“”]/g,'').replace(/[№#]/g,' ').replace(/[–—-]/g,' ').replace(/[^\p{L}\p{N}]+/gu,' ').trim().replace(/\s+/g,' ');
         const monthNames=['января','февраля','марта','апреля','мая','июня','июля','августа','сентября','октября','ноября','декабря'];
-        const dateForms=value=>{
-          const raw=String(value||'').trim(),m=raw.match(/^(\d{4})-(\d{2})-(\d{2})/);
-          if(!m)return raw?[raw]:[];
-          const year=m[1],month=Number(m[2]),day=Number(m[3]);
-          return [day+'.'+m[2]+'.'+year,day+' '+monthNames[month-1]+' '+year,day+' '+m[2]+' '+year];
+        const dateKey=value=>{
+          const raw=String(value||'').trim();
+          let m=raw.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/);
+          if(m)return m[1]+'-'+m[2].padStart(2,'0')+'-'+m[3].padStart(2,'0');
+          m=raw.match(/^(\d{1,2})[./-](\d{1,2})[./-](\d{4})/);
+          if(m)return m[3]+'-'+m[2].padStart(2,'0')+'-'+m[1].padStart(2,'0');
+          const normalized=normalize(raw);
+          m=normalized.match(/^(\d{1,2})\s+([а-я]+)\s+(\d{4})/);
+          if(m){const month=monthNames.indexOf(m[2])+1;if(month)return m[3]+'-'+String(month).padStart(2,'0')+'-'+m[1].padStart(2,'0');}
+          return '';
         };
         const candidates=(events||[]).map(event=>({event,match:(matches||[]).find(m=>String(m.id)===String(event.match_id))})).filter(x=>x.match);
         const matched=[];
         for(const page of pages){
           const pageNorm=normalize(page.text);
+          const pageDates=new Set();
+          for(const m of page.text.matchAll(/(\d{1,2})[./-](\d{1,2})[./-](\d{4})/g))pageDates.add(dateKey(m[0]));
+          for(const m of page.text.matchAll(/(\d{1,2})\s+(января|февраля|марта|апреля|мая|июня|июля|августа|сентября|октября|ноября|декабря)\s+(\d{4})/giu))pageDates.add(dateKey(m[0]));
           for(const item of candidates){
-            // Проверяем оба источника названия: поле «Событие» расписания и заголовок матча.
-            // В Memento PDF заголовок находится в поле «Название мероприятия».
             const titles=[...new Set([item.event.title,item.match.title].map(normalize).filter(title=>title.length>=4))];
             const titleHit=titles.find(title=>pageNorm.includes(title));
-            if(titleHit){
-              const date=String(item.event.event_date||item.match.match_date||'');
-              const dateInPage=dateForms(date).some(form=>pageNorm.includes(normalize(form)));
-              matched.push({page,item,dateInPage,titleHit});
+            const candidateDate=dateKey(item.event.event_date)||dateKey(item.match.match_date);
+            const dateHit=!!candidateDate&&pageDates.has(candidateDate);
+            // Названия в расписании Memento могут отличаться от «Название мероприятия» в PDF.
+            // Поэтому дата служит основным ключом, а совпадение названия — дополнительным подтверждением.
+            if(dateHit&&(titleHit||candidates.filter(x=>(dateKey(x.event.event_date)||dateKey(x.match.match_date))===candidateDate).length===1)){
+              matched.push({page,item,dateInPage:true,titleHit:titleHit||''});
             }
           }
         }

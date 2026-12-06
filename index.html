@@ -3077,6 +3077,9 @@
         const {data:matches,error:matchError}=await sb.from('matches').select('id,title,match_date,protocol_data').in('id',matchIds);
         if(matchError)throw matchError;
         const normalize=value=>String(value||'').toLocaleLowerCase('ru').replace(/ё/g,'е').replace(/[«»"“”]/g,'').replace(/[№#]/g,' ').replace(/[–—-]/g,' ').replace(/[^\p{L}\p{N}]+/gu,' ').trim().replace(/\s+/g,' ');
+        // PDF.js иногда разбивает слово на отдельные текстовые фрагменты: «Д × Г», «о т».
+        // Для поиска названия сравниваем также компактную форму без пробелов.
+        const compact=value=>normalize(value).replace(/\s+/g,'');
         const monthNames=['января','февраля','марта','апреля','мая','июня','июля','августа','сентября','октября','ноября','декабря'];
         const dateKey=value=>{
           const raw=String(value||'').trim();
@@ -3094,11 +3097,11 @@
         for(const page of pages){
           const pageNorm=normalize(page.text);
           const pageDates=new Set();
-          for(const m of page.text.matchAll(/(\d{1,2})[./-](\d{1,2})[./-](\d{4})/g))pageDates.add(dateKey(m[0]));
+          for(const m of page.text.matchAll(/(\d{1,2})\s*[./-]\s*(\d{1,2})\s*[./-]\s*(\d{4})/g))pageDates.add(dateKey(m[0]));
           for(const m of page.text.matchAll(/(\d{1,2})\s+(января|февраля|марта|апреля|мая|июня|июля|августа|сентября|октября|ноября|декабря)\s+(\d{4})/giu))pageDates.add(dateKey(m[0]));
           for(const item of candidates){
             const titles=[...new Set([item.event.title,item.match.title].map(normalize).filter(title=>title.length>=4))];
-            const titleHit=titles.find(title=>pageNorm.includes(title));
+            const titleHit=titles.find(title=>pageNorm.includes(title)||compact(page.text).includes(title.replace(/\s+/g,'')));
             const candidateDate=dateKey(item.event.event_date)||dateKey(item.match.match_date);
             const dateHit=!!candidateDate&&pageDates.has(candidateDate);
             // Названия в расписании Memento могут отличаться от «Название мероприятия» в PDF.

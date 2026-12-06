@@ -3077,16 +3077,26 @@
         const {data:matches,error:matchError}=await sb.from('matches').select('id,title,match_date,protocol_data').in('id',matchIds);
         if(matchError)throw matchError;
         const normalize=value=>String(value||'').toLocaleLowerCase('ru').replace(/ё/g,'е').replace(/[«»"“”]/g,'').replace(/[№#]/g,' ').replace(/[–—-]/g,' ').replace(/[^\p{L}\p{N}]+/gu,' ').trim().replace(/\s+/g,' ');
+        const monthNames=['января','февраля','марта','апреля','мая','июня','июля','августа','сентября','октября','ноября','декабря'];
+        const dateForms=value=>{
+          const raw=String(value||'').trim(),m=raw.match(/^(\d{4})-(\d{2})-(\d{2})/);
+          if(!m)return raw?[raw]:[];
+          const year=m[1],month=Number(m[2]),day=Number(m[3]);
+          return [day+'.'+m[2]+'.'+year,day+' '+monthNames[month-1]+' '+year,day+' '+m[2]+' '+year];
+        };
         const candidates=(events||[]).map(event=>({event,match:(matches||[]).find(m=>String(m.id)===String(event.match_id))})).filter(x=>x.match);
         const matched=[];
         for(const page of pages){
           const pageNorm=normalize(page.text);
           for(const item of candidates){
-            const title=normalize(item.event.title||item.match.title);
-            if(title.length>=4&&pageNorm.includes(title)){
+            // Проверяем оба источника названия: поле «Событие» расписания и заголовок матча.
+            // В Memento PDF заголовок находится в поле «Название мероприятия».
+            const titles=[...new Set([item.event.title,item.match.title].map(normalize).filter(title=>title.length>=4))];
+            const titleHit=titles.find(title=>pageNorm.includes(title));
+            if(titleHit){
               const date=String(item.event.event_date||item.match.match_date||'');
-              const dateToken=date?date.split('-').reverse().join('.'): '';
-              matched.push({page,item,dateInPage:!!dateToken&&page.text.includes(dateToken)});
+              const dateInPage=dateForms(date).some(form=>pageNorm.includes(normalize(form)));
+              matched.push({page,item,dateInPage,titleHit});
             }
           }
         }

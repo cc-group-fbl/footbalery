@@ -3110,7 +3110,11 @@
         }
         const unique=new Map();
         for(const entry of matched){const key=String(entry.item.match.id),old=unique.get(key);if(!old||(!old.dateInPage&&entry.dateInPage))unique.set(key,entry);}
-        if(!unique.size)throw new Error('Совпадений не найдено. Название матча в PDF должно совпадать с полем «Событие» расписания.');
+        if(!unique.size){
+          const scheduleSamples=candidates.slice(0,8).map(({event,match})=>'['+String(event.title||'без названия')+' | событие '+String(event.event_date||'без даты')+' | матч '+String(match.title||'без названия')+' | дата матча '+String(match.match_date||'без даты')+' | ключ '+(dateKey(event.event_date)||dateKey(match.match_date)||'нет')+']').join('; ');
+          const pdfSamples=pages.slice(0,8).map(page=>'[стр. '+page.page_number+': '+page.text.split(/\\r?\\n/).map(x=>x.trim()).filter(Boolean).slice(0,5).join(' / ')+']').join('; ');
+          throw new Error('Совпадений не найдено. Диагностика — найдено записей расписания: '+candidates.length+'. Данные расписания: '+(scheduleSamples||'нет связанных матчей')+'. Первые страницы PDF: '+(pdfSamples||'текст не извлечён')+'. Пришли этот текст ошибки.');
+        }
         const path='protocol-pdf/'+crypto.randomUUID()+'-'+file.name.replace(/[^a-zA-Z0-9._-]/g,'_').slice(-80);
         status.textContent='Сохраняем PDF и привязываем протоколы…';
         const {error:uploadError}=await sb.storage.from('schedule-attachments').upload(path,file,{upsert:false,contentType:'application/pdf'});

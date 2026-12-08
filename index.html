@@ -1056,7 +1056,7 @@
       if(currentProfile?.role!=='admin'){if(status)status.textContent='Изменять названия может только администратор.';return;}
       button.disabled=true;
       try{const next={};SECTION_COPY_DEFS.forEach(([key,title,description])=>{
-        next[key]={title:$('[data-section-copy-title="'+key+'"]')?.value.trim()||title,description:$('[data-section-copy-desc="'+key+'"]')?.value.trim()||description};
+        next[key]={title:document.querySelector('[data-section-copy-title="'+key+'"]')?.value.trim()||title,description:document.querySelector('[data-section-copy-desc="'+key+'"]')?.value.trim()||description};
       });
       const {error}=await sb.from('site_settings').upsert({key:SECTION_COPY_KEY,value:JSON.stringify(next),updated_by:currentUser.id,updated_at:new Date().toISOString()},{onConflict:'key'});
       if(error)throw error;applyPublicSectionCopy(next);renderSectionCopyEditor();if(status)status.textContent='Сохранено — новые названия и описания уже видны в меню.';

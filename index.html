@@ -358,6 +358,38 @@
     .hint-popup-trigger{border:1px solid var(--border-color);border-radius:999px;background:rgba(255,255,255,.08);color:var(--accent-text);padding:6px 11px;font:inherit;font-size:12px;font-weight:700;cursor:pointer}
     .hint-popup-content{display:none;position:absolute;left:0;top:calc(100% + 7px);width:min( min(82vw,360px), calc(100vw - 48px));padding:12px 14px;border:1px solid var(--border-color);border-radius:12px;background:var(--panel-bg,#10284a);color:var(--text-color,#fff);box-shadow:0 12px 32px #0008;font-size:13px;line-height:1.5;white-space:normal}
     .hint-popup-wrap.is-open .hint-popup-content{display:block}
+
+  /* Широкая компоновка для компьютеров и горизонтальных экранов */
+  @media(min-width:900px){
+    body{padding:24px;align-items:flex-start}
+    .app-container{width:min(100%,1500px);max-width:1500px}
+    .dashboard-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+    .dashboard-card{min-height:104px}
+    .vote-box,.player-card{width:100%;padding:28px;box-sizing:border-box}
+    .section-back{width:auto;min-width:190px;margin:0 0 14px}
+    .admin-tabs{display:flex;flex-wrap:wrap;justify-content:flex-start}
+    .admin-tab{flex:1 1 150px;min-width:130px}
+    .admin-tab-panel{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;align-items:start}
+    .admin-tab-panel>details,.admin-tab-panel>.admin-section{min-width:0;margin:0}
+    .admin-tab-panel>details:first-child,.admin-tab-panel>.admin-section:first-child{grid-column:1/-1}
+    .admin-tab-panel[hidden]{display:none!important}
+    #adminPanel .admin-tabs{grid-column:1/-1}
+    #adminPanel .admin-tab-panel{grid-template-columns:repeat(2,minmax(0,1fr))}
+    #adminPanel .admin-tab-panel>details{min-width:0}
+    .admin-file-grid,.admin-file-hub-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+    .news-feed,.schedule-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+  }
+  @media(min-width:641px) and (max-width:899px){
+    body{padding:18px}
+    .app-container{width:100%;max-width:1000px}
+    .dashboard-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+    .admin-tabs{display:flex;flex-wrap:wrap}
+    .admin-tab{flex:1 1 130px}
+  }
+  .supabase-failure-close{float:right;margin:-3px -4px 5px 12px;width:28px;height:28px;border:1px solid #ffffff66;border-radius:50%;background:#450a0a;color:#fff;font-size:19px;line-height:1;cursor:pointer}
+  .supabase-failure-text{display:block;clear:both}
+  .section-back{display:inline-flex;align-items:center;justify-content:center;gap:6px}
+
 </style>
 </head>
 <body class="theme-loading">
@@ -886,8 +918,15 @@
       lastSupabaseFailure=String(message||'Неизвестная ошибка Supabase').slice(0,1200);
       const render=()=>{
         let node=document.getElementById('supabaseRequestFailure');
-        if(!node){node=document.createElement('div');node.id='supabaseRequestFailure';node.style.cssText='position:fixed;left:8px;right:8px;top:8px;z-index:100000;background:#7f1d1d;color:#fff;border:1px solid #fecaca;border-radius:10px;padding:10px 12px;font:12px/1.45 sans-serif;box-shadow:0 4px 18px #0008;white-space:pre-wrap;overflow-wrap:anywhere';document.body.appendChild(node);}
-        node.textContent='Ошибка запроса Supabase: '+lastSupabaseFailure;
+        if(!node){
+          node=document.createElement('div');node.id='supabaseRequestFailure';
+          node.style.cssText='position:fixed;left:8px;right:8px;top:8px;z-index:100000;background:#7f1d1d;color:#fff;border:1px solid #fecaca;border-radius:10px;padding:10px 12px;font:12px/1.45 sans-serif;box-shadow:0 4px 18px #0008;white-space:pre-wrap;overflow-wrap:anywhere';
+          const close=document.createElement('button');close.type='button';close.className='supabase-failure-close';close.textContent='×';close.setAttribute('aria-label','Закрыть сообщение об ошибке');
+          close.addEventListener('click',()=>{node.remove();});
+          const text=document.createElement('span');text.className='supabase-failure-text';node.append(close,text);document.body.appendChild(node);
+        }
+        const text=node.querySelector('.supabase-failure-text');if(text)text.textContent='Ошибка запроса Supabase: '+lastSupabaseFailure;
+        node.style.display='block';
       };
       if(document.body)render();else document.addEventListener('DOMContentLoaded',render,{once:true});
     }
@@ -918,6 +957,15 @@
       finally{if(timer)clearTimeout(timer);if(removeAbortListener)removeAbortListener();}
     }
     const $ = id => document.getElementById(id);
+    // Переносим кнопку возврата внутрь раздела, в его верхнюю часть.
+    function moveSectionBackButtons(){
+      document.querySelectorAll('.section-back[id]').forEach(button=>{
+        const panel=button.nextElementSibling;
+        if(panel&&panel.matches('section,div')&&panel.id&&!panel.contains(button))panel.insertBefore(button,panel.firstChild);
+      });
+    }
+    moveSectionBackButtons();
+
     // Короткие подсказки участникам открываются по нажатию, а не занимают место под чертой.
     function initHintPopups(){
       document.querySelectorAll('[style*="border-left:3px solid var(--accent-text)"]').forEach(hint=>{

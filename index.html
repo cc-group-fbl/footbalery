@@ -3798,7 +3798,7 @@
       note.textContent='Всего пользователей: '+data.length;root.appendChild(note);
     }
     function localTodayISO(){const now=new Date();return now.getFullYear()+'-'+String(now.getMonth()+1).padStart(2,'0')+'-'+String(now.getDate()).padStart(2,'0');}
-    function isMatchDateCurrentOrFuture(matchDate){const date=String(matchDate||'').slice(0,10);return !/^\\d{4}-\\d{2}-\\d{2}$/.test(date)||date>=localTodayISO();}
+    function isMatchDateCurrentOrFuture(matchDate){const date=String(matchDate||'').slice(0,10);return !/^\d{4}-\d{2}-\d{2}$/.test(date)||date>=localTodayISO();}
     async function loadMatchOptions(){
       const sel=$('matchSelect');if(!sel||!sb)return;
       const [{data,error},catalog]=await Promise.all([

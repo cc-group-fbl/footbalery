@@ -3112,7 +3112,7 @@
       if(!file){status.textContent='Сначала выбери общий PDF.';return;}
       if(file.size>25*1024*1024){status.textContent='PDF больше 25 МБ.';return;}
       button.disabled=true;status.textContent='Читаем PDF…';
-      let uploadedPath=null;
+      let uploadedPath=null,saved=0;
       try{
         const pdfjs=await import('https://cdnjs.cloudflare.com/ajax/libs/pdf.js/4.10.38/pdf.min.mjs');
         pdfjs.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/4.10.38/pdf.worker.min.mjs';
@@ -3180,9 +3180,13 @@
         }
         const path='protocol-pdf/'+crypto.randomUUID()+'-'+file.name.replace(/[^a-zA-Z0-9._-]/g,'_').slice(-80);
         status.textContent='Сохраняем PDF и привязываем протоколы…';
-        const {error:uploadError}=await sb.storage.from('schedule-attachments').upload(path,file,{upsert:false,contentType:'application/pdf'});
+        const protocolBucket=sb.storage.from('schedule-attachments');
+        const {error:uploadError}=await protocolBucket.upload(path,file,{upsert:false,contentType:'application/pdf'});
         if(uploadError)throw uploadError;uploadedPath=path;
-        let saved=0;
+        // Проверяем, что объект действительно доступен в Storage до записи ссылок в матчи.
+        const {data:verifyData,error:verifyError}=await protocolBucket.createSignedUrl(path,60);
+        if(verifyError||!verifyData?.signedUrl)throw new Error('PDF загружен, но не открывается из хранилища: '+(verifyError?.message||'ссылка не создана'));
+
         for(const [matchId,entry] of unique){
           const old=entry.item.match.protocol_data&&typeof entry.item.match.protocol_data==='object'?entry.item.match.protocol_data:{};
           const payload={...old,pdf_protocol:{file_path:path,page_number:entry.page.page_number,extracted_text:entry.page.text,source_file:file.name,imported_at:new Date().toISOString(),matched_schedule_event_id:entry.item.event.id}};
@@ -3193,7 +3197,8 @@
         status.textContent='Готово: протоколы привязаны к '+saved+' матчам. Матчи не создавались.';
         if(typeof loadSchedule==='function')await loadSchedule();
       }catch(error){
-        if(uploadedPath)await sb.storage.from('schedule-attachments').remove([uploadedPath]);
+        // Если часть матчей уже получила file_path, нельзя удалять общий PDF: иначе все эти ссылки станут битые.
+        if(uploadedPath&&saved===0)await sb.storage.from('schedule-attachments').remove([uploadedPath]);
         status.textContent='Ошибка: '+(error.message||'неизвестная ошибка');
       }finally{button.disabled=false;}
     }

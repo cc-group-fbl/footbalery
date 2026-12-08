@@ -444,6 +444,7 @@
           <button type="button" class="dashboard-card" id="openNewsButton"><span class="dashboard-icon">📰</span><span><span class="dashboard-title" data-section-title="news">НОВОСТИ <span id="newsUnreadBadge" class="notice-pill hidden">НОВОЕ</span></span><span class="dashboard-description" data-section-desc="news">Новости сообщества и информационные сообщения</span></span><span class="dashboard-arrow">›</span></button>
           <button type="button" class="dashboard-card" id="openFinanceButton"><span class="dashboard-icon">💰</span><span><span class="dashboard-title" data-section-title="finance">ФИНАНСЫ</span><span class="dashboard-description" data-section-desc="finance">Общий баланс и цели сообщества</span></span><span class="dashboard-arrow">›</span></button>
           <button type="button" class="dashboard-card" id="openDisciplineButton"><span class="dashboard-icon">⚖️</span><span><span class="dashboard-title" data-section-title="discipline">ДИСЦИПЛИНАРНАЯ ИСТОРИЯ</span><span class="dashboard-description" data-section-desc="discipline">ШБ, дисквалификации и штрафы участников</span></span><span class="dashboard-arrow">›</span></button>
+          <button type="button" class="dashboard-card" id="openInformationButton"><span class="dashboard-icon">📚</span><span><span class="dashboard-title">ИНФОРМАЦИЯ</span><span class="dashboard-description">О сообществе, турнирах и важных документах</span></span><span class="dashboard-arrow">›</span></button>
           <button type="button" class="dashboard-card" id="openTimerButton"><span class="dashboard-icon">⏳</span><span><span class="dashboard-title" data-section-title="timer">ОБРАТНЫЙ ОТСЧЁТ</span><span class="dashboard-description" data-section-desc="timer">Таймеры важных событий</span></span><span class="dashboard-arrow">›</span></button>
           <button type="button" class="dashboard-card" id="openScheduleButton"><span class="dashboard-icon">🗓️</span><span><span class="dashboard-title" data-section-title="schedule">РАСПИСАНИЕ</span><span class="dashboard-description" data-section-desc="schedule">Предстоящие матчи и официальные мероприятия</span></span><span class="dashboard-arrow">›</span></button>
           <button type="button" class="dashboard-card" id="openMatchesButton"><span class="dashboard-icon">⚽</span><span><span class="dashboard-title" data-section-title="applications">ЗАЯВКА НА МАТЧ</span><span class="dashboard-description" data-section-desc="applications">Подать заявку и посмотреть составы</span></span><span class="dashboard-arrow">›</span></button>
@@ -534,6 +535,10 @@
         </div>
       </section>
       <button type="button" class="small-btn section-back hidden" id="disciplineBackButton">← На главный экран</button>
+      <section id="informationPanel" class="vote-box hidden"><h2>ИНФОРМАЦИЯ</h2><div class="muted" style="text-align:left;margin-bottom:12px">Сведения о сообществе, положения турниров и другие важные материалы.</div>
+        <div id="informationAdminEditor" class="admin-section hidden" style="margin:12px 0"><h3>УПРАВЛЕНИЕ ИНФОРМАЦИЕЙ</h3><input id="informationTitleInput" class="field" maxlength="120" placeholder="Название подраздела"><textarea id="informationBodyInput" class="field" rows="5" maxlength="12000" placeholder="Текст и описание"></textarea><label class="muted">Прикрепить файлы<input id="informationFilesInput" class="field" type="file" multiple></label><button type="button" class="action-btn" id="saveInformationSection">СОЗДАТЬ ПОДРАЗДЕЛ</button><div id="informationAdminMessage" class="message"></div></div><div id="informationSectionsList"><div class="muted">Загрузка…</div></div></section>
+      <button type="button" class="small-btn section-back hidden" id="informationBackButton">← На главный экран</button>
+
       <section id="financePanel" class="vote-box hidden">
         <h2 data-section-panel-title="finance">ФИНАНСЫ СООБЩЕСТВА</h2>
         <div class="muted">Общий финансовый баланс и цели сообщества. Просмотр доступен всем участникам.</div><div class="muted" style="text-align:left;padding:9px 11px;border-left:3px solid var(--accent-text);margin:8px 0 12px">Здесь видно, сколько сейчас в общем бюджете и как продвигается сбор на каждую цель.</div>
@@ -959,10 +964,8 @@
     const $ = id => document.getElementById(id);
     // Переносим кнопку возврата внутрь раздела, в его верхнюю часть.
     function moveSectionBackButtons(){
-      document.querySelectorAll('.section-back[id]').forEach(button=>{
-        const panel=button.nextElementSibling;
-        if(panel&&panel.matches('section,div')&&panel.id&&!panel.contains(button))panel.insertBefore(button,panel.firstChild);
-      });
+      const pairs={statsCard:'statsBackButton',matchesPanel:'matchesBackButton',protocolsPanel:'protocolsBackButton',timerPanel:'timerBackButton',financePanel:'financeBackButton',disciplinePanel:'disciplineBackButton',tournamentsPanel:'tournamentsBackButton',schedulePanel:'scheduleBackButton',captainPanel:'captainBackButton',votePanel:'voteBackButton',newsPanel:'newsBackButton',adminPanel:'adminBackButton',teamGeneratorPanel:'teamGeneratorBackButton',chatsPanel:'chatsBackButton',informationPanel:'informationBackButton'};
+      Object.entries(pairs).forEach(([p,b])=>{const panel=document.getElementById(p),button=document.getElementById(b);if(panel&&button&&button.parentElement!==panel)panel.insertBefore(button,panel.firstChild);});
     }
     moveSectionBackButtons();
 
@@ -1179,7 +1182,8 @@
       protocolsPanel:APP_ROUTE('/protocols/'),
       votePanel:APP_ROUTE('/votes/'),
       adminPanel:APP_ROUTE('/admin/'),
-      teamGeneratorPanel:APP_ROUTE('/admin/team-generator/')
+      teamGeneratorPanel:APP_ROUTE('/admin/team-generator/'),
+      informationPanel:APP_ROUTE('/information/')
     };
     const ROUTE_SECTIONS = Object.fromEntries(Object.entries(SECTION_ROUTES).map(([panel,path])=>[path,panel]));
     function normalizedAppPath(){
@@ -1221,10 +1225,10 @@
       }
       $('accountPanel')?.classList.toggle('main-menu-open',sectionId==='homeScreen');
       if(sectionId==='homeScreen'&&currentUser)loadTimers();
-      ['homeScreen','statsCard','votePanel','newsPanel','adminPanel','teamGeneratorPanel','matchesPanel','schedulePanel','captainPanel','chatsPanel','financePanel','disciplinePanel','timerPanel','tournamentsPanel','protocolsPanel'].forEach(id => {
+      ['homeScreen','statsCard','votePanel','newsPanel','adminPanel','teamGeneratorPanel','matchesPanel','schedulePanel','captainPanel','chatsPanel','financePanel','disciplinePanel','timerPanel','tournamentsPanel','protocolsPanel','informationPanel'].forEach(id => {
         const panel=$(id); if(panel) panel.classList.toggle('hidden', id !== sectionId);
       });
-      const backButtons={statsCard:'statsBackButton',votePanel:'voteBackButton',adminPanel:'adminBackButton',teamGeneratorPanel:'teamGeneratorBackButton',newsPanel:'newsBackButton',matchesPanel:'matchesBackButton',schedulePanel:'scheduleBackButton',captainPanel:'captainBackButton',chatsPanel:'chatsBackButton',financePanel:'financeBackButton',disciplinePanel:'disciplineBackButton',timerPanel:'timerBackButton',tournamentsPanel:'tournamentsBackButton',protocolsPanel:'protocolsBackButton'};
+      const backButtons={statsCard:'statsBackButton',votePanel:'voteBackButton',adminPanel:'adminBackButton',teamGeneratorPanel:'teamGeneratorBackButton',newsPanel:'newsBackButton',matchesPanel:'matchesBackButton',schedulePanel:'scheduleBackButton',captainPanel:'captainBackButton',chatsPanel:'chatsBackButton',financePanel:'financeBackButton',disciplinePanel:'disciplineBackButton',timerPanel:'timerBackButton',tournamentsPanel:'tournamentsBackButton',protocolsPanel:'protocolsBackButton',informationPanel:'informationBackButton'};
       Object.entries(backButtons).forEach(([panelId,buttonId])=>{const button=$(buttonId);if(button)button.classList.toggle('hidden',sectionId!==panelId);});
       window.scrollTo({top:0,behavior:'smooth'});
       if(sectionId==='timerPanel')loadTimers();
@@ -3378,15 +3382,34 @@
       await loadTimers();
     }
 
+    async function loadInformationSections(){
+      const root=$('informationSectionsList');if(!root||!sb||!currentUser)return;$('informationAdminEditor')?.classList.toggle('hidden',currentProfile?.role!=='admin');root.textContent='Загружаем материалы…';
+      const {data:sections,error}=await sb.from('community_information_sections').select('id,title,body,sort_order').order('sort_order').order('created_at');
+      if(error){root.textContent='Не удалось загрузить: '+error.message+'. Выполни SQL-настройку раздела информации.';return;}
+      if(!sections?.length){root.textContent='Пока здесь нет материалов.';return;}
+      const {data:files,error:fe}=await sb.from('community_information_files').select('id,section_id,file_name,file_path').in('section_id',sections.map(x=>x.id));if(fe){root.textContent=fe.message;return;}root.replaceChildren();
+      for(const s of sections){const card=document.createElement('article');card.className='admin-section';card.style.cssText='margin:12px 0;padding:16px;text-align:left';const h=document.createElement('h3');h.textContent=s.title;card.appendChild(h);if(s.body){const b=document.createElement('div');b.style.cssText='white-space:pre-wrap;line-height:1.6';b.textContent=s.body;card.appendChild(b);}
+        const fs=(files||[]).filter(f=>String(f.section_id)===String(s.id));for(const f of fs){const row=document.createElement('div');row.style.cssText='display:flex;gap:8px;align-items:center;justify-content:space-between;margin-top:8px;flex-wrap:wrap';const n=document.createElement('span');n.textContent='📎 '+f.file_name;const o=document.createElement('button');o.type='button';o.className='small-btn';o.textContent='ОТКРЫТЬ';o.onclick=async()=>{const {data,error}=await sb.storage.from('community-information').createSignedUrl(f.file_path,3600);if(error||!data?.signedUrl){alert(error?.message||'Файл не найден');return;}window.open(data.signedUrl,'_blank','noopener');};row.append(n,o);card.appendChild(row);}
+        if(currentProfile?.role==='admin'){const edit=document.createElement('button');edit.type='button';edit.className='small-btn';edit.textContent='ИЗМЕНИТЬ';edit.onclick=()=>{$('informationTitleInput').value=s.title;$('informationBodyInput').value=s.body||'';$('saveInformationSection').dataset.editId=s.id;$('saveInformationSection').textContent='СОХРАНИТЬ ИЗМЕНЕНИЯ';};card.appendChild(edit);const del=document.createElement('button');del.type='button';del.className='small-btn';del.textContent='УДАЛИТЬ';del.onclick=async()=>{if(!confirm('Удалить подраздел и все его файлы?'))return;const paths=fs.map(x=>x.file_path);if(paths.length){const {error}=await sb.storage.from('community-information').remove(paths);if(error){alert(error.message);return;}}const {error}=await sb.from('community_information_sections').delete().eq('id',s.id);if(error){alert(error.message);return;}loadInformationSections();};card.appendChild(del);}root.appendChild(card);}
+    }
+    async function saveInformationSection(){
+      if(currentProfile?.role!=='admin')return;const title=$('informationTitleInput').value.trim(),body=$('informationBodyInput').value.trim(),files=[...($('informationFilesInput').files||[])],btn=$('saveInformationSection');if(!title){setMessage('informationAdminMessage','Укажи название подраздела.',true);return;}btn.disabled=true;
+      try{const edit=btn.dataset.editId||null;let id=edit;if(edit){const {error}=await sb.from('community_information_sections').update({title,body,updated_at:new Date().toISOString()}).eq('id',edit);if(error)throw error;}else{const {data,error}=await sb.from('community_information_sections').insert({title,body,sort_order:0}).select('id').single();if(error)throw error;id=data.id;}
+        for(const f of files){const ext=(f.name.split('.').pop()||'file').toLowerCase().replace(/[^a-z0-9]/g,'').slice(0,10)||'file',path=id+'/'+crypto.randomUUID()+'.'+ext;const {error}=await sb.storage.from('community-information').upload(path,f,{upsert:false,contentType:f.type||'application/octet-stream'});if(error)throw error;const {error:me}=await sb.from('community_information_files').insert({section_id:id,file_name:f.name,file_path:path,content_type:f.type||null,file_size:f.size});if(me)throw me;}
+        $('informationTitleInput').value='';$('informationBodyInput').value='';$('informationFilesInput').value='';delete btn.dataset.editId;btn.textContent='СОЗДАТЬ ПОДРАЗДЕЛ';setMessage('informationAdminMessage','Сохранено.');await loadInformationSections();
+      }catch(e){setMessage('informationAdminMessage','Ошибка: '+e.message,true);}finally{btn.disabled=false;}
+    }
     let disciplineRows=[];
     function renderDisciplineHistory(){
       const root=$('disciplineHistoryList');if(!root)return;
       const activeType=document.querySelector('[data-discipline-type].active')?.dataset.disciplineType||'all';
       const query=String($('disciplineSearch')?.value||'').trim().toLocaleLowerCase('ru-RU');
       const filtered=disciplineRows.filter(row=>{
-        const type=row.penalty_type==='Начисление/списание ШБ'?'ШБ':row.penalty_type;
-        const hay=[...(row.players||[]),row.reason||'',row.penalty_type||''].join(' ').toLocaleLowerCase('ru-RU');
-        return (activeType==='all'||type===activeType)&&(!query||hay.includes(query));
+        const rawType=String(row.penalty_type||'').trim().toLocaleLowerCase('ru-RU').replace(/ё/g,'е');
+        const type=/шб|штраф|начислен|списан/.test(rawType)?'Штраф':/дисквал/.test(rawType)?'Дисквалификация':row.penalty_type;
+        const hay=[...(Array.isArray(row.players)?row.players:[row.players||'']),row.reason||'',row.penalty_type||''].join(' ').toLocaleLowerCase('ru-RU');
+        const wanted=activeType==='ШБ'?'Штраф':activeType;
+        return (activeType==='all'||type===wanted)&&(!query||hay.includes(query));
       });
       root.replaceChildren();
       if(!filtered.length){root.textContent=disciplineRows.length?'По выбранным условиям записей нет.':'История пока пуста.';return;}
@@ -5393,6 +5416,9 @@
     $('saveTimerButton')?.addEventListener('click',saveTimer);
     $('cancelTimerEditButton')?.addEventListener('click',resetTimerEditor);
     $('disciplineBackButton')?.addEventListener('click',()=>showSection('homeScreen'));
+    $('openInformationButton')?.addEventListener('click',async()=>{showSection('informationPanel');await loadInformationSections();});
+    $('informationBackButton')?.addEventListener('click',()=>showSection('homeScreen'));
+    $('saveInformationSection')?.addEventListener('click',saveInformationSection);
     $('disciplineSearch')?.addEventListener('input',renderDisciplineHistory);
     $('disciplineTypeFilters')?.addEventListener('click',e=>{const btn=e.target.closest('[data-discipline-type]');if(!btn)return;document.querySelectorAll('[data-discipline-type]').forEach(x=>x.classList.toggle('active',x===btn));renderDisciplineHistory();});
     $('importDisciplineCsvButton')?.addEventListener('click',importDisciplineCsv);

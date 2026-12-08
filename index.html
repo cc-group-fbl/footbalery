@@ -4382,15 +4382,26 @@
       const matchMap=Object.fromEntries(matches.map(m=>[m.id,m]));
       const rows=(events||[]).map(e=>({...e,match:matchMap[e.match_id]||null}));offlineWrite('schedule_rows',rows);return rows;
     }
+    async function getApplicationsForMatches(matchIds){
+      const ids=[...new Set((matchIds||[]).filter(Boolean).map(String))];
+      if(!ids.length)return [];
+      const {data,error}=await sb.from('match_applications').select('id,match_id').in('match_id',ids);
+      if(error)throw new Error('Не удалось проверить заявки игроков. Удаление отменено для защиты данных: '+error.message);
+      return data||[];
+    }
     async function deleteScheduleItem(item,button){
       if(currentProfile?.role!=='admin')return;
       const isMatch=item.type==='match';
       const warning=isMatch
-        ?'Удалить матч «'+item.title+'» из расписания? Связанный матч и его заявки также будут удалены. Это действие нельзя отменить.'
+        ?'Удалить матч «'+item.title+'» из расписания? Если на него есть заявки, удаление будет заблокировано. Это действие нельзя отменить.'
         :'Удалить мероприятие «'+item.title+'» из расписания? Это действие нельзя отменить.';
       if(!confirm(warning))return;
       if(button)button.disabled=true;
       try{
+        if(isMatch&&item.match_id){
+          const applications=await getApplicationsForMatches([item.match_id]);
+          if(applications.length)throw new Error('На этот матч подано заявок: '+applications.length+'. Сначала разберите заявки в разделе управления заявками. Матч и вложения не удалены.');
+        }
         await deleteScheduleAttachments(item.id);
         if(isMatch&&item.match_id){
           const {error}=await sb.from('matches').delete().eq('id',item.match_id);
@@ -4812,10 +4823,15 @@
     async function deleteAllSchedule(){
       if(currentProfile?.role!=='admin')return setMessage('scheduleImportMessage','Удаление доступно только администратору.',true);
       const button=$('deleteAllScheduleButton');
-      if(!confirm('Удалить ВСЁ расписание: все мероприятия, матчи расписания и связанные с ними заявки? Обычные матчи, созданные отдельно и не связанные с расписанием, останутся. Это действие нельзя отменить.'))return;
+      if(!confirm('Удалить всё расписание и связанные матчи? Если хотя бы на один матч поданы заявки, операция будет отменена — заявки нельзя терять. Обычные матчи вне расписания не затрагиваются.'))return;
       if(button)button.disabled=true;
-      setMessage('scheduleImportMessage','Удаляем расписание…');
+      setMessage('scheduleImportMessage','Проверяем связанные заявки…');
       try{
+        const {data:scheduledMatches,error:matchesReadError}=await sb.from('matches').select('id').not('schedule_id','is',null);
+        if(matchesReadError)throw new Error('Не удалось проверить матчи расписания. Удаление отменено: '+matchesReadError.message);
+        const applications=await getApplicationsForMatches((scheduledMatches||[]).map(x=>x.id));
+        if(applications.length)throw new Error('Найдено заявок на матчи расписания: '+applications.length+'. Ничего не удалено. Сначала разберите заявки в разделе управления заявками.');
+        setMessage('scheduleImportMessage','Заявок нет. Удаляем расписание…');
         const {data:attachmentRows,error:attachmentReadError}=await sb.from('schedule_event_attachments').select('file_path');if(attachmentReadError)throw attachmentReadError;const attachmentPaths=(attachmentRows||[]).map(x=>x.file_path);if(attachmentPaths.length){const {error:attachmentDeleteError}=await sb.storage.from(MATCH_ATTACHMENT_BUCKET).remove(attachmentPaths);if(attachmentDeleteError)throw attachmentDeleteError;}
         const {error:matchesError}=await sb.from('matches').delete().not('schedule_id','is',null);
         if(matchesError)throw new Error('Не удалось удалить матчи расписания: '+matchesError.message);

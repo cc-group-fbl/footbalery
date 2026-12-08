@@ -443,14 +443,14 @@
         <div id="errorState" style="display:none;text-align:center;color:#ff5555;padding:20px;"></div>
       </div>
       <button type="button" class="small-btn section-back hidden" id="matchesBackButton">← На главный экран</button>
-      <section id="matchesPanel" class="vote-box hidden"><h2 data-section-panel-title="applications">ЗАЯВКА НА МАТЧ</h2><div class="muted">Выбери матч и команду. Администратор может изменить команду в заявке.</div>
+      <section id="matchesPanel" class="vote-box hidden"><h2 data-section-panel-title="applications">ЗАЯВКА НА МАТЧ</h2><div class="muted">Выбери матч и команду. Администратор может изменить команду в заявке.</div><div class="muted" style="text-align:left;padding:9px 11px;border-left:3px solid var(--accent-text);margin:8px 0 12px">Перед отправкой проверь, что выбрал нужный матч и указал свой игровой номер. Если планы поменялись, загляни в «Мои заявки».</div>
         <form id="matchApplicationForm" style="margin-top:12px"><label class="muted" for="matchSelect">Матч</label><select id="matchSelect" class="field" required><option value="">Загрузка матчей…</option></select>
         <div id="teamSelectWrap" class="hidden"><label class="muted" for="teamSelect">Команда</label><select id="teamSelect" class="field" required><option value="ДЕРЕВЕНСКИЕ">ФК ДЕРЕВЕНСКИЕ</option><option value="ГОРОДСКИЕ">ФК ГОРОДСКИЕ</option></select></div><label class="muted" for="applicationPlayerNumber">Игровой номер</label><input id="applicationPlayerNumber" class="field" type="number" min="0" max="99" step="1" placeholder="Например, 10" required><label class="candidate" style="margin:12px 0"><input id="readyToHelp" type="checkbox"><span style="font-size:13px">Готов помочь с организацией и подготовкой матча</span></label><button class="action-btn" type="submit">ПОДАТЬ ЗАЯВКУ</button></form><div id="applicationMessage" class="message"></div><h3>Мои заявки</h3><div id="myApplications" class="muted"></div>
       </section>
       <button type="button" class="small-btn section-back hidden" id="protocolsBackButton">← На главный экран</button>
       <section id="protocolsPanel" class="vote-box hidden">
         <h2 data-section-panel-title="protocols">ЭЛЕКТРОННЫЕ ПРОТОКОЛЫ</h2>
-        <div class="muted" style="text-align:left">Здесь отображаются только матчи, на которые администратор назначил тебя судьёй. Заполненный протокол отправляется администратору на проверку.</div>
+        <div class="muted" style="text-align:left">Здесь отображаются только матчи, на которые администратор назначил тебя судьёй. Заполненный протокол отправляется администратору на проверку.</div><div class="muted" style="text-align:left;padding:9px 11px;border-left:3px solid var(--accent-text);margin:8px 0 12px">Если нужного матча пока нет, значит, судья ещё не назначен. После заполнения не забудь отправить протокол на проверку.</div>
         <div id="refereeProtocolsList" style="margin-top:14px"><div class="muted">Загрузка назначенных матчей…</div></div>
       </section>
       <button type="button" class="small-btn section-back hidden" id="timerBackButton">← На главный экран</button>
@@ -478,7 +478,7 @@
       <button type="button" class="small-btn section-back hidden" id="financeBackButton">← На главный экран</button>
       <section id="disciplinePanel" class="vote-box hidden">
         <h2 data-section-panel-title="discipline">ДИСЦИПЛИНАРНАЯ ИСТОРИЯ</h2>
-        <div class="muted" style="text-align:left;margin-bottom:12px">История дисциплинарных решений сообщества. Просмотр доступен всем зарегистрированным участникам.</div>
+        <div class="muted" style="text-align:left;margin-bottom:12px">История дисциплинарных решений сообщества. Просмотр доступен всем зарегистрированным участникам.</div><div class="muted" style="text-align:left;padding:9px 11px;border-left:3px solid var(--accent-text);margin:8px 0 12px">Ищешь конкретную запись? Введи имя игрока или причину в поиск, а кнопками ниже можно оставить только нужный тип санкций.</div>
         <div id="disciplineSummary" class="stats-grid" style="margin:12px 0"></div>
         <input id="disciplineSearch" class="field" type="search" placeholder="Поиск по игроку или причине">
         <div class="tournament-switch" id="disciplineTypeFilters" style="margin:10px 0">
@@ -499,7 +499,7 @@
       <button type="button" class="small-btn section-back hidden" id="disciplineBackButton">← На главный экран</button>
       <section id="financePanel" class="vote-box hidden">
         <h2 data-section-panel-title="finance">ФИНАНСЫ СООБЩЕСТВА</h2>
-        <div class="muted">Общий финансовый баланс и цели сообщества. Просмотр доступен всем участникам.</div>
+        <div class="muted">Общий финансовый баланс и цели сообщества. Просмотр доступен всем участникам.</div><div class="muted" style="text-align:left;padding:9px 11px;border-left:3px solid var(--accent-text);margin:8px 0 12px">Здесь видно, сколько сейчас в общем бюджете и как продвигается сбор на каждую цель.</div>
         <div style="margin:14px 0;padding:18px;border:1px solid rgba(245,197,24,.35);border-radius:16px;background:linear-gradient(135deg,rgba(245,197,24,.12),rgba(255,255,255,.025))">
           <div class="muted" style="text-align:left">БАЛАНС НА СЕГОДНЯ</div>
           <div id="financeBalanceValue" style="font-size:30px;font-weight:900;color:var(--accent-text);margin-top:6px">Загрузка…</div>
@@ -594,18 +594,18 @@
       <button type="button" class="small-btn section-back hidden" id="scheduleBackButton">← На главный экран</button>
       <section id="schedulePanel" class="vote-box hidden">
         <h2 data-section-panel-title="schedule">РАСПИСАНИЕ</h2>
-        <div class="muted">Предстоящие официальные матчи и мероприятия сообщества</div>
+        <div class="muted">Предстоящие официальные матчи и мероприятия сообщества</div><div class="muted" style="text-align:left;padding:9px 11px;border-left:3px solid var(--accent-text);margin:8px 0 12px">Перед выездом или игрой загляни сюда ещё раз — время и место могут обновиться.</div>
         <div id="scheduleList" style="margin-top:14px"><div class="muted">Загрузка расписания…</div></div>
       </section>
       <button type="button" class="small-btn section-back hidden" id="captainBackButton">← На главный экран</button>
       <section id="captainPanel" class="vote-box hidden"><h2 data-section-panel-title="captain">КАПИТАН</h2><div class="muted" id="captainTeamLabel"></div><div id="captainTeamBalance" style="margin:12px 0;padding:14px;border:1px solid var(--border-color);border-radius:12px;background:rgba(255,255,255,.04)"><div class="muted">БАЛАНС КОМАНДЫ</div><div id="captainTeamBalanceValue" style="font-size:30px;font-weight:900;color:var(--accent-text);margin:4px 0">— FC</div><div id="captainTeamBalanceDate" class="muted">По данным последней загруженной выгрузки CSV</div></div><div id="captainApplications" class="muted" style="margin-top:12px"></div></section>
       <button type="button" class="small-btn section-back hidden" id="voteBackButton">← На главный экран</button>
       <section id="votePanel" class="vote-box hidden" style="margin-top:16px;">
-        <h2 data-section-panel-title="vote">ГОЛОСОВАНИЕ</h2><div id="pollContent" class="muted">Загрузка активного голосования...</div><div id="voteMessage" class="message"></div>
+        <h2 data-section-panel-title="vote">ГОЛОСОВАНИЕ</h2><div class="muted" style="text-align:left;padding:9px 11px;border-left:3px solid var(--accent-text);margin:8px 0 12px">Выбери вариант и подтверди голос. Если опрос уже завершён, отправить ответ не получится.</div><div id="pollContent" class="muted">Загрузка активного голосования...</div><div id="voteMessage" class="message"></div>
       </section>
       <button type="button" class="small-btn section-back hidden" id="newsBackButton">← На главный экран</button>
       <section id="newsPanel" class="vote-box hidden">
-        <div class="topline"><h2 style="margin:0;text-align:left">НОВОСТИ</h2></div>
+        <div class="topline"><h2 style="margin:0;text-align:left" data-section-panel-title="news">НОВОСТИ</h2></div><div class="muted" style="text-align:left;padding:9px 11px;border-left:3px solid var(--accent-text);margin:8px 0 12px">Новые объявления появляются здесь. Можно искать по словам или переключаться между вкладками.</div>
         <input id="newsSearchInput" class="field" type="search" placeholder="Поиск по заголовку и тексту новостей…" autocomplete="off" aria-label="Поиск по новостям">
         <div id="newsSearchStatus" class="muted" style="text-align:left;min-height:0;margin:0"></div>
         <div id="newsTabs" class="news-tabs" role="tablist" aria-label="Публикации сообщества"></div>
@@ -835,7 +835,7 @@
       <button type="button" class="small-btn section-back hidden" id="chatsBackButton">← На главный экран</button>
       <section id="chatsPanel" class="vote-box hidden">
         <h2 data-section-panel-title="chats">ЧАТЫ</h2>
-        <div class="muted">Личные переписки и групповые чаты участников сообщества</div>
+        <div class="muted">Личные переписки и групповые чаты участников сообщества</div><div class="muted" style="text-align:left;padding:9px 11px;border-left:3px solid var(--accent-text);margin:8px 0 12px">Нажми «Создать чат»: одного человека можно пригласить в личную переписку, нескольких — в общую группу.</div>
         <button type="button" class="action-btn" id="newChatButton" style="margin-top:12px">＋ СОЗДАТЬ ЧАТ</button>
         <div id="chatCreateBox" class="hidden" style="margin-top:14px;padding:12px;border:1px solid var(--border-color);border-radius:14px">
           <label class="muted" style="display:block;text-align:left">Название группы (необязательно)<input id="newChatTitle" class="field" maxlength="60" placeholder="Например, Организаторы"></label>
@@ -1030,7 +1030,7 @@
       publicSectionCopy=config&&typeof config==='object'?config:{};
       SECTION_COPY_DEFS.forEach(([key,defaultTitle,defaultDesc])=>{
         const item=publicSectionCopy[key]||{},title=String(item.title||defaultTitle),desc=String(item.description||defaultDesc);
-        document.querySelectorAll('[data-section-title="'+key+'"],[data-section-panel-title="'+key+'"]').forEach(node=>node.textContent=title);
+        document.querySelectorAll('[data-section-title="'+key+'"]').forEach(node=>{const badge=node.querySelector('.notice-pill');if(badge&&node.firstChild&&node.firstChild.nodeType===3)node.firstChild.nodeValue=title+' ';else node.textContent=title;});document.querySelectorAll('[data-section-panel-title="'+key+'"]').forEach(node=>node.textContent=title);
         document.querySelectorAll('[data-section-desc="'+key+'"]').forEach(node=>node.textContent=desc);
       });
     }

@@ -353,6 +353,11 @@
   .chat-news-preview-copy>span{font-size:11px;line-height:1.35;opacity:.78;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
   .chat-news-preview-copy small{font-size:9px;opacity:.55;text-transform:uppercase;letter-spacing:.4px}
   @media(max-width:640px){#accountPanel.chat-thread-open #chatsPanel{padding-left:10px!important;padding-right:10px!important}.chat-news-preview img{width:88px;min-width:88px;height:68px}}
+
+    .hint-popup-wrap{position:relative;display:inline-block;margin:7px 0 10px;z-index:5}
+    .hint-popup-trigger{border:1px solid var(--border-color);border-radius:999px;background:rgba(255,255,255,.08);color:var(--accent-text);padding:6px 11px;font:inherit;font-size:12px;font-weight:700;cursor:pointer}
+    .hint-popup-content{display:none;position:absolute;left:0;top:calc(100% + 7px);width:min( min(82vw,360px), calc(100vw - 48px));padding:12px 14px;border:1px solid var(--border-color);border-radius:12px;background:var(--panel-bg,#10284a);color:var(--text-color,#fff);box-shadow:0 12px 32px #0008;font-size:13px;line-height:1.5;white-space:normal}
+    .hint-popup-wrap.is-open .hint-popup-content{display:block}
 </style>
 </head>
 <body class="theme-loading">
@@ -913,6 +918,24 @@
       finally{if(timer)clearTimeout(timer);if(removeAbortListener)removeAbortListener();}
     }
     const $ = id => document.getElementById(id);
+    // Короткие подсказки участникам открываются по нажатию, а не занимают место под чертой.
+    function initHintPopups(){
+      document.querySelectorAll('[style*="border-left:3px solid var(--accent-text)"]').forEach(hint=>{
+        if(hint.dataset.popupHintDone)return;
+        const message=(hint.textContent||'').trim();if(!message)return;
+        const wrap=document.createElement('span');wrap.className='hint-popup-wrap';
+        const trigger=document.createElement('button');trigger.type='button';trigger.className='hint-popup-trigger';trigger.textContent='ⓘ Подсказка';trigger.setAttribute('aria-expanded','false');
+        const popup=document.createElement('span');popup.className='hint-popup-content';popup.textContent=message;
+        trigger.addEventListener('click',()=>{
+          const opening=!wrap.classList.contains('is-open');
+          document.querySelectorAll('.hint-popup-wrap.is-open').forEach(other=>{other.classList.remove('is-open');other.querySelector('button')?.setAttribute('aria-expanded','false');});
+          wrap.classList.toggle('is-open',opening);trigger.setAttribute('aria-expanded',String(opening));
+        });
+        wrap.append(trigger,popup);hint.replaceWith(wrap);
+      });
+    }
+    initHintPopups();
+    document.addEventListener('click',event=>{if(!event.target.closest('.hint-popup-wrap'))document.querySelectorAll('.hint-popup-wrap.is-open').forEach(w=>{w.classList.remove('is-open');w.querySelector('button')?.setAttribute('aria-expanded','false');});});
     const OFFLINE_CACHE_PREFIX='footbalery_offline_v1_';
     const offlineRead=key=>{try{const raw=localStorage.getItem(OFFLINE_CACHE_PREFIX+key);return raw?JSON.parse(raw):null;}catch(_){return null;}};
     const offlineWrite=(key,value)=>{try{localStorage.setItem(OFFLINE_CACHE_PREFIX+key,JSON.stringify(value));return true;}catch(error){console.warn('Не удалось сохранить офлайн-данные:',key,error);return false;}};

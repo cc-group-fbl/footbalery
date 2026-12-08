@@ -955,10 +955,10 @@
           let detail='';try{detail=await response.clone().text();}catch(_){}
           const invalidRefreshToken=response.status===400&&rawUrl.includes('/auth/v1/token')&&(detail.includes('refresh_token_not_found')||detail.includes('Invalid Refresh Token'));
           if(invalidRefreshToken){if(!window.__footbaleryInvalidRefreshHandled){window.__footbaleryInvalidRefreshHandled=true;try{localStorage.removeItem('sb-qyarjovuxthzxfaksapp-auth-token');localStorage.removeItem('footbalery_offline_v1_user_snapshot');}catch(_){}try{await window.footbaleryClearAuthBackup?.();}catch(_){}setTimeout(()=>window.location.reload(),700);}}
-          else showSupabaseFailure('HTTP '+response.status+' · '+endpoint+'\\n'+(detail||response.statusText||'Ответ сервера без текста'));
+          else showSupabaseFailure('HTTP '+response.status+' · '+endpoint+'\n'+(detail||response.statusText||'Ответ сервера без текста'));
         }
         return response;
-      }catch(error){if(isSupabase){const reason=timedOut?'Тайм-аут: Supabase не ответил за 18 секунд':'Сетевая ошибка';showSupabaseFailure(reason+' · '+endpoint+'\\n'+(error?.message||String(error)));}throw error;}
+      }catch(error){if(isSupabase){const reason=timedOut?'Тайм-аут: Supabase не ответил за 18 секунд':'Сетевая ошибка';showSupabaseFailure(reason+' · '+endpoint+'\n'+(error?.message||String(error)));}throw error;}
       finally{if(timer)clearTimeout(timer);if(removeAbortListener)removeAbortListener();}
     }
     const $ = id => document.getElementById(id);
@@ -1878,7 +1878,7 @@
         }catch(error){console.debug('Не удалось загрузить предпросмотр новости:',error);}
       }
     }
-    function urlHost(value){try{return new URL(value).hostname.replace(/^www\\./,'');}catch(_){return '';}}
+    function urlHost(value){try{return new URL(value).hostname.replace(/^www\./,'');}catch(_){return '';}}
     async function openChat(chatId) {
       activeChatId=chatId;const {data:members,error:memberError}=await sb.from('chat_members').select('user_id').eq('conversation_id',chatId);if(memberError)throw memberError;
       const ids=(members||[]).map(x=>x.user_id);
@@ -2085,7 +2085,7 @@
       const table=document.createElement('table');table.style.cssText='width:100%;border-collapse:separate;border-spacing:0;min-width:650px;font-size:11px;text-align:center';
       const stickyStyle='position:sticky;left:0;z-index:30;isolation:isolate;background:var(--card-bg, #151a22)!important;box-shadow:4px 0 9px rgba(0,0,0,.65);width:104px;min-width:104px;max-width:104px;overflow:hidden;text-overflow:ellipsis;';
       const stickyHeaderStyle='position:sticky;left:0;z-index:40;isolation:isolate;background:#202733!important;box-shadow:4px 0 9px rgba(0,0,0,.65);width:104px;min-width:104px;max-width:104px;';
-      const compactParticipantName=name=>{const parts=String(name||'').trim().split(/\\s+/).filter(Boolean);if(parts.length<2)return String(name||'');const full=parts.join(' ');return full.length>14?parts[0]+' '+parts[parts.length-1].charAt(0)+'.':full;};
+      const compactParticipantName=name=>{const parts=String(name||'').trim().split(/\s+/).filter(Boolean);if(parts.length<2)return String(name||'');const full=parts.join(' ');return full.length>14?parts[0]+' '+parts[parts.length-1].charAt(0)+'.':full;};
       const head=document.createElement('tr');['#','Участник','И','В','Н','П','ЗМ','ПМ','РМ','ЖК','КК','О'].forEach((x,j)=>{const th=document.createElement('th');th.textContent=x;th.style.cssText='padding:9px 6px;background:rgba(255,255,255,.07);white-space:nowrap'+(j===1?';'+stickyHeaderStyle:'');head.appendChild(th);});
       const thead=document.createElement('thead');thead.appendChild(head);table.appendChild(thead);const body=document.createElement('tbody');
       players.forEach((p,i)=>{const tr=document.createElement('tr');tr.style.borderTop='1px solid var(--border-color)';[p.place||i+1,p.name,p.played,p.wins,p.draws,p.losses,p.scored,p.conceded,p.diff,p.yellow,p.red,p.points].forEach((v,j)=>{const td=document.createElement('td');td.textContent=j===1?compactParticipantName(p.name):String(v);td.style.cssText='padding:9px 6px;white-space:nowrap';if(j===1){td.title=p.name;td.style.textAlign='left';td.style.fontWeight='700';td.style.cssText+=';'+stickyStyle;}if(j===11){td.style.fontWeight='900';td.style.color='var(--accent-text)';}tr.appendChild(td);});body.appendChild(tr);});
@@ -2956,7 +2956,7 @@
         tournamentBrackets=stageRows.filter(b=>b.phase===activeTournamentPhase);
         if(!oneOnOnePlayoffEnabled()&&activeTournamentPhase==='playoff'){activeTournamentPhase='qualification';renderTournamentSwitch();tournamentBrackets=stageRows.filter(b=>b.phase==='qualification');}
         const cachedSchedule=offlineRead('schedule_rows')||[];
-        oneOnOneScheduleMatchesCache=cachedSchedule.filter(item=>item.type==='match'&&/турнир\\s*1\\s*на\\s*1|1\\s*на\\s*1/i.test(String(item.tournament||''))&&item.match).map(item=>({id:item.id,date:item.event_date,stage:oneOnOneStageFromDate(item.event_date),home:oneOnOneScheduleNames(item.match.home_players),away:oneOnOneScheduleNames(item.match.away_players),scoreHome:item.match.score_home,scoreAway:item.match.score_away})).filter(item=>item.stage&&item.home.length===1&&item.away.length===1);
+        oneOnOneScheduleMatchesCache=cachedSchedule.filter(item=>item.type==='match'&&/турнир\s*1\s*на\s*1|1\s*на\s*1/i.test(String(item.tournament||''))&&item.match).map(item=>({id:item.id,date:item.event_date,stage:oneOnOneStageFromDate(item.event_date),home:oneOnOneScheduleNames(item.match.home_players),away:oneOnOneScheduleNames(item.match.away_players),scoreHome:item.match.score_home,scoreAway:item.match.score_away})).filter(item=>item.stage&&item.home.length===1&&item.away.length===1);
         renderTournamentBrackets();renderOneOnOneStandings();return;
       }
       root.textContent='Загрузка турнирных сеток…';
@@ -3242,7 +3242,7 @@
         for(const entry of matched){const key=String(entry.item.match.id),old=unique.get(key);if(!old||(!old.dateInPage&&entry.dateInPage))unique.set(key,entry);}
         if(!unique.size){
           const scheduleSamples=candidates.slice(0,8).map(({event,match})=>'['+String(event.title||'без названия')+' | событие '+String(event.event_date||'без даты')+' | матч '+String(match.title||'без названия')+' | дата матча '+String(match.match_date||'без даты')+' | ключ '+(dateKey(event.event_date)||dateKey(match.match_date)||'нет')+']').join('; ');
-          const pdfSamples=pages.slice(0,8).map(page=>'[стр. '+page.page_number+': '+page.text.split(/\\r?\\n/).map(x=>x.trim()).filter(Boolean).slice(0,5).join(' / ')+']').join('; ');
+          const pdfSamples=pages.slice(0,8).map(page=>'[стр. '+page.page_number+': '+page.text.split(/\r?\n/).map(x=>x.trim()).filter(Boolean).slice(0,5).join(' / ')+']').join('; ');
           throw new Error('Совпадений не найдено. Диагностика — найдено записей расписания: '+candidates.length+'. Данные расписания: '+(scheduleSamples||'нет связанных матчей')+'. Первые страницы PDF: '+(pdfSamples||'текст не извлечён')+'. Пришли этот текст ошибки.');
         }
         const path='protocol-pdf/'+crypto.randomUUID()+'-'+file.name.replace(/[^a-zA-Z0-9._-]/g,'_').slice(-80);
@@ -3414,7 +3414,7 @@
     function renderDisciplineHistory(){
       const root=$('disciplineHistoryList');if(!root)return;
       const activeType=document.querySelector('#disciplineTypeFilters [data-discipline-type].active')?.dataset.disciplineType||'all';
-      const normalizeDisciplineText=value=>String(value??'').toLocaleLowerCase('ru-RU').replace(/ё/g,'е').replace(/[\\s_./-]+/g,' ').trim();
+      const normalizeDisciplineText=value=>String(value??'').toLocaleLowerCase('ru-RU').replace(/ё/g,'е').replace(/[\s_./-]+/g,' ').trim();
       const query=normalizeDisciplineText($('disciplineSearch')?.value);
       const classifyDisciplineType=value=>{
         const t=normalizeDisciplineText(value);
@@ -4078,7 +4078,7 @@
         const meta=protocolNode('div','muted','Судья: '+(referee?protocolPersonName(referee)+' · '+(referee.username||''): 'не назначен')+' · '+protocolStatusLabel(submission?.status));
         meta.style.textAlign='left';card.append(title,meta);
         if(submission){
-          const statsSummary=Array.isArray(submission.player_stats)?submission.player_stats.map(p=>(p.team==='away'?'Гости':'Хозяева')+' · '+p.name+': '+(p.goals||0)+' гол., ЖК '+(p.yellow_cards||0)+', КК '+(p.red_cards||0)).join('\\n'):'—';
+          const statsSummary=Array.isArray(submission.player_stats)?submission.player_stats.map(p=>(p.team==='away'?'Гости':'Хозяева')+' · '+p.name+': '+(p.goals||0)+' гол., ЖК '+(p.yellow_cards||0)+', КК '+(p.red_cards||0)).join('\n'):'—';
           const detail=protocolNode('div','muted','Счёт: '+submission.score_home+':'+submission.score_away+'\nХозяева: '+(submission.home_players||'—')+'\nГости: '+(submission.away_players||'—')+'\nСтатистика игроков:\n'+statsSummary+'\nГлавный судья: '+(submission.main_referee||'—')+' · оценка '+(submission.main_referee_rating??'—')+'\nПомощник: '+(submission.assistant_referee||'—')+' · оценка '+(submission.assistant_referee_rating??'—')+'\nКомментарий: '+(submission.referee_comment||'—'));
           detail.style.cssText='white-space:pre-wrap;text-align:left;margin:8px 0;line-height:1.55';card.appendChild(detail);
           if(submission.review_comment){const note=protocolNode('div','muted','Комментарий проверки: '+submission.review_comment);note.style.textAlign='left';card.appendChild(note);}
@@ -5644,7 +5644,7 @@
     }
     function isOneOnOneMatch(match){
       const value=String(match?.tournament||'').trim().toLocaleLowerCase('ru');
-      return /(^|[^\\p{L}\\p{N}])(1\\s*(на|х|x|v)\\s*1|один\\s+на\\s+один|one\\s*[- ]?on\\s*[- ]?one|1v1)([^\\p{L}\\p{N}]|$)/u.test(value);
+      return /(^|[^\p{L}\p{N}])(1\s*(на|х|x|v)\s*1|один\s+на\s+один|one\s*[- ]?on\s*[- ]?one|1v1)([^\p{L}\p{N}]|$)/u.test(value);
     }
     const EVENT_FEATURES=[
       ['registration','Регистрация участников'],
@@ -5693,7 +5693,7 @@
         const details=document.createElement('div');details.className='muted';details.style.cssText='font-size:12px;line-height:1.55;margin:6px 0 10px';
         const dateText=item.dates?.event||[item.dates?.start,item.dates?.end].filter(Boolean).join(' — ');
         const metaLines=[dateText?'Даты: '+dateText:'',item.status?'Статус: '+item.status:'',item.organizers?.length?'Организаторы: '+item.organizers.join(', '):'',item.teams?.length?'Команды: '+item.teams.join(', '):'',item.participants?.length?'Участники ('+item.participants.length+'): '+item.participants.join(', '):'',item.regulation?'Регламент: '+item.regulation:''].filter(Boolean);
-        details.textContent=metaLines.join('\\n');details.style.whiteSpace='pre-line';card.appendChild(details);
+        details.textContent=metaLines.join('\n');details.style.whiteSpace='pre-line';card.appendChild(details);
         EVENT_FEATURES.forEach(([key,label])=>{
           const featureWrap=document.createElement('div');featureWrap.style.cssText='margin:9px 0 12px';
           const row=document.createElement('label');row.className='candidate';row.style.cssText='display:flex;align-items:center;gap:9px;margin:4px 0';
@@ -5889,8 +5889,8 @@
       }catch(error){console.error('[Event CSV importer 2026.11.24.33]',error);setMessage('eventCatalogMessage','Ошибка CSV [импортёр 2026.11.24.33]: '+error.message,true);}
     });
     $('downloadEventCatalogTemplate')?.addEventListener('click',()=>{
-      const csv='id,name,type\\nDXG,Деревенские × Городские,match\\nONE,Турнир 1 на 1,tournament\\nMEGA,Мегазаруба,event\\n';
-      const url=URL.createObjectURL(new Blob(['\\uFEFF'+csv],{type:'text/csv;charset=utf-8'}));const a=document.createElement('a');a.href=url;a.download='ШАБЛОН_ТУРНИРЫ_МЕРОПРИЯТИЯ.csv';a.click();URL.revokeObjectURL(url);
+      const csv='id,name,type\nDXG,Деревенские × Городские,match\nONE,Турнир 1 на 1,tournament\nMEGA,Мегазаруба,event\n';
+      const url=URL.createObjectURL(new Blob(['\uFEFF'+csv],{type:'text/csv;charset=utf-8'}));const a=document.createElement('a');a.href=url;a.download='ШАБЛОН_ТУРНИРЫ_МЕРОПРИЯТИЯ.csv';a.click();URL.revokeObjectURL(url);
     });
     // Генератор команд: рейтинги сохраняются отдельно от спортивной статистики.
     const TEAM_RATINGS_KEY='team_generator_ratings_v1';
@@ -5937,7 +5937,7 @@
     }
     function teamGeneratorRules(players,count){
       const ids=new Map(players.map(p=>[p.name.toLocaleLowerCase('ru'),p.id])),pairs=[],bans=[],fixed=new Map(),errors=[];
-      ($('teamGeneratorRules')?.value||'').split(/\\r?\\n/).map(x=>x.trim()).filter(Boolean).forEach((line,i)=>{
+      ($('teamGeneratorRules')?.value||'').split(/\r?\n/.map(x=>x.trim()).filter(Boolean).forEach((line,i)=>{
         const parts=line.slice(1).split('|').map(x=>x.trim()),a=ids.get((parts[0]||'').toLocaleLowerCase('ru')),b=ids.get((parts[1]||'').toLocaleLowerCase('ru'));
         if(line[0]==='+'&&parts.length===2&&a&&b)pairs.push([a,b]);
         else if(line[0]==='-'&&parts.length===2&&a&&b)bans.push([a,b]);

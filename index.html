@@ -402,19 +402,19 @@
         <div class="home-intro">Выбери нужный раздел личного кабинета</div>
         <div id="homeTimerCountdowns" style="margin:12px 0"></div>
         <div class="dashboard-grid">
-          <button type="button" class="dashboard-card" id="openStatsButton"><span class="dashboard-icon">📊</span><span><span class="dashboard-title">СТАТИСТИКА</span><span class="dashboard-description">Твои показатели, достижения и трансферная стоимость</span></span><span class="dashboard-arrow">›</span></button>
-          <button type="button" class="dashboard-card" id="openChatsButton"><span class="dashboard-icon">💬</span><span><span class="dashboard-title">ЧАТЫ <span id="chatUnreadBadge" class="notice-pill hidden">0</span></span><span class="dashboard-description">Личные сообщения и групповые переписки</span></span><span class="dashboard-arrow">›</span></button>
-          <button type="button" class="dashboard-card" id="openNewsButton"><span class="dashboard-icon">📰</span><span><span class="dashboard-title">НОВОСТИ <span id="newsUnreadBadge" class="notice-pill hidden">НОВОЕ</span></span><span class="dashboard-description">Новости сообщества и информационные сообщения</span></span><span class="dashboard-arrow">›</span></button>
-          <button type="button" class="dashboard-card" id="openFinanceButton"><span class="dashboard-icon">💰</span><span><span class="dashboard-title">ФИНАНСЫ</span><span class="dashboard-description">Общий баланс и цели сообщества</span></span><span class="dashboard-arrow">›</span></button>
-          <button type="button" class="dashboard-card" id="openDisciplineButton"><span class="dashboard-icon">⚖️</span><span><span class="dashboard-title">ДИСЦИПЛИНАРНАЯ ИСТОРИЯ</span><span class="dashboard-description">ШБ, дисквалификации и штрафы участников</span></span><span class="dashboard-arrow">›</span></button>
-          <button type="button" class="dashboard-card" id="openTimerButton"><span class="dashboard-icon">⏳</span><span><span class="dashboard-title">ОБРАТНЫЙ ОТСЧЁТ</span><span class="dashboard-description">Таймеры важных событий</span></span><span class="dashboard-arrow">›</span></button>
-          <button type="button" class="dashboard-card" id="openScheduleButton"><span class="dashboard-icon">🗓️</span><span><span class="dashboard-title">РАСПИСАНИЕ</span><span class="dashboard-description">Предстоящие матчи и официальные мероприятия</span></span><span class="dashboard-arrow">›</span></button>
-          <button type="button" class="dashboard-card" id="openMatchesButton"><span class="dashboard-icon">⚽</span><span><span class="dashboard-title">ЗАЯВКА НА МАТЧ</span><span class="dashboard-description">Подать заявку и посмотреть составы</span></span><span class="dashboard-arrow">›</span></button>
-          <button type="button" class="dashboard-card hidden" id="openCaptainButton"><span class="dashboard-icon">🧢</span><span><span class="dashboard-title">КАПИТАН</span><span class="dashboard-description">Состав заявленных в твою команду</span></span><span class="dashboard-arrow">›</span></button>
-          <button type="button" class="dashboard-card" id="openVoteButton"><span class="dashboard-icon">🗳️</span><span><span class="dashboard-title">ГОЛОСОВАНИЕ</span><span class="dashboard-description">Участвуй в активных опросах сообщества</span></span><span class="dashboard-arrow">›</span></button>
-          <button type="button" class="dashboard-card" id="openTournamentsButton"><span class="dashboard-icon">🏆</span><span><span class="dashboard-title">ТУРНИРЫ</span><span class="dashboard-description">Д×Г и Турнир 1 на 1 · турнирные сетки</span></span><span class="dashboard-arrow">›</span></button>
-          <button type="button" class="dashboard-card" id="openProtocolsButton"><span class="dashboard-icon">📋</span><span><span class="dashboard-title">ЭЛЕКТРОННЫЕ ПРОТОКОЛЫ</span><span class="dashboard-description">Назначенные матчи и заполнение протоколов</span></span><span class="dashboard-arrow">›</span></button>
-          <button type="button" class="dashboard-card hidden" id="openTeamGeneratorButton"><span class="dashboard-icon">🎲</span><span><span class="dashboard-title">ГЕНЕРАТОР КОМАНД</span><span class="dashboard-description">Создание сбалансированных составов для игровых дней</span></span><span class="dashboard-arrow">›</span></button>
+          <button type="button" class="dashboard-card" id="openStatsButton"><span class="dashboard-icon">📊</span><span><span class="dashboard-title" data-section-title="stats">СТАТИСТИКА</span><span class="dashboard-description" data-section-desc="stats">Твои показатели, достижения и трансферная стоимость</span></span><span class="dashboard-arrow">›</span></button>
+          <button type="button" class="dashboard-card" id="openChatsButton"><span class="dashboard-icon">💬</span><span><span class="dashboard-title" data-section-title="chats">ЧАТЫ <span id="chatUnreadBadge" class="notice-pill hidden">0</span></span><span class="dashboard-description" data-section-desc="chats">Личные сообщения и групповые переписки</span></span><span class="dashboard-arrow">›</span></button>
+          <button type="button" class="dashboard-card" id="openNewsButton"><span class="dashboard-icon">📰</span><span><span class="dashboard-title" data-section-title="news">НОВОСТИ <span id="newsUnreadBadge" class="notice-pill hidden">НОВОЕ</span></span><span class="dashboard-description" data-section-desc="news">Новости сообщества и информационные сообщения</span></span><span class="dashboard-arrow">›</span></button>
+          <button type="button" class="dashboard-card" id="openFinanceButton"><span class="dashboard-icon">💰</span><span><span class="dashboard-title" data-section-title="finance">ФИНАНСЫ</span><span class="dashboard-description" data-section-desc="finance">Общий баланс и цели сообщества</span></span><span class="dashboard-arrow">›</span></button>
+          <button type="button" class="dashboard-card" id="openDisciplineButton"><span class="dashboard-icon">⚖️</span><span><span class="dashboard-title" data-section-title="discipline">ДИСЦИПЛИНАРНАЯ ИСТОРИЯ</span><span class="dashboard-description" data-section-desc="discipline">ШБ, дисквалификации и штрафы участников</span></span><span class="dashboard-arrow">›</span></button>
+          <button type="button" class="dashboard-card" id="openTimerButton"><span class="dashboard-icon">⏳</span><span><span class="dashboard-title" data-section-title="timer">ОБРАТНЫЙ ОТСЧЁТ</span><span class="dashboard-description" data-section-desc="timer">Таймеры важных событий</span></span><span class="dashboard-arrow">›</span></button>
+          <button type="button" class="dashboard-card" id="openScheduleButton"><span class="dashboard-icon">🗓️</span><span><span class="dashboard-title" data-section-title="schedule">РАСПИСАНИЕ</span><span class="dashboard-description" data-section-desc="schedule">Предстоящие матчи и официальные мероприятия</span></span><span class="dashboard-arrow">›</span></button>
+          <button type="button" class="dashboard-card" id="openMatchesButton"><span class="dashboard-icon">⚽</span><span><span class="dashboard-title" data-section-title="applications">ЗАЯВКА НА МАТЧ</span><span class="dashboard-description" data-section-desc="applications">Подать заявку и посмотреть составы</span></span><span class="dashboard-arrow">›</span></button>
+          <button type="button" class="dashboard-card hidden" id="openCaptainButton"><span class="dashboard-icon">🧢</span><span><span class="dashboard-title" data-section-title="captain">КАПИТАН</span><span class="dashboard-description" data-section-desc="captain">Состав заявленных в твою команду</span></span><span class="dashboard-arrow">›</span></button>
+          <button type="button" class="dashboard-card" id="openVoteButton"><span class="dashboard-icon">🗳️</span><span><span class="dashboard-title" data-section-title="vote">ГОЛОСОВАНИЕ</span><span class="dashboard-description" data-section-desc="vote">Участвуй в активных опросах сообщества</span></span><span class="dashboard-arrow">›</span></button>
+          <button type="button" class="dashboard-card" id="openTournamentsButton"><span class="dashboard-icon">🏆</span><span><span class="dashboard-title" data-section-title="tournaments">ТУРНИРЫ</span><span class="dashboard-description" data-section-desc="tournaments">Д×Г и Турнир 1 на 1 · турнирные сетки</span></span><span class="dashboard-arrow">›</span></button>
+          <button type="button" class="dashboard-card" id="openProtocolsButton"><span class="dashboard-icon">📋</span><span><span class="dashboard-title" data-section-title="protocols">ЭЛЕКТРОННЫЕ ПРОТОКОЛЫ</span><span class="dashboard-description" data-section-desc="protocols">Назначенные матчи и заполнение протоколов</span></span><span class="dashboard-arrow">›</span></button>
+          <button type="button" class="dashboard-card hidden" id="openTeamGeneratorButton"><span class="dashboard-icon">🎲</span><span><span class="dashboard-title" data-section-title="generator">ГЕНЕРАТОР КОМАНД</span><span class="dashboard-description" data-section-desc="generator">Создание сбалансированных составов для игровых дней</span></span><span class="dashboard-arrow">›</span></button>
           <button type="button" class="dashboard-card hidden" id="openAdminButton"><span class="dashboard-icon">⚙️</span><span><span class="dashboard-title">АДМИНИСТРИРОВАНИЕ</span><span class="dashboard-description">Управление опросами, участниками и результатами</span></span><span class="dashboard-arrow">›</span></button>
         </div>
       <div class="account-logout-row" style="flex-direction:column;align-items:center;gap:9px">
@@ -443,13 +443,13 @@
         <div id="errorState" style="display:none;text-align:center;color:#ff5555;padding:20px;"></div>
       </div>
       <button type="button" class="small-btn section-back hidden" id="matchesBackButton">← На главный экран</button>
-      <section id="matchesPanel" class="vote-box hidden"><h2>ЗАЯВКА НА МАТЧ</h2><div class="muted">Выбери матч и команду. Администратор может изменить команду в заявке.</div>
+      <section id="matchesPanel" class="vote-box hidden"><h2 data-section-panel-title="applications">ЗАЯВКА НА МАТЧ</h2><div class="muted">Выбери матч и команду. Администратор может изменить команду в заявке.</div>
         <form id="matchApplicationForm" style="margin-top:12px"><label class="muted" for="matchSelect">Матч</label><select id="matchSelect" class="field" required><option value="">Загрузка матчей…</option></select>
         <div id="teamSelectWrap" class="hidden"><label class="muted" for="teamSelect">Команда</label><select id="teamSelect" class="field" required><option value="ДЕРЕВЕНСКИЕ">ФК ДЕРЕВЕНСКИЕ</option><option value="ГОРОДСКИЕ">ФК ГОРОДСКИЕ</option></select></div><label class="muted" for="applicationPlayerNumber">Игровой номер</label><input id="applicationPlayerNumber" class="field" type="number" min="0" max="99" step="1" placeholder="Например, 10" required><label class="candidate" style="margin:12px 0"><input id="readyToHelp" type="checkbox"><span style="font-size:13px">Готов помочь с организацией и подготовкой матча</span></label><button class="action-btn" type="submit">ПОДАТЬ ЗАЯВКУ</button></form><div id="applicationMessage" class="message"></div><h3>Мои заявки</h3><div id="myApplications" class="muted"></div>
       </section>
       <button type="button" class="small-btn section-back hidden" id="protocolsBackButton">← На главный экран</button>
       <section id="protocolsPanel" class="vote-box hidden">
-        <h2>ЭЛЕКТРОННЫЕ ПРОТОКОЛЫ</h2>
+        <h2 data-section-panel-title="protocols">ЭЛЕКТРОННЫЕ ПРОТОКОЛЫ</h2>
         <div class="muted" style="text-align:left">Здесь отображаются только матчи, на которые администратор назначил тебя судьёй. Заполненный протокол отправляется администратору на проверку.</div>
         <div id="refereeProtocolsList" style="margin-top:14px"><div class="muted">Загрузка назначенных матчей…</div></div>
       </section>
@@ -477,7 +477,7 @@
       </section>
       <button type="button" class="small-btn section-back hidden" id="financeBackButton">← На главный экран</button>
       <section id="disciplinePanel" class="vote-box hidden">
-        <h2>ДИСЦИПЛИНАРНАЯ ИСТОРИЯ</h2>
+        <h2 data-section-panel-title="discipline">ДИСЦИПЛИНАРНАЯ ИСТОРИЯ</h2>
         <div class="muted" style="text-align:left;margin-bottom:12px">История дисциплинарных решений сообщества. Просмотр доступен всем зарегистрированным участникам.</div>
         <div id="disciplineSummary" class="stats-grid" style="margin:12px 0"></div>
         <input id="disciplineSearch" class="field" type="search" placeholder="Поиск по игроку или причине">
@@ -498,7 +498,7 @@
       </section>
       <button type="button" class="small-btn section-back hidden" id="disciplineBackButton">← На главный экран</button>
       <section id="financePanel" class="vote-box hidden">
-        <h2>ФИНАНСЫ СООБЩЕСТВА</h2>
+        <h2 data-section-panel-title="finance">ФИНАНСЫ СООБЩЕСТВА</h2>
         <div class="muted">Общий финансовый баланс и цели сообщества. Просмотр доступен всем участникам.</div>
         <div style="margin:14px 0;padding:18px;border:1px solid rgba(245,197,24,.35);border-radius:16px;background:linear-gradient(135deg,rgba(245,197,24,.12),rgba(255,255,255,.025))">
           <div class="muted" style="text-align:left">БАЛАНС НА СЕГОДНЯ</div>
@@ -532,7 +532,7 @@
       </section>
       <button type="button" class="small-btn section-back hidden" id="tournamentsBackButton">← На главный экран</button>
       <section id="tournamentsPanel" class="vote-box hidden">
-        <h2>ТУРНИРЫ</h2>
+        <h2 data-section-panel-title="tournaments">ТУРНИРЫ</h2>
         <div class="muted" style="margin:8px 0;text-align:left">Здесь отображаются только турниры, по которым уже отправлены электронные протоколы. Название берётся из поля «Мероприятие».</div>
         <a id="openOneOnOneTablesButton" class="action-btn" href="${APP_ROUTE('/tournaments/1-na-1/results/autumn')}" style="display:block;text-align:center;width:100%;margin:10px 0 4px;text-decoration:none">🏆 ТУРНИРНЫЕ ТАБЛИЦЫ 1 НА 1</a>
         <div id="eventTournamentTabs" class="tournament-switch" style="margin-top:8px"></div>
@@ -593,15 +593,15 @@
       </section>
       <button type="button" class="small-btn section-back hidden" id="scheduleBackButton">← На главный экран</button>
       <section id="schedulePanel" class="vote-box hidden">
-        <h2>РАСПИСАНИЕ</h2>
+        <h2 data-section-panel-title="schedule">РАСПИСАНИЕ</h2>
         <div class="muted">Предстоящие официальные матчи и мероприятия сообщества</div>
         <div id="scheduleList" style="margin-top:14px"><div class="muted">Загрузка расписания…</div></div>
       </section>
       <button type="button" class="small-btn section-back hidden" id="captainBackButton">← На главный экран</button>
-      <section id="captainPanel" class="vote-box hidden"><h2>КАПИТАН</h2><div class="muted" id="captainTeamLabel"></div><div id="captainTeamBalance" style="margin:12px 0;padding:14px;border:1px solid var(--border-color);border-radius:12px;background:rgba(255,255,255,.04)"><div class="muted">БАЛАНС КОМАНДЫ</div><div id="captainTeamBalanceValue" style="font-size:30px;font-weight:900;color:var(--accent-text);margin:4px 0">— FC</div><div id="captainTeamBalanceDate" class="muted">По данным последней загруженной выгрузки CSV</div></div><div id="captainApplications" class="muted" style="margin-top:12px"></div></section>
+      <section id="captainPanel" class="vote-box hidden"><h2 data-section-panel-title="captain">КАПИТАН</h2><div class="muted" id="captainTeamLabel"></div><div id="captainTeamBalance" style="margin:12px 0;padding:14px;border:1px solid var(--border-color);border-radius:12px;background:rgba(255,255,255,.04)"><div class="muted">БАЛАНС КОМАНДЫ</div><div id="captainTeamBalanceValue" style="font-size:30px;font-weight:900;color:var(--accent-text);margin:4px 0">— FC</div><div id="captainTeamBalanceDate" class="muted">По данным последней загруженной выгрузки CSV</div></div><div id="captainApplications" class="muted" style="margin-top:12px"></div></section>
       <button type="button" class="small-btn section-back hidden" id="voteBackButton">← На главный экран</button>
       <section id="votePanel" class="vote-box hidden" style="margin-top:16px;">
-        <h2>ГОЛОСОВАНИЕ</h2><div id="pollContent" class="muted">Загрузка активного голосования...</div><div id="voteMessage" class="message"></div>
+        <h2 data-section-panel-title="vote">ГОЛОСОВАНИЕ</h2><div id="pollContent" class="muted">Загрузка активного голосования...</div><div id="voteMessage" class="message"></div>
       </section>
       <button type="button" class="small-btn section-back hidden" id="newsBackButton">← На главный экран</button>
       <section id="newsPanel" class="vote-box hidden">
@@ -786,7 +786,7 @@
           <h3 style="font-size:14px;margin:18px 0 8px">Все зарегистрированные пользователи</h3>
           <button type="button" id="refreshAdminUsers" class="small-btn">Обновить список</button>
           <div id="adminUsersList" style="margin-top:10px"></div>
-        </details></div><div class="admin-tab-panel" data-admin-panel="design" hidden><div class="theme-control">
+        </details></div><div class="admin-tab-panel" data-admin-panel="design" hidden><div class="theme-control"><div class="theme-control-title">✏️ НАЗВАНИЯ И ОПИСАНИЯ РАЗДЕЛОВ</div><div class="muted" style="text-align:left;margin:0 0 10px">Переименуй разделы и напиши коротко, что в них можно делать. Изменения увидят все участники.</div><div id="sectionCopyEditor" style="display:grid;gap:10px"><div class="muted">Загрузка настроек…</div></div><button type="button" id="saveSectionCopyButton" class="action-btn" style="margin-top:12px">СОХРАНИТЬ НАЗВАНИЯ И ОПИСАНИЯ</button><div id="sectionCopyStatus" class="message" aria-live="polite"></div></div><div class="theme-control">
           <div class="theme-control-title">🎨 РАСПИСАНИЕ СЕЗОННОГО ОФОРМЛЕНИЯ</div>
           <div class="muted" style="text-align:left;margin:0 0 10px">Укажи дату и время начала каждого сезона. Оформление будет переключаться автоматически для всех посетителей сайта.</div>
           <label class="muted" style="display:block;text-align:left">🌸 Начало весны<input id="seasonSpringStart" class="field" type="datetime-local"></label>
@@ -811,7 +811,7 @@
       </div></section>
       <button type="button" class="small-btn section-back hidden" id="teamGeneratorBackButton">← В главное меню</button>
       <section id="teamGeneratorPanel" class="vote-box hidden">
-        <h2>🎲 ГЕНЕРАТОР КОМАНД</h2>
+        <h2 data-section-panel-title="generator">🎲 ГЕНЕРАТОР КОМАНД</h2>
         <div class="muted" style="margin-bottom:12px">Для обычных игровых дней и «Мегазарубы». Выбери участников, выставь силу от 1 до 10 и получи несколько вариантов сбалансированных составов. Рейтинг хранится отдельно от спортивной статистики.</div><div class="muted" style="text-align:left;padding:10px;border:1px solid var(--border-color);border-radius:10px;margin-bottom:12px">💡 <b>Порядок работы:</b> выбери игроков, оцени их силу от 1 до 10, задай число команд и количество вариантов. В «Гибких ограничениях» указывай по одному правилу на строку: <b>+Игрок 1 | Игрок 2</b> — играть вместе; <b>-Игрок 1 | Игрок 2</b> — не ставить вместе; <b>=Игрок | 1</b> — закрепить за командой №1. Имена должны совпадать с выбранными участниками.</div>
         <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
           <label class="muted">Количество команд<input id="teamGeneratorCount" class="field" type="number" min="2" max="10" value="2"></label>
@@ -834,7 +834,7 @@
 
       <button type="button" class="small-btn section-back hidden" id="chatsBackButton">← На главный экран</button>
       <section id="chatsPanel" class="vote-box hidden">
-        <h2>ЧАТЫ</h2>
+        <h2 data-section-panel-title="chats">ЧАТЫ</h2>
         <div class="muted">Личные переписки и групповые чаты участников сообщества</div>
         <button type="button" class="action-btn" id="newChatButton" style="margin-top:12px">＋ СОЗДАТЬ ЧАТ</button>
         <div id="chatCreateBox" class="hidden" style="margin-top:14px;padding:12px;border:1px solid var(--border-color);border-radius:14px">
@@ -1009,6 +1009,62 @@
     }
     function usernameEmail(username) { const value = username.trim().toLowerCase(); return value.includes('@') ? value : value.replace(/[^a-z0-9._-]/g, '-') + '@members.futbolery.local'; }
     function setMessage(id, msg, bad=false) { $(id).textContent = msg || ''; $(id).style.color = bad ? '#ff7777' : 'var(--accent-text, #ffd21f)'; }
+    const SECTION_COPY_KEY='public_section_copy_v1';
+    const SECTION_COPY_DEFS=[
+      ['stats','Статистика','Твои показатели, достижения и личная статистика.'],
+      ['chats','Чаты','Напиши участнику лично или создай общий чат для команды.'],
+      ['news','Новости','Здесь появляются новости, объявления и всё важное из жизни сообщества.'],
+      ['finance','Финансы','Посмотри общий баланс и цели, на которые мы собираем средства.'],
+      ['discipline','Дисциплинарная история','Здесь собраны штрафы, дисквалификации и другие решения по дисциплине.'],
+      ['timer','Обратный отсчёт','Счётчики до ближайших матчей и важных событий.'],
+      ['schedule','Расписание','Все ближайшие матчи и мероприятия. Заглядывай, чтобы не пропустить дату.'],
+      ['applications','Заявка на матч','Выбери матч, укажи игровой номер и отправь заявку. Свои заявки увидишь ниже.'],
+      ['captain','Капитан','Здесь капитан смотрит заявки игроков своей команды и её баланс.'],
+      ['vote','Голосование','Выбирай вариант в активном опросе — твой голос учитывается после отправки.'],
+      ['tournaments','Турниры','Результаты, статистика и турнирные таблицы. Выбери нужный турнир или этап.'],
+      ['protocols','Электронные протоколы','Если тебя назначили судьёй, здесь появится матч, по которому нужно заполнить протокол.'],
+      ['generator','Генератор команд','Помогает собрать сбалансированные команды для игровых дней и Мегазарубы.']
+    ];
+    let publicSectionCopy={};
+    function applyPublicSectionCopy(config){
+      publicSectionCopy=config&&typeof config==='object'?config:{};
+      SECTION_COPY_DEFS.forEach(([key,defaultTitle,defaultDesc])=>{
+        const item=publicSectionCopy[key]||{},title=String(item.title||defaultTitle),desc=String(item.description||defaultDesc);
+        document.querySelectorAll('[data-section-title="'+key+'"],[data-section-panel-title="'+key+'"]').forEach(node=>node.textContent=title);
+        document.querySelectorAll('[data-section-desc="'+key+'"]').forEach(node=>node.textContent=desc);
+      });
+    }
+    function renderSectionCopyEditor(){
+      const root=$('sectionCopyEditor');if(!root)return;root.replaceChildren();
+      SECTION_COPY_DEFS.forEach(([key,title,description])=>{
+        const wrap=document.createElement('div');wrap.className='admin-file-card';wrap.style.cssText='padding:10px;display:grid;gap:6px';
+        const heading=document.createElement('b');heading.textContent=title;wrap.appendChild(heading);
+        const titleInput=document.createElement('input');titleInput.className='field';titleInput.maxLength=80;titleInput.placeholder='Название раздела';titleInput.dataset.sectionCopyTitle=key;titleInput.value=String(publicSectionCopy[key]?.title||title);wrap.appendChild(titleInput);
+        const descInput=document.createElement('textarea');descInput.className='field';descInput.rows=2;descInput.maxLength=240;descInput.placeholder='Короткое описание';descInput.dataset.sectionCopyDesc=key;descInput.value=String(publicSectionCopy[key]?.description||description);wrap.appendChild(descInput);
+        root.appendChild(wrap);
+      });
+    }
+    async function loadPublicSectionCopy(){
+      if(!sb)return;
+      try{const {data,error}=await sb.from('site_settings').select('value').eq('key',SECTION_COPY_KEY).maybeSingle();if(error)throw error;
+        let config={};try{const raw=data?.value;config=raw&&typeof raw==='object'?raw:JSON.parse(raw||'{}');}catch(_){}
+        applyPublicSectionCopy(config);renderSectionCopyEditor();
+      }catch(error){console.warn('Не удалось загрузить названия разделов:',error);}
+    }
+    $('saveSectionCopyButton')?.addEventListener('click',async()=>{
+      const button=$('saveSectionCopyButton'),status=$('sectionCopyStatus');
+      if(currentProfile?.role!=='admin'){if(status)status.textContent='Изменять названия может только администратор.';return;}
+      button.disabled=true;
+      try{const next={};SECTION_COPY_DEFS.forEach(([key,title,description])=>{
+        next[key]={title:$('[data-section-copy-title="'+key+'"]')?.value.trim()||title,description:$('[data-section-copy-desc="'+key+'"]')?.value.trim()||description};
+      });
+      const {error}=await sb.from('site_settings').upsert({key:SECTION_COPY_KEY,value:JSON.stringify(next),updated_by:currentUser.id,updated_at:new Date().toISOString()},{onConflict:'key'});
+      if(error)throw error;applyPublicSectionCopy(next);renderSectionCopyEditor();if(status)status.textContent='Сохранено — новые названия и описания уже видны в меню.';
+      }catch(error){if(status)status.textContent='Не удалось сохранить: '+(error?.message||String(error));}
+      finally{button.disabled=false;}
+    });
+    window.addEventListener('footbalery-user-ready',loadPublicSectionCopy);
+
     // Записываем вход и при обычной авторизации, и при автоматическом восстановлении сессии.
     let loginRecordedForPage = false;
     async function recordAppEntry(userId=currentUser?.id){

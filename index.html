@@ -4601,7 +4601,7 @@
             if(item.details){const details=document.createElement('div');details.className='news-body';details.style.marginTop='8px';details.textContent=item.details;card.appendChild(details);}
             renderMatchAttachments(card,item.id,false);
             renderScheduleLineups(item,card);
-            if(item.match?.is_open){
+            if(item.match?.is_open&&!isOneOnOneMatch(item)){
               const apply=document.createElement('button');apply.type='button';apply.className='action-btn';apply.textContent='ПОДАТЬ ЗАЯВКУ';apply.addEventListener('click',()=>{
                 if(card.querySelector('.schedule-application-form'))return;
                 const form=document.createElement('form');form.className='schedule-application-form';form.style.marginTop='10px';

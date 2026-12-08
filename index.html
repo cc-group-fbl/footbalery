@@ -3394,12 +3394,29 @@
         if(currentProfile?.role==='admin'){const edit=document.createElement('button');edit.type='button';edit.className='small-btn';edit.textContent='ИЗМЕНИТЬ';edit.onclick=()=>{$('informationTitleInput').value=s.title;$('informationBodyInput').innerHTML=s.body||'';$('saveInformationSection').dataset.editId=s.id;$('saveInformationSection').textContent='СОХРАНИТЬ ИЗМЕНЕНИЯ';};card.appendChild(edit);const del=document.createElement('button');del.type='button';del.className='small-btn';del.textContent='УДАЛИТЬ';del.onclick=async()=>{if(!confirm('Удалить подраздел и все его файлы?'))return;const paths=fs.map(x=>x.file_path);if(paths.length){const {error}=await sb.storage.from('community-information').remove(paths);if(error){alert(error.message);return;}}const {error}=await sb.from('community_information_sections').delete().eq('id',s.id);if(error){alert(error.message);return;}loadInformationSections();};card.appendChild(del);}root.appendChild(card);}
     }
     document.querySelectorAll('[data-info-format]').forEach(button=>button.addEventListener('click',()=>{const editor=$('informationBodyInput');editor?.focus();const command={bold:'bold',italic:'italic',underline:'underline'}[button.dataset.infoFormat];if(command)document.execCommand(command,false,null);}));
+    let informationUploadPending=false;
     async function saveInformationSection(){
-      if(currentProfile?.role!=='admin')return;const title=$('informationTitleInput').value.trim(),body=$('informationBodyInput').innerHTML.trim(),files=[...($('informationFilesInput').files||[])],btn=$('saveInformationSection');if(!title){setMessage('informationAdminMessage','Укажи название подраздела.',true);return;}btn.disabled=true;
-      try{const edit=btn.dataset.editId||null;let id=edit;if(edit){const {error}=await sb.from('community_information_sections').update({title,body,updated_at:new Date().toISOString()}).eq('id',edit);if(error)throw error;}else{const {data,error}=await sb.from('community_information_sections').insert({title,body,sort_order:0}).select('id').single();if(error)throw error;id=data.id;}
-        for(const f of files){const ext=(f.name.split('.').pop()||'file').toLowerCase().replace(/[^a-z0-9]/g,'').slice(0,10)||'file',path=id+'/'+crypto.randomUUID()+'.'+ext;const {error}=await sb.storage.from('community-information').upload(path,f,{upsert:false,contentType:f.type||'application/octet-stream'});if(error)throw error;const {error:me}=await sb.from('community_information_files').insert({section_id:id,file_name:f.name,file_path:path,content_type:f.type||null,file_size:f.size});if(me)throw me;}
+      if(currentProfile?.role!=='admin')return;
+      const title=$('informationTitleInput').value.trim(),body=$('informationBodyInput').innerHTML.trim(),files=[...($('informationFilesInput').files||[])],btn=$('saveInformationSection');
+      if(informationUploadPending){setMessage('informationAdminMessage','Предыдущая загрузка файла ещё выполняется. Дождись её завершения и попробуй снова.',true);return;}
+      if(!title){setMessage('informationAdminMessage','Укажи название подраздела.',true);return;}
+      btn.disabled=true;const originalText=btn.textContent;btn.textContent='СОХРАНЕНИЕ…';
+      try{
+        const edit=btn.dataset.editId||null;let id=edit;
+        if(edit){const {error}=await sb.from('community_information_sections').update({title,body,updated_at:new Date().toISOString()}).eq('id',edit);if(error)throw error;}
+        else{const {data,error}=await sb.from('community_information_sections').insert({title,body,sort_order:0}).select('id').single();if(error)throw error;id=data.id;btn.dataset.editId=id;btn.textContent='СОХРАНИТЬ ИЗМЕНЕНИЯ';}
+        for(let i=0;i<files.length;i++){
+          const f=files[i];setMessage('informationAdminMessage','Загружаем файл '+(i+1)+' из '+files.length+': '+f.name);
+          const ext=(f.name.split('.').pop()||'file').toLowerCase().replace(/[^a-z0-9]/g,'').slice(0,10)||'file',path=id+'/'+crypto.randomUUID()+'.'+ext;
+          const uploadPromise=sb.storage.from('community-information').upload(path,f,{upsert:false,contentType:f.type||'application/octet-stream'});
+          informationUploadPending=true;uploadPromise.then(()=>{informationUploadPending=false;},()=>{informationUploadPending=false;});
+          let timeoutId;const uploadResult=await Promise.race([uploadPromise,new Promise((_,reject)=>{timeoutId=setTimeout(()=>reject(new Error('Загрузка файла длится больше 90 секунд. Проверь интернет и настройки хранилища Supabase; повторно нажимать сохранение, пока запрос не завершился, не нужно.')),90000);})]).finally(()=>clearTimeout(timeoutId));
+          if(uploadResult.error)throw uploadResult.error;
+          const {error:me}=await sb.from('community_information_files').insert({section_id:id,file_name:f.name,file_path:path,content_type:f.type||null,file_size:f.size});if(me)throw me;
+        }
         $('informationTitleInput').value='';$('informationBodyInput').innerHTML='';$('informationFilesInput').value='';delete btn.dataset.editId;btn.textContent='СОЗДАТЬ ПОДРАЗДЕЛ';setMessage('informationAdminMessage','Сохранено.');await loadInformationSections();
-      }catch(e){setMessage('informationAdminMessage','Ошибка: '+e.message,true);}finally{btn.disabled=false;}
+      }catch(e){setMessage('informationAdminMessage','Ошибка сохранения: '+(e?.message||String(e)),true);}
+      finally{btn.disabled=false;if(!btn.dataset.editId)btn.textContent='СОЗДАТЬ ПОДРАЗДЕЛ';else btn.textContent='СОХРАНИТЬ ИЗМЕНЕНИЯ';}
     }
     let disciplineRows=[];
     function renderDisciplineHistory(){

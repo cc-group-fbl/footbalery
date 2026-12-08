@@ -5937,7 +5937,7 @@
     }
     function teamGeneratorRules(players,count){
       const ids=new Map(players.map(p=>[p.name.toLocaleLowerCase('ru'),p.id])),pairs=[],bans=[],fixed=new Map(),errors=[];
-      ($('teamGeneratorRules')?.value||'').split(/\r?\n/.map(x=>x.trim()).filter(Boolean).forEach((line,i)=>{
+      ($('teamGeneratorRules')?.value||'').split(/\r?\n/).map(x=>x.trim()).filter(Boolean).forEach((line,i)=>{
         const parts=line.slice(1).split('|').map(x=>x.trim()),a=ids.get((parts[0]||'').toLocaleLowerCase('ru')),b=ids.get((parts[1]||'').toLocaleLowerCase('ru'));
         if(line[0]==='+'&&parts.length===2&&a&&b)pairs.push([a,b]);
         else if(line[0]==='-'&&parts.length===2&&a&&b)bans.push([a,b]);

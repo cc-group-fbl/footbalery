@@ -965,7 +965,7 @@
     // Переносим кнопку возврата внутрь раздела, в его верхнюю часть.
     function moveSectionBackButtons(){
       const pairs={statsCard:'statsBackButton',matchesPanel:'matchesBackButton',protocolsPanel:'protocolsBackButton',timerPanel:'timerBackButton',financePanel:'financeBackButton',disciplinePanel:'disciplineBackButton',tournamentsPanel:'tournamentsBackButton',schedulePanel:'scheduleBackButton',captainPanel:'captainBackButton',votePanel:'voteBackButton',newsPanel:'newsBackButton',adminPanel:'adminBackButton',teamGeneratorPanel:'teamGeneratorBackButton',chatsPanel:'chatsBackButton',informationPanel:'informationBackButton'};
-      Object.entries(pairs).forEach(([p,b])=>{const panel=document.getElementById(p),button=document.getElementById(b);if(panel&&button&&button.parentElement!==panel)panel.insertBefore(button,panel.firstChild);});
+      Object.entries(pairs).forEach(([p,b])=>{const panel=document.getElementById(p),button=document.getElementById(b);if(panel&&button){if(button.parentElement!==panel)panel.insertBefore(button,panel.firstChild);button.addEventListener('click',()=>showSection('homeScreen'));}});
     }
     moveSectionBackButtons();
 
@@ -1229,7 +1229,7 @@
         const panel=$(id); if(panel) panel.classList.toggle('hidden', id !== sectionId);
       });
       const backButtons={statsCard:'statsBackButton',votePanel:'voteBackButton',adminPanel:'adminBackButton',teamGeneratorPanel:'teamGeneratorBackButton',newsPanel:'newsBackButton',matchesPanel:'matchesBackButton',schedulePanel:'scheduleBackButton',captainPanel:'captainBackButton',chatsPanel:'chatsBackButton',financePanel:'financeBackButton',disciplinePanel:'disciplineBackButton',timerPanel:'timerBackButton',tournamentsPanel:'tournamentsBackButton',protocolsPanel:'protocolsBackButton',informationPanel:'informationBackButton'};
-      Object.entries(backButtons).forEach(([panelId,buttonId])=>{const button=$(buttonId);if(button)button.classList.toggle('hidden',sectionId!==panelId);});
+      Object.entries(backButtons).forEach(([panelId,buttonId])=>{const button=$(buttonId);if(button){button.classList.toggle('hidden',sectionId!==panelId);button.style.display=sectionId===panelId?'inline-flex':'none';}});
       window.scrollTo({top:0,behavior:'smooth'});
       if(sectionId==='timerPanel')loadTimers();
       if(sectionId==='teamGeneratorPanel'&&currentProfile?.role!=='admin'){showSection('homeScreen',false);return;}
@@ -3402,14 +3402,21 @@
     let disciplineRows=[];
     function renderDisciplineHistory(){
       const root=$('disciplineHistoryList');if(!root)return;
-      const activeType=document.querySelector('[data-discipline-type].active')?.dataset.disciplineType||'all';
-      const query=String($('disciplineSearch')?.value||'').trim().toLocaleLowerCase('ru-RU');
+      const activeType=document.querySelector('#disciplineTypeFilters [data-discipline-type].active')?.dataset.disciplineType||'all';
+      const normalizeDisciplineText=value=>String(value??'').toLocaleLowerCase('ru-RU').replace(/ё/g,'е').replace(/[\\s_./-]+/g,' ').trim();
+      const query=normalizeDisciplineText($('disciplineSearch')?.value);
+      const classifyDisciplineType=value=>{
+        const t=normalizeDisciplineText(value);
+        if(/шб|штраф|начислен|списан|денежн/.test(t))return 'Штраф';
+        if(/дисквал/.test(t))return 'Дисквалификация';
+        return t;
+      };
       const filtered=disciplineRows.filter(row=>{
-        const rawType=String(row.penalty_type||'').trim().toLocaleLowerCase('ru-RU').replace(/ё/g,'е');
-        const type=/шб|штраф|начислен|списан/.test(rawType)?'Штраф':/дисквал/.test(rawType)?'Дисквалификация':row.penalty_type;
-        const hay=[...(Array.isArray(row.players)?row.players:[row.players||'']),row.reason||'',row.penalty_type||''].join(' ').toLocaleLowerCase('ru-RU');
+        const type=classifyDisciplineType(row.penalty_type);
+        const playerText=Array.isArray(row.players)?row.players.join(' '):String(row.players??'');
+        const hay=normalizeDisciplineText([playerText,row.reason,row.penalty_type,row.quantity].join(' '));
         const wanted=activeType==='ШБ'?'Штраф':activeType;
-        return (activeType==='all'||type===wanted)&&(!query||hay.includes(query));
+        return (activeType==='all'||type===classifyDisciplineType(wanted))&&(!query||hay.includes(query));
       });
       root.replaceChildren();
       if(!filtered.length){root.textContent=disciplineRows.length?'По выбранным условиям записей нет.':'История пока пуста.';return;}

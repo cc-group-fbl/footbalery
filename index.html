@@ -2441,13 +2441,23 @@
         const seenHeaders={};
         const headers=rawHeaders.map(header=>{const count=seenHeaders[header]||0;seenHeaders[header]=count+1;return count?header+'.'+count:header;});
         const eventIndex=headers.findIndex(x=>['мероприятие','турнир/мероприятие','турнир'].includes(normProtocolHeader(x)));
+        const eventTypeIndex=headers.findIndex(x=>normProtocolHeader(x)==='вид события');
+        const playerIndex=headers.findIndex(x=>normProtocolHeader(x)==='лдуч фбл в есб');
+        const teamIndex=headers.findIndex(x=>normProtocolHeader(x)==='команда');
         if(eventIndex<0)throw new Error('Не найден столбец «Мероприятие», «Турнир/Мероприятие» или «Турнир».');
+        if(eventTypeIndex<0)throw new Error('Не найден столбец «Вид события». Проверь выгрузку библиотеки «ПРОТОКОЛ».');
+        if(playerIndex<0)throw new Error('Не найден столбец игрока «ЛДУЧ ФБЛ В ЕСБ». Импорт отменён, чтобы не заменить рабочую статистику неполным файлом.');
+        if(teamIndex<0)throw new Error('Не найден столбец «КОМАНДА». Импорт отменён, чтобы не потерять распределение статистики по командам.');
         const records=rows.slice(1).map(row=>{
           const item={};headers.forEach((header,index)=>{item[header]=row[index]??'';});
           item['Мероприятие']=String(row[eventIndex]??'').trim();
+          item['Вид события']=String(row[eventTypeIndex]??'').trim();
+          item['ЛДУЧ ФБЛ В ЕСБ']=String(row[playerIndex]??'').trim();
+          item['КОМАНДА']=String(row[teamIndex]??'').trim();
           if(!item['Событие']&&item['Конкретное событие'])item['Событие']=item['Конкретное событие'];
           return item;
         });
+        if(!records.some(x=>x['Мероприятие']&&x['Вид события']))throw new Error('В файле нет записей с заполненными полями «Мероприятие» и «Вид события». Текущая статистика не изменена.');
         const tournaments=new Set(records.map(x=>String(x['Мероприятие']||'').trim()).filter(Boolean));
         const summary='Строк: '+records.length+' · турниров: '+tournaments.size+' · без турнира: '+records.filter(x=>!String(x['Мероприятие']||'').trim()).length;
         if(!confirm('Полностью заменить текущую выгрузку протокола? '+summary+'. Список турниров на сайте будет построен по полю «Мероприятие».')){status.textContent='Импорт отменён.';return;}

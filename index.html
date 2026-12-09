@@ -4998,7 +4998,7 @@
             for(let i=0;i<players.length;i++){
               const p=players[i];
               if(!p.last_name||!p.first_name||!Number.isInteger(p.number)||p.number<0||p.number>99||!p.position){state.textContent='Проверь данные игрока №'+(i+1)+': нужны фамилия, имя, игровой номер и позиция.';return;}
-              if(!p.is_member&&(!p.phone||p.phone.replace(/\\D/g,'').length<7)){state.textContent='Укажи корректный телефон для игрока №'+(i+1),;return;}
+              if(!p.is_member&&(!p.phone||p.phone.replace(/\\D/g,'').length<7)){state.textContent='Укажи корректный телефон для игрока №'+(i+1);return;}
             }
             save.disabled=true;save.textContent='СОХРАНЯЕМ…';state.textContent='';
             try{

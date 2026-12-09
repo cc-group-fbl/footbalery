@@ -87,10 +87,11 @@ begin
     raise exception 'Этот протокол предназначен только для матчей Д×Г.';
   end if;
 
-  if p_players is null
-     or jsonb_typeof(p_players) <> 'array'
-     or jsonb_array_length(p_players) < 1
-     or jsonb_array_length(p_players) > 30 then
+  if p_players is null or jsonb_typeof(p_players) <> 'array' then
+    raise exception 'Состав должен быть передан в виде списка игроков.';
+  end if;
+
+  if jsonb_array_length(p_players) < 1 or jsonb_array_length(p_players) > 30 then
     raise exception 'В составе должно быть от 1 до 30 игроков.';
   end if;
 

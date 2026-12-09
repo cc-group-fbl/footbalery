@@ -2791,11 +2791,15 @@
           else season.warnings.push('Техническое поражение без указанной команды: '+date);
           return;
         }
-        if(kind==='гол'){season.totals.goals+=q;if(team==='home')match.goals_home+=q;if(team==='away')match.goals_away+=q;}
+        if(kind==='гол'||kind==='забитый пенальти'){
+          season.totals.goals+=q;
+          if(team==='home')match.goals_home+=q;
+          if(team==='away')match.goals_away+=q;
+          if(kind==='забитый пенальти')season.totals.penalties_scored+=q;
+        }
         else if(kind==='автогол'){season.totals.own_goals+=q;if(team==='home')match.own_goals_away+=q;if(team==='away')match.own_goals_home+=q;}
         else if(kind==='желтая карточка'||kind==='жёлтая карточка'){season.totals.yellow_cards+=q;if(!team)seasonWarnings[seasonKey].missingTeamCards+=q;}
         else if(kind==='красная карточка'){season.totals.red_cards+=q;if(!team)warnings.missingTeamCards+=q;}
-        else if(kind==='забитый пенальти'){season.totals.penalties_scored+=q;}
         else if(kind==='незабитый пенальти'){season.totals.penalties_missed+=q;}
         else if(kind==='лучший игрок дня / матча'){season.totals.mvp+=q;}
         else return;
@@ -2804,11 +2808,11 @@
           return;
         }
         const p=addPlayer(season,playerName);if(!p)return;p.teams[team]=true;
-        if(kind==='гол')p.goals+=q;
-        else if(kind==='автогол')p.own_goals+=q;
+        if(kind==='гол'||kind==='забитый пенальти')p.goals+=q;
+        if(kind==='автогол')p.own_goals+=q;
         else if(kind==='желтая карточка'||kind==='жёлтая карточка')p.yellow_cards+=q;
         else if(kind==='красная карточка')p.red_cards+=q;
-        else if(kind==='забитый пенальти')p.penalties_scored+=q;
+        if(kind==='забитый пенальти')p.penalties_scored+=q;
         else if(kind==='незабитый пенальти')p.penalties_missed+=q;
         else if(kind==='лучший игрок дня / матча')p.mvp+=q;
       });

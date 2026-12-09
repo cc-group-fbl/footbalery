@@ -3752,7 +3752,7 @@
         else if(panel==='protocolsPanel')await loadRefereeProtocols();
       };
       if(!cachedProfile){
-        await loadInitialSection();
+        try{await loadInitialSection();}catch(initialSectionError){console.warn('Не удалось загрузить стартовый раздел; продолжаем загрузку кабинета:',initialSectionError);}
         const homeLoads=navigator.onLine?[loadPlayerCard(profile.player_id),loadMatchOptions(),loadMyApplications(),loadPoll()]:[loadPlayerCard(profile.player_id)];
         Promise.allSettled(homeLoads).then(results=>results.filter(x=>x.status==='rejected').forEach(x=>console.warn('Ошибка загрузки главной:',x.reason)));
         return;

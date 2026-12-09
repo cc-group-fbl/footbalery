@@ -4700,7 +4700,7 @@
         showImportStage('Проверяем '+records.length+' строк и сверяем с расписанием…');
         const requests=[
           sb.from('schedule_events').select('id,details').in('id',allIds),
-          matchIds.length?sb.from('matches').select('id,schedule_id,is_open,protocol_data').in('schedule_id',matchIds):Promise.resolve({data:[],error:null}),
+          matchIds.length?sb.from('matches').select('id,schedule_id,is_open,protocol_data,registration_deadline,score_home,score_away').in('schedule_id',matchIds):Promise.resolve({data:[],error:null}),
           needsAutoAssign?sb.from('profiles').select('user_id,first_name,last_name,username'):Promise.resolve({data:[],error:null})
         ];
         const [eventsResult,matchesResult,profilesResult]=await Promise.all(requests);
@@ -4723,6 +4723,12 @@
           const existing=oldMatches.get(String(item.id));
           const payload={title:item.title,match_date:item.event_date,match_time:item.event_time,location:item.location||'',tournament:item.tournament,description:item.description,is_open:item.scheduled,home_players:item.home_players,away_players:item.away_players};
           if(item.hasScore){payload.score_home=item.score_home;payload.score_away=item.score_away;}
+          else if(existing){payload.score_home=existing.score_home;payload.score_away=existing.score_away;}
+          // Поля, которых нет в CSV, нельзя затирать при повторном импорте.
+          if(existing){
+            payload.registration_deadline=existing.registration_deadline??null;
+            payload.protocol_data=existing.protocol_data??null;
+          }
           if(item.main_referee)payload.protocol_data={...(existing?.protocol_data||{}),main_referee:item.main_referee};
           return {item,existing,payload};
         };

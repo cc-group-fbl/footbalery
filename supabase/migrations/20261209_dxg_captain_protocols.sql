@@ -73,7 +73,16 @@ begin
     raise exception 'Не указан матч.';
   end if;
 
-  select m.tournament
+  select coalesce(
+      (
+        select se.tournament
+        from public.schedule_events se
+        where se.match_id::text = m.id::text
+        order by se.event_date desc
+        limit 1
+      ),
+      m.tournament
+    )
     into v_tournament
   from public.matches m
   where m.id::text = p_match_id

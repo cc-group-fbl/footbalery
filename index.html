@@ -640,7 +640,7 @@
         <div id="scheduleList" style="margin-top:14px"><div class="muted">Загрузка расписания…</div></div>
       </section>
       <button type="button" class="small-btn section-back hidden" id="captainBackButton">← На главный экран</button>
-      <section id="captainPanel" class="vote-box hidden"><h2 data-section-panel-title="captain">КАПИТАН</h2><div class="muted" id="captainTeamLabel"></div><div id="captainTeamBalance" style="margin:12px 0;padding:14px;border:1px solid var(--border-color);border-radius:12px;background:rgba(255,255,255,.04)"><div class="muted">БАЛАНС КОМАНДЫ</div><div id="captainTeamBalanceValue" style="font-size:30px;font-weight:900;color:var(--accent-text);margin:4px 0">— FC</div><div id="captainTeamBalanceDate" class="muted">По данным последней загруженной выгрузки CSV</div></div><div id="captainApplications" class="muted" style="margin-top:12px"></div></section>
+      <section id="captainPanel" class="vote-box hidden"><h2 data-section-panel-title="captain">КАПИТАН</h2><div class="muted" id="captainTeamLabel"></div><div id="captainTeamBalance" style="margin:12px 0;padding:14px;border:1px solid var(--border-color);border-radius:12px;background:rgba(255,255,255,.04)"><div class="muted">БАЛАНС КОМАНДЫ</div><div id="captainTeamBalanceValue" style="font-size:30px;font-weight:900;color:var(--accent-text);margin:4px 0">— FC</div><div id="captainTeamBalanceDate" class="muted">По данным последней загруженной выгрузки CSV</div></div><section id="captainDxgProtocol" class="admin-section" style="margin:14px 0"><h3 style="margin:0 0 6px">📋 ЭЛЕКТРОННЫЙ ПРОТОКОЛ Д×Г</h3><div class="muted" style="text-align:left">Заполни состав своей команды на матч. Для каждого игрока укажи фамилию, имя, игровой номер и позицию. Если игрок не состоит в «Футболёрах», добавь его телефон.</div><div id="captainDxgProtocolList" style="margin-top:12px"><div class="muted">Загрузка матчей Д×Г…</div></div></section><div id="captainApplications" class="muted" style="margin-top:12px"></div></section>
       <button type="button" class="small-btn section-back hidden" id="voteBackButton">← На главный экран</button>
       <section id="votePanel" class="vote-box hidden" style="margin-top:16px;">
         <h2 data-section-panel-title="vote">ГОЛОСОВАНИЕ</h2><div class="muted" style="text-align:left;padding:9px 11px;border-left:3px solid var(--accent-text);margin:8px 0 12px">Выбери вариант и подтверди голос. Если опрос уже завершён, отправить ответ не получится.</div><div id="pollContent" class="muted">Загрузка активного голосования...</div><div id="voteMessage" class="message"></div>
@@ -4467,7 +4467,7 @@
     let scheduleFilters={tournament:'',from:'',to:''};
     const scheduleImageSelection=new Set();
     function addScheduleImagePicker(item,card){
-      if(item.type!=='match')return;
+      if(currentProfile?.role!=='admin'||item.type!=='match')return;
       const label=document.createElement('label');
       label.className='candidate';
       label.style.cssText='display:flex;align-items:center;gap:8px;margin:8px 0;padding:8px 10px;border:1px solid var(--border-color);border-radius:9px';
@@ -4934,6 +4934,83 @@
     }
     function normalizeTeamName(value){
       return String(value||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLocaleLowerCase('ru').replace(/ё/g,'е').replace(/^\s*фк\s*/i,'').replace(/\s+/g,' ').trim();
+    }
+    function isDxgScheduleRow(row){
+      const value=String(row?.tournament||'').trim().toLocaleLowerCase('ru').replace(/ё/g,'е');
+      return value==='dxg'||/д\\s*[×xх]\\s*г|деревенские.*городские/.test(value);
+    }
+    function createCaptainRosterPlayer(data={},index=0){
+      const row=document.createElement('div');
+      row.className='admin-section';
+      row.style.cssText='display:grid;gap:7px;margin:8px 0;padding:10px';
+      const title=document.createElement('div');title.style.fontWeight='800';title.textContent='Игрок '+(index+1);row.appendChild(title);
+      const grid=document.createElement('div');grid.style.cssText='display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px';
+      const makeInput=(placeholder,value,type='text')=>{const input=document.createElement('input');input.className='field';input.placeholder=placeholder;input.value=value??'';input.type=type;input.required=true;if(type==='number'){input.min='0';input.max='99';input.step='1';}grid.appendChild(input);return input;};
+      const lastName=makeInput('Фамилия',data.last_name);
+      const firstName=makeInput('Имя',data.first_name);
+      const number=makeInput('Игровой номер',data.number,'number');
+      const position=makeInput('Позиция на поле',data.position);
+      row.appendChild(grid);
+      const memberLabel=document.createElement('label');memberLabel.className='candidate';memberLabel.style.cssText='display:flex;align-items:center;gap:8px';
+      const member=document.createElement('input');member.type='checkbox';member.checked=data.is_member!==false;
+      const memberText=document.createElement('span');memberText.textContent='Состоит в Футболёрах';
+      memberLabel.append(member,memberText);row.appendChild(memberLabel);
+      const phone=document.createElement('input');phone.className='field';phone.type='tel';phone.placeholder='Номер телефона игрока';phone.value=data.phone||'';phone.required=!member.checked;phone.hidden=member.checked;row.appendChild(phone);
+      member.addEventListener('change',()=>{phone.hidden=member.checked;phone.required=!member.checked;if(member.checked)phone.value='';});
+      const remove=document.createElement('button');remove.type='button';remove.className='small-btn';remove.textContent='Убрать игрока';remove.addEventListener('click',()=>row.remove());row.appendChild(remove);
+      row.getPlayerData=()=>({last_name:lastName.value.trim(),first_name:firstName.value.trim(),number:Number(number.value),position:position.value.trim(),is_member:member.checked,phone:member.checked?null:phone.value.trim()});
+      return row;
+    }
+    async function loadCaptainDxgProtocols(){
+      const root=$('captainDxgProtocolList');
+      if(!root||!sb||currentProfile?.role!=='captain')return;
+      root.textContent='Загружаем матчи Д×Г…';
+      const team=String(currentProfile.captain_team||'').trim();
+      if(!team){root.textContent='Сначала администратор должен назначить капитану команду.';return;}
+      try{
+        const rows=await getScheduleRows();
+        const today=(()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');})();
+        const matches=(rows||[]).filter(row=>row.type==='match'&&row.match_id&&isDxgScheduleRow(row)&&String(row.event_date||'').slice(0,10)>=today);
+        root.replaceChildren();
+        if(!matches.length){root.textContent='Предстоящих матчей Д×Г пока нет.';return;}
+        const ids=matches.map(row=>String(row.match_id));
+        const {data:submissions,error}=await sb.from('dxg_captain_protocols').select('id,match_id,team,players,status,updated_at').eq('captain_user_id',currentUser.id).in('match_id',ids);
+        if(error)throw error;
+        const byMatch=new Map((submissions||[]).map(item=>[String(item.match_id),item]));
+        matches.forEach(match=>{
+          const existing=byMatch.get(String(match.match_id));
+          const card=document.createElement('article');card.style.cssText='padding:12px;margin:10px 0;border:1px solid var(--border-color);border-radius:12px';
+          const heading=document.createElement('div');heading.style.cssText='font-weight:900;line-height:1.45';heading.textContent=match.title||'Матч Д×Г';card.appendChild(heading);
+          const meta=document.createElement('div');meta.className='muted';meta.style.margin='4px 0 10px';meta.textContent=[scheduleDateLabel(match.event_date),match.event_time?String(match.event_time).slice(0,5):'',match.location||''].filter(Boolean).join(' · ')+' · Команда: '+team;card.appendChild(meta);
+          const form=document.createElement('form');form.style.cssText='display:grid;gap:8px';
+          const playersRoot=document.createElement('div');
+          const initial=Array.isArray(existing?.players)&&existing.players.length?existing.players:[{}];
+          initial.forEach((player,index)=>playersRoot.appendChild(createCaptainRosterPlayer(player,index)));
+          const add=document.createElement('button');add.type='button';add.className='small-btn';add.textContent='＋ Добавить игрока';
+          add.addEventListener('click',()=>playersRoot.appendChild(createCaptainRosterPlayer({},playersRoot.children.length)));
+          const save=document.createElement('button');save.type='submit';save.className='action-btn';save.textContent=existing?'СОХРАНИТЬ ИЗМЕНЕНИЯ':'ОТПРАВИТЬ СОСТАВ';
+          const state=document.createElement('div');state.className='message';state.setAttribute('aria-live','polite');
+          form.append(playersRoot,add,save,state);
+          form.addEventListener('submit',async event=>{
+            event.preventDefault();
+            const players=[...playersRoot.children].filter(node=>typeof node.getPlayerData==='function').map(node=>node.getPlayerData());
+            if(!players.length){state.textContent='Добавь хотя бы одного игрока.';return;}
+            for(let i=0;i<players.length;i++){
+              const p=players[i];
+              if(!p.last_name||!p.first_name||!Number.isInteger(p.number)||p.number<0||p.number>99||!p.position){state.textContent='Проверь данные игрока №'+(i+1)+': нужны фамилия, имя, игровой номер и позиция.';return;}
+              if(!p.is_member&&(!p.phone||p.phone.replace(/\\D/g,'').length<7)){state.textContent='Укажи корректный телефон для игрока №'+(i+1),;return;}
+            }
+            save.disabled=true;save.textContent='СОХРАНЯЕМ…';state.textContent='';
+            try{
+              const {error:saveError}=await sb.rpc('save_dxg_captain_protocol',{p_match_id:String(match.match_id),p_players:players});
+              if(saveError)throw saveError;
+              state.textContent='Состав сохранён и отправлен. Его можно изменить до начала матча.';
+              save.textContent='СОХРАНИТЬ ИЗМЕНЕНИЯ';
+            }catch(error){state.textContent='Не удалось сохранить состав: '+(error.message||error);save.disabled=false;save.textContent=existing?'СОХРАНИТЬ ИЗМЕНЕНИЯ':'ОТПРАВИТЬ СОСТАВ';}
+          });
+          card.appendChild(form);root.appendChild(card);
+        });
+      }catch(error){root.textContent='Не удалось загрузить электронные протоколы: '+(error.message||error);}
     }
     async function loadCaptainTeamBalance(team){
       const value=$('captainTeamBalanceValue'),date=$('captainTeamBalanceDate');
@@ -5479,7 +5556,7 @@
     $('downloadScheduleTemplateButton')?.addEventListener('click',downloadScheduleCSVTemplate);
     $('deleteAllScheduleButton')?.addEventListener('click',deleteAllSchedule);
     $('openMatchesButton').addEventListener('click',async()=>{showSection('matchesPanel');await loadMatchOptions();await loadMyApplications();});
-    $('openCaptainButton').addEventListener('click',async()=>{showSection('captainPanel');await loadCaptainApplications();});
+    $('openCaptainButton').addEventListener('click',async()=>{showSection('captainPanel');await Promise.all([loadCaptainApplications(),loadCaptainDxgProtocols()]);});
     $('matchesBackButton').addEventListener('click',()=>showSection('homeScreen'));$('captainBackButton').addEventListener('click',()=>showSection('homeScreen'));
     function applySeasonTheme(theme) {
       const themes=['spring','summer','autumn','winter'];

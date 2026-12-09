@@ -2713,11 +2713,20 @@
 
     let dgStatisticsCache=[];
     let activeDgStatisticsSeason='2026/2027';
+    function detectCsvDelimiter(source){
+      const first=String(source||'').replace(/^\uFEFF/,'').split(/\r?\n/,1)[0]||'';
+      const counts={',':0,';':0,'\t':0};let quoted=false;
+      for(let i=0;i<first.length;i++){
+        const ch=first[i];
+        if(ch==='"'&&quoted&&first[i+1]==='"'){i++;continue;}
+        if(ch==='"'){quoted=!quoted;continue;}
+        if(!quoted&&Object.prototype.hasOwnProperty.call(counts,ch))counts[ch]++;
+      }
+      return Object.entries(counts).sort((a,b)=>b[1]-a[1])[0][0];
+    }
     function parseDgCsvRows(source){
       const text=String(source||'').replace(/^\uFEFF/,'');
-      const first=text.split(/\r?\n/,1)[0]||'';
-      const counts={',':(first.match(/,/g)||[]).length,';':(first.match(/;/g)||[]).length,'\t':(first.match(/\t/g)||[]).length};
-      const delimiter=Object.entries(counts).sort((a,b)=>b[1]-a[1])[0][0];
+      const delimiter=detectCsvDelimiter(text);
       const rows=[];let row=[],value='',quoted=false;
       for(let i=0;i<text.length;i++){
         const ch=text[i];
@@ -4152,9 +4161,7 @@
 
     function parseScheduleCSV(source){
       source=String(source||'').replace(/^\uFEFF/,'');
-      const firstLine=(source.split(/\r?\n/,1)[0]||'');
-      const counts={',':(firstLine.match(/,/g)||[]).length,';':(firstLine.match(/;/g)||[]).length,'\t':(firstLine.match(/\t/g)||[]).length};
-      const delimiter=Object.entries(counts).sort((a,b)=>b[1]-a[1])[0][0];
+      const delimiter=detectCsvDelimiter(source);
       const rows=[];let row=[],cell='',quoted=false;
       const saveParsedRow=()=>{
         row.push(cell);

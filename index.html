@@ -2735,7 +2735,7 @@
       const seasons={};const warnings={unknownSeason:0};const seasonWarnings={};
       const norm=x=>String(x||'').trim().toLocaleLowerCase('ru').replace(/ё/g,'е').replace(/\s+/g,' ');
       const validSeason=raw=>{const m=String(raw||'').match(/д\s*[×xх]\s*г\s*(20\d{2}\/20\d{2})/i);return m?m[1]:null;};
-      const dateTime=value=>{const m=String(value||'').match(/^(\d{1,2})[.\/-](\d{1,2})[.\/-](\d{4})$/);return m?Date.UTC(Number(m[3]),Number(m[2])-1,Number(m[1])):0;};
+      const dateTime=value=>{const raw=String(value||'').trim();let m=raw.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/);if(m)return Date.UTC(Number(m[1]),Number(m[2])-1,Number(m[3]));m=raw.match(/^(\d{1,2})[.\/-](\d{1,2})[.\/-](\d{4})$/);return m?Date.UTC(Number(m[3]),Number(m[2])-1,Number(m[1])):0;};
       const teamKey=value=>{const v=norm(value);return v==='фк деревенские'?'home':v==='фк городские'?'away':null;};
       const ensureSeason=key=>{if(!seasonWarnings[key])seasonWarnings[key]={blankEvent:0,missingTeamCards:0,invalidQuantity:0,missingLineupMatchRefs:0};return seasons[key]||(seasons[key]={season:key,source_rows:0,matchesByDate:{},playersByName:{},warnings:[],totals:{goals:0,own_goals:0,yellow_cards:0,red_cards:0,penalties_scored:0,penalties_missed:0,mvp:0}});};
       const addPlayer=(season,name)=>{const key=norm(name);if(!key)return null;const store=season.playersByName;return store[key]||(store[key]={name:String(name).trim(),goals:0,own_goals:0,yellow_cards:0,red_cards:0,penalties_scored:0,penalties_missed:0,mvp:0,matches:0,matchIds:{},teams:{}});};
@@ -2745,7 +2745,11 @@
         if(!seasonKey){warnings.unknownSeason++;return;}
         const season=ensureSeason(seasonKey);season.source_rows++;
         const date=String(r[dateCol]||'').trim();if(!date){season.warnings.push('Строка '+(rowIndex+2)+': нет даты матча.');return;}
-        const match=season.matchesByDate[date]||(season.matchesByDate[date]={date,sort_date:dateTime(date),goals_home:0,goals_away:0,own_goals_home:0,own_goals_away:0,technical_loss_team:null,has_lineups:false});
+        const matchRef=matchRefCol>=0?String(r[matchRefCol]||'').trim():'';
+        // Если Memento выгружает идентификатор/название матча, используем его:
+        // несколько матчей одного дня больше не склеиваются в один результат.
+        const matchKey=matchRef?'ref:'+norm(matchRef):'date:'+date;
+        const match=season.matchesByDate[matchKey]||(season.matchesByDate[matchKey]={date,match_ref:matchRef||null,sort_date:dateTime(date),goals_home:0,goals_away:0,own_goals_home:0,own_goals_away:0,technical_loss_team:null,has_lineups:false});
         const rawQuantity=String(r[quantityCol]??'').trim().replace(',','.');
         const quantity=rawQuantity===''?1:Number(rawQuantity);
         if(!Number.isFinite(quantity)||quantity<0){seasonWarnings[seasonKey].invalidQuantity++;return;}
@@ -2755,11 +2759,10 @@
         const kind=norm(event);
         if(kind==='состав команды'){
           match.has_lineups=true;
-          const matchRef=matchRefCol>=0?String(r[matchRefCol]||'').trim():'';
           if(!matchRef)seasonWarnings[seasonKey].missingLineupMatchRefs++;
           if(team&&playerName&&matchRef){
             playerName.split(',').map(x=>x.trim()).filter(Boolean).forEach(name=>{
-              const p=addPlayer(season,name);if(p){p.matchIds[matchRef]=true;p.teams[team]=true;}
+              const p=addPlayer(season,name);if(p){p.matchIds[matchKey]=true;p.teams[team]=true;}
             });
           }
           return;

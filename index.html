@@ -5035,7 +5035,7 @@
             try{
               const {error:saveError}=await sb.rpc('save_dxg_captain_protocol',{p_match_id:String(match.match_id),p_players:players});
               if(saveError)throw saveError;
-              state.textContent='Состав сохранён и отправлен. Его можно изменить до начала матча.';
+              state.textContent='Состав сохранён и отправлен. При необходимости его можно изменить повторной отправкой.';
               save.textContent='СОХРАНИТЬ ИЗМЕНЕНИЯ';
             }catch(error){state.textContent='Не удалось сохранить состав: '+(error.message||error);save.disabled=false;save.textContent=existing?'СОХРАНИТЬ ИЗМЕНЕНИЯ':'ОТПРАВИТЬ СОСТАВ';}
           });

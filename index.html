@@ -699,14 +699,19 @@
         <section class="admin-section" style="border-color:rgba(0,210,255,.35);background:linear-gradient(135deg,rgba(0,160,220,.10),rgba(255,255,255,.02))">
           <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap">
             <div><h3 style="font-size:16px;margin:0">🔔 Последние события</h3><div class="muted" style="margin:4px 0 0">Новые участники, голоса и заявки на матчи</div></div>
-            <button type="button" id="refreshAdminActivity" class="small-btn">↻ ОБНОВИТЬ</button>
+            <div style="display:flex;gap:6px;flex-wrap:wrap">
+              <button type="button" id="toggleAdminActivity" class="small-btn" aria-expanded="true" aria-controls="adminActivityContent">СВЕРНУТЬ</button>
+              <button type="button" id="refreshAdminActivity" class="small-btn">↻ ОБНОВИТЬ</button>
+            </div>
           </div>
+          <div id="adminActivityContent">
           <div id="adminActivitySummary" style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;margin:12px 0">
             <div class="muted" style="padding:10px;border:1px solid #ffffff22;border-radius:10px;text-align:center">Регистрации<br><strong>—</strong></div>
             <div class="muted" style="padding:10px;border:1px solid #ffffff22;border-radius:10px;text-align:center">Голоса<br><strong>—</strong></div>
             <div class="muted" style="padding:10px;border:1px solid #ffffff22;border-radius:10px;text-align:center">Заявки<br><strong>—</strong></div>
           </div>
           <div id="adminActivityList" aria-live="polite"><div class="muted">Загрузка событий…</div></div>
+          </div>
         </section>
         <div class="muted" style="padding:10px;border:1px solid rgba(255,210,31,.35);border-radius:10px;margin:10px 0">
         Важно: срок голосования должен проверяться на стороне Supabase. Проверка только в браузере не защищает от изменения часов устройства; для полной защиты нужна серверная проверка срока и уникальности голоса.
@@ -1341,6 +1346,18 @@
         root.textContent='Не удалось загрузить события: '+(error?.message||'ошибка Supabase');
       }finally{if(refresh)refresh.disabled=false;}
     }
+    const adminActivityContent=$('adminActivityContent'),toggleAdminActivity=$('toggleAdminActivity');
+    const setAdminActivityCollapsed=collapsed=>{
+      if(!adminActivityContent||!toggleAdminActivity)return;
+      adminActivityContent.hidden=collapsed;
+      toggleAdminActivity.textContent=collapsed?'РАЗВЕРНУТЬ':'СВЕРНУТЬ';
+      toggleAdminActivity.setAttribute('aria-expanded',String(!collapsed));
+      try{localStorage.setItem('footbalery_admin_activity_collapsed',collapsed?'1':'0');}catch(error){}
+    };
+    let adminActivityCollapsed=false;
+    try{adminActivityCollapsed=localStorage.getItem('footbalery_admin_activity_collapsed')==='1';}catch(error){}
+    setAdminActivityCollapsed(adminActivityCollapsed);
+    toggleAdminActivity?.addEventListener('click',()=>setAdminActivityCollapsed(!adminActivityContent.hidden));
     $('refreshAdminActivity')?.addEventListener('click',loadAdminActivity);
 
     let adminPanelLoaded=false, adminPanelLoading=false;

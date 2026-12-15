@@ -648,6 +648,34 @@
       <button type="button" class="small-btn section-back hidden" id="newsBackButton">← На главный экран</button>
       <section id="newsPanel" class="vote-box hidden">
         <div class="topline"><h2 style="margin:0;text-align:left" data-section-panel-title="news">НОВОСТИ</h2></div><div class="muted" style="text-align:left;padding:9px 11px;border-left:3px solid var(--accent-text);margin:8px 0 12px">Новые объявления появляются здесь. Можно искать по словам или переключаться между вкладками.</div>
+        <section id="newsAdminEditor" class="admin-section hidden" style="margin:14px 0">
+          <details class="admin-section" open>
+        <summary>📰 Новости и информационные сообщения</summary>
+        <h3 style="font-size:14px;margin:18px 0 8px">Новости и информационные сообщения</h3>
+        <div class="muted">Настройте, кому будет видна новость. При публикации уведомления внутри сайта отправятся только выбранной аудитории.</div>
+        <form id="createNewsForm" style="margin-top:12px">
+          <label class="muted" style="display:block;text-align:left;margin-top:12px">Кому будет видна новость?</label>
+          <label class="candidate"><input type="radio" name="newsAudience" value="all" checked><span style="font-size:13px">Всем участникам сообщества</span></label>
+          <label class="candidate"><input type="radio" name="newsAudience" value="selected"><span style="font-size:13px">Только выбранным пользователям</span></label>
+          <div id="newsRecipientsWrap" class="hidden" style="margin:10px 0;padding:10px;border:1px solid rgba(255,255,255,.12);border-radius:10px"><div style="display:flex;gap:8px;margin-bottom:8px"><button type="button" id="selectAllNewsRecipients" class="small-btn">Выбрать всех</button><button type="button" id="clearNewsRecipients" class="small-btn">Снять выбор</button></div><div id="newsRecipientsList" class="muted" style="text-align:left">Загрузка пользователей…</div></div>
+          <label class="muted" style="display:block;text-align:left;margin-top:12px">Когда отправить?</label>
+          <label class="candidate"><input type="radio" name="newsDelivery" value="now" checked><span style="font-size:13px">Опубликовать сейчас</span></label>
+          <label class="candidate"><input type="radio" name="newsDelivery" value="scheduled"><span style="font-size:13px">Отложенная отправка</span></label>
+          <div id="newsScheduleWrap" class="hidden"><label class="muted" for="newsScheduledAt">Дата и время публикации<input id="newsScheduledAt" class="field" type="datetime-local"></label><div class="muted" style="text-align:left">Время указывается по часовому поясу устройства администратора. Отложенные новости публикуются автоматически.</div></div>
+          <label class="muted" for="newsVkUrl">Ссылка на публикацию ВКонтакте (необязательно)</label><input id="newsVkUrl" class="field" type="url" placeholder="https://vk.ru/wall-…"><div class="muted" style="text-align:left;margin:4px 0 10px">Вставь ссылку, скопируй текст публикации в поля ниже и при необходимости добавь фото. На сайте появится пометка ВК и ссылка на оригинал.</div>
+          <label class="muted" for="newsTitle">Заголовок новости</label><input id="newsTitle" class="field" maxlength="180" placeholder="Например: Изменение расписания" required>
+          <label class="muted" for="newsBody">Текст сообщения</label><textarea id="newsBody" class="field" rows="5" maxlength="8000" placeholder="Введите текст новости…" required style="resize:vertical"></textarea>
+          <label class="muted" for="newsImage">Ссылка на изображение (необязательно)</label><input id="newsImage" class="field" type="url" placeholder="https://…">
+          <label class="muted" for="newsAttachmentFiles">Прикрепить файлы (до 25 МБ каждый)</label><input id="newsAttachmentFiles" class="field" type="file" multiple>
+          <div id="newsEditWrap" class="hidden" style="margin:10px 0;padding:10px;border:1px solid rgba(255,255,255,.14);border-radius:10px"><div style="font-size:12px;font-weight:800;margin-bottom:6px">ТЕКУЩИЕ ВЛОЖЕНИЯ — отметь файлы для удаления</div><div id="newsEditAttachments"></div><button type="button" id="cancelNewsEdit" class="small-btn" style="width:100%;margin-top:8px">ОТМЕНИТЬ РЕДАКТИРОВАНИЕ</button></div>
+          <button id="publishNewsButton" class="action-btn" type="submit">ОПУБЛИКОВАТЬ НОВОСТЬ</button>
+        </form>
+        <div id="createNewsMessage" class="message"></div>
+        <div id="adminNewsList" style="margin-top:12px"></div>
+        <h3 style="font-size:13px;margin:18px 0 8px">🕒 Запланированные публикации</h3>
+        <div id="scheduledNewsList" class="muted" style="text-align:left">Загрузка…</div>
+        </details>
+        </section>
         <input id="newsSearchInput" class="field" type="search" placeholder="Поиск по заголовку и тексту новостей…" autocomplete="off" aria-label="Поиск по новостям">
         <div id="newsSearchStatus" class="muted" style="text-align:left;min-height:0;margin:0"></div>
         <div id="newsTabs" class="news-tabs" role="tablist" aria-label="Публикации сообщества"></div>
@@ -687,7 +715,6 @@
           <button type="button" class="admin-tab active" data-admin-tab="matches" role="tab" aria-selected="true">⚽ Матчи</button>
           <button type="button" class="admin-tab" data-admin-tab="stats" role="tab" aria-selected="false">📊 Статистика</button>
           <button type="button" class="admin-tab" data-admin-tab="polls" role="tab" aria-selected="false">🗳️ Опросы</button>
-          <button type="button" class="admin-tab" data-admin-tab="news" role="tab" aria-selected="false">📰 Новости</button>
           <button type="button" class="admin-tab" data-admin-tab="users" role="tab" aria-selected="false">👤 Участники</button>
           <button type="button" class="admin-tab" data-admin-tab="design" role="tab" aria-selected="false">🎨 Оформление</button>
           <button type="button" class="admin-tab" data-admin-tab="logins" role="tab" aria-selected="false">🔐 Входы</button>
@@ -786,31 +813,6 @@
           <h3 style="font-size:14px;margin:18px 0 8px">Устройства участников</h3>
           <div class="muted">Здесь отображаются устройства и браузеры для голосов, отправленных после обновления сайта. Старые голоса не содержат этих данных.</div>
           <div id="adminVoteDetails"></div>
-        </details></div><div class="admin-tab-panel" data-admin-panel="news" hidden><details class="admin-section" open>
-        <summary>📰 Новости и информационные сообщения</summary>
-        <h3 style="font-size:14px;margin:18px 0 8px">Новости и информационные сообщения</h3>
-        <div class="muted">Настройте, кому будет видна новость. При публикации уведомления внутри сайта отправятся только выбранной аудитории.</div>
-        <form id="createNewsForm" style="margin-top:12px">
-          <label class="muted" style="display:block;text-align:left;margin-top:12px">Кому будет видна новость?</label>
-          <label class="candidate"><input type="radio" name="newsAudience" value="all" checked><span style="font-size:13px">Всем участникам сообщества</span></label>
-          <label class="candidate"><input type="radio" name="newsAudience" value="selected"><span style="font-size:13px">Только выбранным пользователям</span></label>
-          <div id="newsRecipientsWrap" class="hidden" style="margin:10px 0;padding:10px;border:1px solid rgba(255,255,255,.12);border-radius:10px"><div style="display:flex;gap:8px;margin-bottom:8px"><button type="button" id="selectAllNewsRecipients" class="small-btn">Выбрать всех</button><button type="button" id="clearNewsRecipients" class="small-btn">Снять выбор</button></div><div id="newsRecipientsList" class="muted" style="text-align:left">Загрузка пользователей…</div></div>
-          <label class="muted" style="display:block;text-align:left;margin-top:12px">Когда отправить?</label>
-          <label class="candidate"><input type="radio" name="newsDelivery" value="now" checked><span style="font-size:13px">Опубликовать сейчас</span></label>
-          <label class="candidate"><input type="radio" name="newsDelivery" value="scheduled"><span style="font-size:13px">Отложенная отправка</span></label>
-          <div id="newsScheduleWrap" class="hidden"><label class="muted" for="newsScheduledAt">Дата и время публикации<input id="newsScheduledAt" class="field" type="datetime-local"></label><div class="muted" style="text-align:left">Время указывается по часовому поясу устройства администратора. Отложенные новости публикуются автоматически.</div></div>
-          <label class="muted" for="newsVkUrl">Ссылка на публикацию ВКонтакте (необязательно)</label><input id="newsVkUrl" class="field" type="url" placeholder="https://vk.ru/wall-…"><div class="muted" style="text-align:left;margin:4px 0 10px">Вставь ссылку, скопируй текст публикации в поля ниже и при необходимости добавь фото. На сайте появится пометка ВК и ссылка на оригинал.</div>
-          <label class="muted" for="newsTitle">Заголовок новости</label><input id="newsTitle" class="field" maxlength="180" placeholder="Например: Изменение расписания" required>
-          <label class="muted" for="newsBody">Текст сообщения</label><textarea id="newsBody" class="field" rows="5" maxlength="8000" placeholder="Введите текст новости…" required style="resize:vertical"></textarea>
-          <label class="muted" for="newsImage">Ссылка на изображение (необязательно)</label><input id="newsImage" class="field" type="url" placeholder="https://…">
-          <label class="muted" for="newsAttachmentFiles">Прикрепить файлы (до 25 МБ каждый)</label><input id="newsAttachmentFiles" class="field" type="file" multiple>
-          <div id="newsEditWrap" class="hidden" style="margin:10px 0;padding:10px;border:1px solid rgba(255,255,255,.14);border-radius:10px"><div style="font-size:12px;font-weight:800;margin-bottom:6px">ТЕКУЩИЕ ВЛОЖЕНИЯ — отметь файлы для удаления</div><div id="newsEditAttachments"></div><button type="button" id="cancelNewsEdit" class="small-btn" style="width:100%;margin-top:8px">ОТМЕНИТЬ РЕДАКТИРОВАНИЕ</button></div>
-          <button id="publishNewsButton" class="action-btn" type="submit">ОПУБЛИКОВАТЬ НОВОСТЬ</button>
-        </form>
-        <div id="createNewsMessage" class="message"></div>
-        <div id="adminNewsList" style="margin-top:12px"></div>
-        <h3 style="font-size:13px;margin:18px 0 8px">🕒 Запланированные публикации</h3>
-        <div id="scheduledNewsList" class="muted" style="text-align:left">Загрузка…</div>
         </details></div><div class="admin-tab-panel" data-admin-panel="users" hidden><details class="admin-section">
           <summary>👤 Добавление и управление игроками</summary>
           <h3 style="font-size:14px;margin:18px 0 8px">Создать участника</h3>
@@ -2370,12 +2372,20 @@
         const tournamentKey=norm(item.name);
         const isDxg=/д\s*[×xх]\s*г/i.test(item.name);
         const belongsToTournament=row=>isDxg?norm(row.tournament)==='dxg':norm(row.tournament)===tournamentKey;
+        const expiryBase=new Date();expiryBase.setHours(0,0,0,0);expiryBase.setDate(expiryBase.getDate()-3);
+        const expiryDateKey=[expiryBase.getFullYear(),String(expiryBase.getMonth()+1).padStart(2,'0'),String(expiryBase.getDate()).padStart(2,'0')].join('-');
         const attached=(schedule||[])
-          .filter(row=>row.type==='match'&&belongsToTournament(row)&&row.match?.protocol_data?.pdf_protocol?.file_path)
+          .filter(row=>{
+            if(row.type!=='match'||!belongsToTournament(row)||!row.match?.protocol_data?.pdf_protocol?.file_path)return false;
+            const matchDate=dateKey(row.event_date);
+            // Протоколы без даты не скрываем автоматически: срок для них нельзя вычислить.
+            return !matchDate||matchDate>=expiryDateKey;
+          })
           .sort((a,b)=>String(a.event_date||'').localeCompare(String(b.event_date||'')));
         const heading=document.createElement('h4');
         heading.className='dg-stats-section-title';
         heading.textContent='ПРИКРЕПЛЁННЫЕ ПРОТОКОЛЫ МАТЧЕЙ';
+        const retentionNote=document.createElement('div');retentionNote.className='muted';retentionNote.style.margin='-4px 0 9px';retentionNote.textContent='Оригиналы протоколов доступны в этом разделе в течение трёх дней после матча. Исторические данные и файлы сохраняются.';root.appendChild(retentionNote);
         root.appendChild(heading);
         if(attached.length){
           const list=document.createElement('div');
@@ -2398,15 +2408,7 @@
             open.className='small-btn';
             open.style.marginTop='8px';
             open.textContent='ОТКРЫТЬ ПРОТОКОЛ';
-            open.addEventListener('click',async()=>{
-              open.disabled=true;
-              try{
-                const {data,error}=await sb.storage.from('schedule-attachments').createSignedUrl(pdf.file_path,3600);
-                if(error||!data?.signedUrl)throw new Error(error?.message||'ссылка недоступна');
-                window.open(data.signedUrl+'#page='+Number(pdf.page_number||1),'_blank','noopener');
-              }catch(error){alert('Не удалось открыть PDF: '+(error?.message||error));}
-              finally{open.disabled=false;}
-            });
+            open.addEventListener('click',()=>openScheduleProtocolPdf(pdf.file_path,pdf.page_number,open));
             card.appendChild(open);
             list.appendChild(card);
           }
@@ -4303,6 +4305,31 @@
       return result;
     }
     function scheduleDateLabel(value){if(!value)return '';const d=new Date(value+'T00:00:00');return Number.isNaN(d.getTime())?value:d.toLocaleDateString('ru-RU',{day:'numeric',month:'long',year:'numeric'});}
+    async function openScheduleProtocolPdf(filePath,pageNumber,button){
+      // Окно создаётся синхронно в обработчике клика: иначе мобильный браузер
+      // блокирует window.open после ожидания ответа Supabase.
+      const popup=window.open('about:blank','_blank');
+      if(button)button.disabled=true;
+      try{
+        if(!filePath)throw new Error('Не указан путь к PDF-файлу.');
+        const {data,error}=await sb.storage.from('schedule-attachments').createSignedUrl(filePath,3600);
+        if(error||!data?.signedUrl)throw new Error(error?.message||'ссылка недоступна');
+        const target=new URL(data.signedUrl,window.location.href);
+        target.hash='page='+Math.max(1,Number(pageNumber)||1);
+        if(popup&&!popup.closed){
+          popup.location.replace(target.href);
+          try{popup.opener=null;}catch(_){}
+        }else{
+          // Если браузер запретил новое окно, открываем документ в текущей вкладке.
+          window.location.assign(target.href);
+        }
+      }catch(error){
+        if(popup&&!popup.closed)popup.close();
+        alert('Не удалось открыть PDF: '+(error?.message||error));
+      }finally{
+        if(button)button.disabled=false;
+      }
+    }
     function cleanPdfProtocolText(value){
       return String(value||'').split(/\r?\n/).map(line=>{
         const tokens=line.trim().split(/\s+/).filter(Boolean);
@@ -4336,7 +4363,7 @@
         const pdfText=document.createElement('div');pdfText.className='news-body';pdfText.style.cssText='font-size:12px;margin-top:8px;white-space:pre-wrap';pdfText.textContent=cleanPdfProtocolText(protocol.pdf_protocol.extracted_text);pdfBox.appendChild(pdfText);
         if(protocol.pdf_protocol.file_path){
           const open=document.createElement('button');open.type='button';open.className='small-btn';open.style.marginTop='8px';open.textContent='ОТКРЫТЬ СТРАНИЦУ PDF';
-          open.addEventListener('click',async()=>{const {data,error}=await sb.storage.from('schedule-attachments').createSignedUrl(protocol.pdf_protocol.file_path,3600);if(error||!data?.signedUrl){alert('Не удалось открыть PDF: '+(error?.message||'ссылка недоступна'));return;}window.open(data.signedUrl+'#page='+Number(protocol.pdf_protocol.page_number||1),'_blank','noopener');});
+          open.addEventListener('click',()=>openScheduleProtocolPdf(protocol.pdf_protocol.file_path,protocol.pdf_protocol.page_number,open));
           pdfBox.appendChild(open);
         }
         details.appendChild(pdfBox);
@@ -5682,7 +5709,7 @@
     $('loginButton').addEventListener('click',()=>signIn());$('biometricLoginButton')?.addEventListener('click',biometricSignIn);$('biometricSettingsButton')?.addEventListener('click',toggleBiometricLogin);$('passwordInput').addEventListener('keydown',e=>{if(e.key==='Enter')signIn();});$('logoutButton').addEventListener('click',logout);
     $('openTeamGeneratorButton')?.addEventListener('click',()=>{if(currentProfile?.role==='admin')showSection('teamGeneratorPanel');});
      $('teamGeneratorBackButton')?.addEventListener('click',()=>showSection('homeScreen'));
-     $('openStatsButton').addEventListener('click',()=>showSection('statsCard'));$('openNewsButton').addEventListener('click',async()=>{showSection('newsPanel');await loadNews();});$('createNewsForm')?.addEventListener('submit',createNews);$('cancelNewsEdit')?.addEventListener('click',resetNewsEditor);document.querySelectorAll('input[name="newsDelivery"]').forEach(r=>r.addEventListener('change',()=> $('newsScheduleWrap')?.classList.toggle('hidden',document.querySelector('input[name="newsDelivery"]:checked')?.value!=='scheduled')));$('loginHistoryPeriod')?.addEventListener('change',loadLoginHistory);$('loginHistorySearch')?.addEventListener('input',()=>{clearTimeout(window._loginHistorySearchTimer);window._loginHistorySearchTimer=setTimeout(loadLoginHistory,250);});document.querySelectorAll('input[name="newsAudience"]').forEach(r=>r.addEventListener('change',()=> $('newsRecipientsWrap')?.classList.toggle('hidden',document.querySelector('input[name="newsAudience"]:checked')?.value!=='selected')));$('selectAllNewsRecipients')?.addEventListener('click',()=>document.querySelectorAll('input[name="newsRecipient"]').forEach(x=>x.checked=true));$('clearNewsRecipients')?.addEventListener('click',()=>document.querySelectorAll('input[name="newsRecipient"]').forEach(x=>x.checked=false));$('openVoteButton').addEventListener('click',()=>showSection('votePanel'));$('openAdminButton').addEventListener('click',async()=>{if(currentProfile?.role!=='admin')return;showSection('adminPanel');await loadAdminPanelData();await loadAdminImportTimestamps();await loadAdminActivity();});
+     $('openStatsButton').addEventListener('click',()=>showSection('statsCard'));$('openNewsButton').addEventListener('click',async()=>{showSection('newsPanel');const isAdmin=currentProfile?.role==='admin';$('newsAdminEditor')?.classList.toggle('hidden',!isAdmin);await loadNews();if(isAdmin){await Promise.all([loadNewsRecipients(),loadAdminNews(),loadScheduledNews()]);}});$('createNewsForm')?.addEventListener('submit',createNews);$('cancelNewsEdit')?.addEventListener('click',resetNewsEditor);document.querySelectorAll('input[name="newsDelivery"]').forEach(r=>r.addEventListener('change',()=> $('newsScheduleWrap')?.classList.toggle('hidden',document.querySelector('input[name="newsDelivery"]:checked')?.value!=='scheduled')));$('loginHistoryPeriod')?.addEventListener('change',loadLoginHistory);$('loginHistorySearch')?.addEventListener('input',()=>{clearTimeout(window._loginHistorySearchTimer);window._loginHistorySearchTimer=setTimeout(loadLoginHistory,250);});document.querySelectorAll('input[name="newsAudience"]').forEach(r=>r.addEventListener('change',()=> $('newsRecipientsWrap')?.classList.toggle('hidden',document.querySelector('input[name="newsAudience"]:checked')?.value!=='selected')));$('selectAllNewsRecipients')?.addEventListener('click',()=>document.querySelectorAll('input[name="newsRecipient"]').forEach(x=>x.checked=true));$('clearNewsRecipients')?.addEventListener('click',()=>document.querySelectorAll('input[name="newsRecipient"]').forEach(x=>x.checked=false));$('openVoteButton').addEventListener('click',()=>showSection('votePanel'));$('openAdminButton').addEventListener('click',async()=>{if(currentProfile?.role!=='admin')return;showSection('adminPanel');await loadAdminPanelData();await loadAdminImportTimestamps();await loadAdminActivity();});
     $('openProtocolsButton')?.addEventListener('click',async()=>{showSection('protocolsPanel');await loadRefereeProtocols();});
     $('protocolsBackButton')?.addEventListener('click',()=>showSection('homeScreen'));
     $('assignProtocolRefereeButton')?.addEventListener('click',assignProtocolReferee);

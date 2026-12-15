@@ -4052,7 +4052,7 @@
         });
         card.appendChild(form);root.appendChild(card);
       });
-      if(!root.childElementCount)root.appendChild(protocolNode('div','muted','Назначенные матчи не найдены в таблице matches.'));
+      if(!root.childElementCount)root.appendChild(protocolNode('div','muted','Нет назначенных матчей, доступных для заполнения. Электронный протокол доступен в течение трёх дней после даты матча.'));
     }
     async function loadAdminDxgCaptainProtocols(){
       const root=$('adminDxgCaptainProtocolsList');

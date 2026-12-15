@@ -20,7 +20,6 @@ import java.net.URL;
 import java.text.SimpleDateFormat;
 import java.util.Date;
 import java.util.Locale;
-import java.util.TimeZone;
 
 public class UpcomingMatchesWidget extends AppWidgetProvider {
     private static final String SUPABASE_URL = "https://qyarjovuxthzxfaksapp.supabase.co";
@@ -54,7 +53,6 @@ public class UpcomingMatchesWidget extends AppWidgetProvider {
     }
 
     private String[] loadUpcomingMatches() throws Exception {
-        String today = new SimpleDateFormat("yyyy-MM-dd", Locale.US).format(new Date());
         Uri uri = Uri.parse(SUPABASE_URL + "/rest/v1/rpc/widget_upcoming_matches");
         HttpURLConnection connection = (HttpURLConnection) new URL(uri.toString()).openConnection();
         connection.setRequestMethod("POST");

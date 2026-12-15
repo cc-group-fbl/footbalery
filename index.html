@@ -2397,7 +2397,7 @@
               attach.addEventListener('click',async()=>{
                 const file=input.files?.[0];if(!file){alert('Выбери PDF-файл для этого матча.');return;}
                 if(file.size>25*1024*1024){alert('PDF больше 25 МБ.');return;}
-                attach.disabled=true;attach.textContent='ЗАГРУЗКА…';let uploadedPath=null;
+                attach.disabled=true;attach.textContent='ЗАГРУЗКА…';let uploadedPath=null,linked=false;
                 try{
                   const path='protocol-pdf/'+crypto.randomUUID()+'-'+file.name.replace(/[^a-zA-Z0-9._-]/g,'_').slice(-80);
                   const bucket=sb.storage.from('schedule-attachments');
@@ -2405,10 +2405,10 @@
                   const {data:verify,error:verifyError}=await bucket.createSignedUrl(path,60);if(verifyError||!verify?.signedUrl)throw new Error('Файл загружен, но проверка хранилища не прошла: '+(verifyError?.message||'ссылка не создана'));
                   const old=row.match.protocol_data&&typeof row.match.protocol_data==='object'?row.match.protocol_data:{};
                   const payload={...old,pdf_protocol:{file_path:path,page_number:null,source_file:file.name,imported_at:new Date().toISOString(),matched_schedule_event_id:row.id}};
-                  const {error:updateError}=await sb.from('matches').update({protocol_data:payload}).eq('id',row.match_id);if(updateError)throw updateError;
+                  const {error:updateError}=await sb.from('matches').update({protocol_data:payload}).eq('id',row.match_id);if(updateError)throw updateError;linked=true;
                   row.match.protocol_data=payload;await loadProtocolTournamentStatistics(item,updatedAt);
                 }catch(error){
-                  if(uploadedPath)await sb.storage.from('schedule-attachments').remove([uploadedPath]).catch(()=>{});
+                  if(uploadedPath&&!linked)await sb.storage.from('schedule-attachments').remove([uploadedPath]).catch(()=>{});
                   alert('Не удалось прикрепить протокол: '+(error?.message||String(error)));
                   attach.disabled=false;attach.textContent=pdf?.file_path?'ЗАМЕНИТЬ':'ПРИКРЕПИТЬ';
                 }

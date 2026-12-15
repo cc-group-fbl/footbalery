@@ -2371,10 +2371,8 @@
       try{
         const schedule=await getScheduleRows();
         const tournamentKey=norm(item.name);
-        const isDxg=/д\\s*[×xх]\\s*г/i.test(item.name);
+        const isDxg=/д\s*[×xх]\s*г/i.test(item.name);
         const belongsToTournament=row=>isDxg?norm(row.tournament)==='dxg':norm(row.tournament)===tournamentKey;
-        const expiryBase=new Date();expiryBase.setHours(0,0,0,0);expiryBase.setDate(expiryBase.getDate()-3);
-        const expiryDateKey=[expiryBase.getFullYear(),String(expiryBase.getMonth()+1).padStart(2,'0'),String(expiryBase.getDate()).padStart(2,'0')].join('-');
         const matches=(schedule||[]).filter(row=>row.type==='match'&&row.match_id&&row.match&&belongsToTournament(row))
           .sort((a,b)=>String(a.event_date||'').localeCompare(String(b.event_date||''))||String(a.event_time||'').localeCompare(String(b.event_time||'')));
         const heading=document.createElement('h4');heading.className='dg-stats-section-title';heading.textContent='МАТЧИ ТУРНИРА И ИХ ПРОТОКОЛЫ';root.appendChild(heading);
@@ -2387,11 +2385,10 @@
             const card=document.createElement('div');card.className='admin-section';card.style.margin='0';
             const name=document.createElement('strong');name.textContent=row.title||row.match.title||'Матч';card.appendChild(name);
             const meta=document.createElement('div');meta.className='muted';meta.style.marginTop='4px';meta.textContent=[scheduleDateLabel(row.event_date),row.event_time||'',row.location||''].filter(Boolean).join(' · ')||'Дата не указана';card.appendChild(meta);
-            const matchDateKey=dateKey(row.event_date);const protocolVisible=tournamentIsAdmin()||!matchDateKey||matchDateKey>=expiryDateKey;
-            if(pdf?.file_path&&protocolVisible){
+            if(pdf?.file_path){
               const pdfMeta=document.createElement('div');pdfMeta.className='muted';pdfMeta.style.marginTop='6px';pdfMeta.textContent='📎 '+(pdf.source_file||'PDF-протокол')+(pdf.page_number?' · страница '+pdf.page_number:'');card.appendChild(pdfMeta);
               const open=document.createElement('button');open.type='button';open.className='small-btn';open.style.marginTop='8px';open.textContent='ОТКРЫТЬ ПРОТОКОЛ';open.addEventListener('click',()=>openScheduleProtocolPdf(pdf.file_path,pdf.page_number,open));card.appendChild(open);
-            }else{const missing=document.createElement('div');missing.className='muted';missing.style.marginTop='6px';missing.textContent=pdf?.file_path?'Срок публичного доступа к протоколу истёк. Файл сохранён.':'Протокол пока не прикреплён.';card.appendChild(missing);}
+            }else{const missing=document.createElement('div');missing.className='muted';missing.style.marginTop='6px';missing.textContent='Протокол пока не прикреплён.';card.appendChild(missing);}
             if(tournamentIsAdmin()){
               const controls=document.createElement('div');controls.style.cssText='display:grid;grid-template-columns:minmax(0,1fr) auto;gap:7px;align-items:end;margin-top:9px';
               const fileWrap=document.createElement('label');fileWrap.className='muted';fileWrap.textContent='PDF-файл протокола';fileWrap.style.cssText='display:grid;gap:4px;min-width:0';
@@ -3958,6 +3955,15 @@
       assignments.forEach((assignment,index)=>{
         const match=matchMap.get(String(assignment.match_id));
         if(!match||!eventFeatureEnabledForMatch(match,catalog,'protocol'))return;
+        // Электронный протокол доступен судье в день матча и в течение следующих трёх календарных дней.
+        if(match.match_date){
+          const expiry=new Date(String(match.match_date).slice(0,10)+'T00:00:00');
+          if(!Number.isNaN(expiry.getTime())){
+            expiry.setDate(expiry.getDate()+3);
+            const today=new Date();today.setHours(0,0,0,0);
+            if(today>expiry)return;
+          }
+        }
         const existing=submissionMap.get(String(match.id));
         const card=protocolNode('div',null);
         card.style.cssText='padding:14px;margin:12px 0;border:1px solid var(--border-color);border-radius:14px;background:rgba(255,255,255,.025)';

@@ -12,6 +12,17 @@ on:
       - "android-widget/**"
       - "supabase/migrations/**"
       - ".github/workflows/build-android.yml"
+  pull_request:
+    branches: [main]
+    paths:
+      - "package.json"
+      - "capacitor.config.json"
+      - "google-services.json"
+      - "www/**"
+      - "assets/**"
+      - "android-widget/**"
+      - "supabase/migrations/**"
+      - ".github/workflows/build-android.yml"
   workflow_dispatch:
 
 permissions:

@@ -55,19 +55,17 @@ public class UpcomingMatchesWidget extends AppWidgetProvider {
 
     private String[] loadUpcomingMatches() throws Exception {
         String today = new SimpleDateFormat("yyyy-MM-dd", Locale.US).format(new Date());
-        Uri uri = Uri.parse(SUPABASE_URL + "/rest/v1/schedule_events").buildUpon()
-            .appendQueryParameter("select", "title,event_date,event_time,location")
-            .appendQueryParameter("type", "eq.match")
-            .appendQueryParameter("event_date", "gte." + today)
-            .appendQueryParameter("order", "event_date.asc,event_time.asc")
-            .appendQueryParameter("limit", "2").build();
+        Uri uri = Uri.parse(SUPABASE_URL + "/rest/v1/rpc/widget_upcoming_matches");
         HttpURLConnection connection = (HttpURLConnection) new URL(uri.toString()).openConnection();
-        connection.setRequestMethod("GET");
+        connection.setRequestMethod("POST");
+        connection.setDoOutput(true);
+        connection.setRequestProperty("Content-Type", "application/json");
         connection.setConnectTimeout(12000);
         connection.setReadTimeout(12000);
         connection.setRequestProperty("apikey", SUPABASE_KEY);
         connection.setRequestProperty("Authorization", "Bearer " + SUPABASE_KEY);
         connection.setRequestProperty("Accept", "application/json");
+        connection.getOutputStream().write("{}".getBytes("UTF-8"));
         try {
             int status = connection.getResponseCode();
             InputStream stream = status >= 200 && status < 300 ? connection.getInputStream() : connection.getErrorStream();

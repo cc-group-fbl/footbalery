@@ -2298,7 +2298,7 @@
           if(m)return m[3]+'-'+m[2].padStart(2,'0')+'-'+m[1].padStart(2,'0');
           return /^\d{4}-\d{2}-\d{2}/.test(raw)?raw.slice(0,10):'';
         };
-        const dxgSeasons=(tournamentCatalog||[]).filter(x=>x.type==='tournament'&&/д\s*[×xх]\s*г/i.test(x.name)&&!isGenericDxg(x.name)).map(x=>({...x,startDate:catalogDate(x.startDate||x.dates?.start),endDate:catalogDate(x.endDate||x.dates?.end)})).filter(x=>x.startDate);
+        const dxgSeasons=(tournamentCatalog||[]).filter(x=>x.type==='tournament'&&/(д\s*[×xх]\s*г|деревенские\s*[×xх]\s*городские)/i.test(x.name)&&!isGenericDxg(x.name)).map(x=>({...x,startDate:catalogDate(x.startDate||x.dates?.start),endDate:catalogDate(x.endDate||x.dates?.end)})).filter(x=>x.startDate);
         const hasDxgSeasonCatalog=dxgSeasons.length>0;
         const grouped=new Map();
         const ensureTournament=name=>{const key=tournamentKey(name);if(!key)return null;let item=grouped.get(key);if(!item){item={key,name:String(name).trim(),records:[],scheduleMatches:[],catalog:catalogByName.get(key)||null};grouped.set(key,item);}return item;};
@@ -2419,7 +2419,7 @@
       try{
         const schedule=await getScheduleRows();
         const tournamentKey=norm(item.name);
-        const isDxg=/д\s*[×xх]\s*г/i.test(item.name);
+        const isDxg=/(д\s*[×xх]\s*г|деревенские\s*[×xх]\s*городские)/i.test(item.name);
         const belongsToTournament=row=>isDxg?norm(row.tournament)==='dxg':norm(row.tournament)===tournamentKey;
         // Official tournament dates come from the separate Memento "Турниры и Мероприятия" library.
         const seasonDate=record=>{

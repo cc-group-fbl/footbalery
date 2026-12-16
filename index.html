@@ -2298,7 +2298,12 @@
           if(m)return m[3]+'-'+m[2].padStart(2,'0')+'-'+m[1].padStart(2,'0');
           return /^\d{4}-\d{2}-\d{2}/.test(raw)?raw.slice(0,10):'';
         };
-        const dxgSeasons=(tournamentCatalog||[]).filter(x=>x.type==='tournament'&&/(д\s*[×xх]\s*г|деревенские\s*[×xх]\s*городские)/i.test(x.name)&&!isGenericDxg(x.name)).map(x=>({...x,startDate:catalogDate(x.startDate||x.dates?.start),endDate:catalogDate(x.endDate||x.dates?.end)})).filter(x=>x.startDate);
+        const catalogDxgSeasons=(tournamentCatalog||[]).filter(x=>x.type==='tournament'&&/(д\s*[×xх]\s*г|деревенские\s*[×xх]\s*городские)/i.test(x.name)&&!isGenericDxg(x.name)).map(x=>({...x,startDate:catalogDate(x.startDate||x.dates?.start),endDate:catalogDate(x.endDate||x.dates?.end)})).filter(x=>x.startDate);
+        const recordDxgSeasons=[...new Set(records.map(r=>String(r['Мероприятие']||r['Турнир/Мероприятие']||r['Турнир']||'').trim()).filter(name=>name&&!isGenericDxg(name)&&/(д\s*[×xх]\s*г|деревенские\s*[×xх]\s*городские)/i.test(name)))].map(name=>{
+          const dates=records.filter(r=>String(r['Мероприятие']||r['Турнир/Мероприятие']||r['Турнир']||'').trim()===name).map(r=>catalogDate(r['Дата события']||r['Дата'])).filter(Boolean).sort();
+          return {name,startDate:dates[0]||'',endDate:dates[dates.length-1]||''};
+        }).filter(x=>x.startDate);
+        const dxgSeasons=catalogDxgSeasons.length?catalogDxgSeasons:recordDxgSeasons;
         const hasDxgSeasonCatalog=dxgSeasons.length>0;
         const grouped=new Map();
         const ensureTournament=name=>{const key=tournamentKey(name);if(!key)return null;let item=grouped.get(key);if(!item){item={key,name:String(name).trim(),records:[],scheduleMatches:[],catalog:catalogByName.get(key)||null};grouped.set(key,item);}return item;};

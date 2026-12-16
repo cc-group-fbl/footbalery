@@ -6,7 +6,7 @@ create or replace function public.widget_upcoming_matches()
 returns table (
   title text,
   event_date date,
-  event_time time without time zone,
+  event_time time,
   location text
 )
 language sql
@@ -21,6 +21,7 @@ as $$
     se.location
   from public.schedule_events se
   where se.type = 'match'
+    and se.match_id is not null
     and se.event_date >= current_date
   order by se.event_date asc, se.event_time asc nulls last
   limit 2;

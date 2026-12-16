@@ -2422,10 +2422,9 @@
                   const bucket=sb.storage.from('schedule-attachments');
                   const {data:uploadedFile,error:uploadError}=await bucket.upload(path,file,{upsert:false,contentType:'application/pdf'});if(uploadError)throw uploadError;
                   uploadedPath=uploadedFile?.path||path;
-                  // Не удаляем объект при ошибке создания signed URL: upload уже подтвердил сохранение.
-                  // Чтение PDF обеспечивается отдельной Storage policy для авторизованных участников.
-                  const {data:verify,error:verifyError}=await bucket.createSignedUrl(uploadedPath,60);
-                  if(verifyError||!verify?.signedUrl)throw new Error('PDF загружен, но Storage не выдал ссылку. Проверьте политику чтения bucket schedule-attachments: '+(verifyError?.message||'ссылка не создана'));
+                  // Успешный upload с возвращённым path подтверждает сохранение объекта.
+                  // Не проверяем signed URL на этапе загрузки: для его создания нужна отдельная SELECT policy.
+                  // Это предотвращает ложную ошибку «Object not found» и удаление уже загруженного PDF.
                   const old=row.match.protocol_data&&typeof row.match.protocol_data==='object'?row.match.protocol_data:{};
                   const payload={...old,pdf_protocol:{file_path:path,page_number:null,source_file:file.name,imported_at:new Date().toISOString(),matched_schedule_event_id:row.id}};
                   const {error:updateError}=await sb.from('matches').update({protocol_data:payload}).eq('id',row.match_id);if(updateError)throw updateError;linked=true;

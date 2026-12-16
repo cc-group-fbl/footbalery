@@ -692,7 +692,7 @@
           <div class="muted" style="text-align:left;margin:0 0 12px">Все основные импорты собраны здесь. Выбери файл и запусти соответствующую загрузку — существующие проверки и обработка данных сохраняются.</div><div class="muted" style="text-align:left;padding:10px;border:1px solid var(--border-color);border-radius:10px;margin-bottom:12px">💡 <b>Подсказка:</b> CSV и PDF — разные источники. CSV «ПРОТОКОЛ» содержит события и статистику; общий PDF прикрепляет оригинал протокола к уже существующему матчу. PDF не создаёт матчи. Для повторной загрузки используй тот же общий файл целиком.</div>
           <div id="adminFileHubGrid" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px">
             <div class="admin-file-card" data-file-hub="discipline"><b>⚖️ Дисциплинарная история</b><div class="muted" style="text-align:left">CSV из Memento — журнал санкций</div></div>
-            <div class="admin-file-card" data-file-hub="protocol"><b>📋 Протокол — все турниры</b><div class="muted" style="text-align:left">Полная выгрузка Memento. Поле «Мероприятие» формирует список турниров.</div><input id="protocolRecordsCsvFile" class="field" type="file" accept=".csv,text/csv" style="width:100%;margin-top:8px"><button id="importProtocolRecordsButton" type="button" class="small-btn" style="width:100%;margin-top:7px">ЗАГРУЗИТЬ ПРОТОКОЛ</button><div id="protocolRecordsImportStatus" class="message" aria-live="polite"></div></div><div class="admin-file-card" data-file-hub="protocol-pdf"><b>📄 Общий PDF с протоколами матчей</b><div class="muted" style="text-align:left">Сопоставление по названию матча и дате. Новые матчи не создаются.</div><input id="matchProtocolsPdfFile" class="field" type="file" accept="application/pdf,.pdf" style="width:100%;margin-top:8px"><button id="importMatchProtocolsPdfButton" type="button" class="small-btn" style="width:100%;margin-top:7px">ЗАГРУЗИТЬ PDF И ПРИВЯЗАТЬ</button><div id="matchProtocolsPdfStatus" class="message" aria-live="polite"></div></div>
+            <div class="admin-file-card" data-file-hub="protocol"><b>📋 Протокол — все турниры</b><div class="muted" style="text-align:left">Полная выгрузка Memento. Поле «Мероприятие» формирует список турниров.</div><input id="protocolRecordsCsvFile" class="field" type="file" accept=".csv,text/csv" style="width:100%;margin-top:8px"><button id="importProtocolRecordsButton" type="button" class="small-btn" style="width:100%;margin-top:7px">ЗАГРУЗИТЬ ПРОТОКОЛ</button><div id="protocolRecordsImportStatus" class="message" aria-live="polite"></div></div><div class="admin-file-card" data-file-hub="tournament-catalog"><b>🏆 Турниры и мероприятия</b><div class="muted" style="text-align:left">CSV из библиотеки Memento: официальные даты начала и окончания турниров.</div><input id="tournamentCatalogCsvFile" class="field" type="file" accept=".csv,text/csv" style="width:100%;margin-top:8px"><button id="importTournamentCatalogButton" type="button" class="small-btn" style="width:100%;margin-top:7px">ЗАГРУЗИТЬ ТУРНИРЫ</button><div id="tournamentCatalogImportStatus" class="message" aria-live="polite"></div></div><div class="admin-file-card" data-file-hub="protocol-pdf"><b>📄 Общий PDF с протоколами матчей</b><div class="muted" style="text-align:left">Сопоставление по названию матча и дате. Новые матчи не создаются.</div><input id="matchProtocolsPdfFile" class="field" type="file" accept="application/pdf,.pdf" style="width:100%;margin-top:8px"><button id="importMatchProtocolsPdfButton" type="button" class="small-btn" style="width:100%;margin-top:7px">ЗАГРУЗИТЬ PDF И ПРИВЯЗАТЬ</button><div id="matchProtocolsPdfStatus" class="message" aria-live="polite"></div></div>
             <div class="admin-file-card" data-file-hub="schedule"><b>🗓️ Расписание</b><div class="muted" style="text-align:left">Матчи и мероприятия из CSV</div></div>
             <div class="admin-file-card" data-file-hub="balances"><b>💰 Балансы команд</b><div class="muted" style="text-align:left">Файл КОМАНДЫ.csv с балансами FC</div></div>
           </div>
@@ -2282,13 +2282,18 @@
       const root=$('eventTournamentTabs');
       if(!root||!sb||!currentUser)return;
       try{
-        const {data,error}=await sb.from('site_settings').select('value,updated_at').eq('key','memento_protocol_records').maybeSingle();
+        const {data,error}=await sb.from('site_settings').select('key,value,updated_at').in('key',['memento_protocol_records','memento_tournaments_catalog']);
         if(error)throw error;
-        let records=[];
-        try{const raw=data?.value;records=Array.isArray(raw)?raw:(typeof raw==='string'?JSON.parse(raw||'[]'):[]);}catch(_){records=[];}
+        const settingsByKey=new Map((data||[]).map(x=>[x.key,x]));
+        const protocolSetting=settingsByKey.get('memento_protocol_records'),catalogSetting=settingsByKey.get('memento_tournaments_catalog');
+        let records=[],tournamentCatalog=[];
+        try{const raw=protocolSetting?.value;records=Array.isArray(raw)?raw:(typeof raw==='string'?JSON.parse(raw||'[]'):[]);}catch(_){records=[];}
+        try{const raw=catalogSetting?.value;tournamentCatalog=Array.isArray(raw)?raw:(typeof raw==='string'?JSON.parse(raw||'[]'):[]);}catch(_){tournamentCatalog=[];}
+        const catalogKey=value=>String(value||'').trim().toLocaleLowerCase('ru').replace(/ё/g,'е').replace(/\s+/g,' ');
+        const catalogByName=new Map((tournamentCatalog||[]).map(x=>[catalogKey(x.name),x]));
         const grouped=new Map();
         const tournamentKey=value=>String(value||'').trim().toLocaleLowerCase('ru').replace(/ё/g,'е').replace(/\s+/g,' ');
-        const ensureTournament=name=>{const key=tournamentKey(name);if(!key)return null;let item=grouped.get(key);if(!item){item={key,name:String(name).trim(),records:[],scheduleMatches:[]};grouped.set(key,item);}return item;};
+        const ensureTournament=name=>{const key=tournamentKey(name);if(!key)return null;let item=grouped.get(key);if(!item){item={key,name:String(name).trim(),records:[],scheduleMatches:[],catalog:catalogByName.get(key)||null};grouped.set(key,item);}return item;};
         records.forEach(record=>{
           const name=String(record['Мероприятие']||record['Турнир/Мероприятие']||record['Турнир']||'').trim();
           const item=ensureTournament(name);if(item)item.records.push(record);
@@ -2304,7 +2309,7 @@
           const title=$('eventTournamentStatisticsTitle'),content=$('eventTournamentStatisticsContent');if(title)title.textContent='';if(content)content.replaceChildren();
           return;
         }
-        loadProtocolTournamentStatistics(protocolTournamentItems.find(x=>'event:'+x.key===activeTournamentKey)||protocolTournamentItems[0],data?.updated_at);
+        loadProtocolTournamentStatistics(protocolTournamentItems.find(x=>'event:'+x.key===activeTournamentKey)||protocolTournamentItems[0],protocolSetting?.updated_at);
       }catch(error){
         renderTournamentSwitch();
         const message=document.createElement('div');message.className='muted';message.style.marginTop='8px';message.textContent='Не удалось получить список турниров из выгрузки протокола: '+(error?.message||String(error));root.appendChild(message);
@@ -2392,31 +2397,24 @@
         const tournamentKey=norm(item.name);
         const isDxg=/д\s*[×xх]\s*г/i.test(item.name);
         const belongsToTournament=row=>isDxg?norm(row.tournament)==='dxg':norm(row.tournament)===tournamentKey;
-        // DXG seasons share the same schedule tournament key ("DXG").
-        // Derive date boundaries from each season's own Memento records so seasons don't show the same match list.
+        // Official tournament dates come from the separate Memento "Турниры и Мероприятия" library.
         const seasonDate=record=>{
           const raw=String(record?.['Дата события']||record?.['Дата']||'').trim();
           const m=raw.match(/^(\d{1,2})[.\-/](\d{1,2})[.\-/](\d{4})$/);
           if(m)return m[3]+'-'+m[2].padStart(2,'0')+'-'+m[1].padStart(2,'0');
           return /^\d{4}-\d{2}-\d{2}/.test(raw)?raw.slice(0,10):'';
         };
-        let seasonStart='',nextSeasonStart='';
-        if(isDxg){
-          const dxgSeasons=(protocolTournamentItems||[]).filter(x=>/д\s*[×xх]\s*г/i.test(x.name)).map(x=>({
-            key:x.key,
-            dates:(x.records||[]).map(seasonDate).filter(Boolean).sort()
-          })).filter(x=>x.dates.length).sort((a,b)=>a.dates[0].localeCompare(b.dates[0]));
+        let seasonStart=item.catalog?.startDate||'',seasonEnd=item.catalog?.endDate||'';
+        if(isDxg&&!seasonStart){
+          const dxgSeasons=(protocolTournamentItems||[]).filter(x=>/д\s*[×xх]\s*г/i.test(x.name)).map(x=>({key:x.key,dates:(x.records||[]).map(seasonDate).filter(Boolean).sort()})).filter(x=>x.dates.length).sort((a,b)=>a.dates[0].localeCompare(b.dates[0]));
           const selected=dxgSeasons.find(x=>x.key===item.key);
-          if(selected){
-            seasonStart=selected.dates[0];
-            nextSeasonStart=dxgSeasons.find(x=>x.dates[0]>seasonStart)?.dates[0]||'';
-          }
+          if(selected){seasonStart=selected.dates[0];seasonEnd=dxgSeasons.find(x=>x.dates[0]>seasonStart)?.dates[0]||'';}
         }
         const matches=(schedule||[]).filter(row=>{
           if(row.type!=='match'||!row.match_id||!row.match||!belongsToTournament(row))return false;
-          if(isDxg&&seasonStart){
+          if(seasonStart||seasonEnd){
             const date=String(row.event_date||row.match.match_date||'').slice(0,10);
-            if(!date||date<seasonStart||(nextSeasonStart&&date>=nextSeasonStart))return false;
+            if(!date||(seasonStart&&date<seasonStart)||(seasonEnd&&date>seasonEnd))return false;
           }
           return true;
         }).sort((a,b)=>String(a.event_date||'').localeCompare(String(b.event_date||''))||String(a.event_time||'').localeCompare(String(b.event_time||'')));
@@ -2512,6 +2510,38 @@
         const {error}=await sb.from('site_settings').upsert(payload,{onConflict:'key'});
         if(error)throw error;
         status.textContent='Готово! '+summary+'. Раздел «Турниры» обновлён.';
+        await loadProtocolTournaments();
+      }catch(error){status.textContent='Ошибка импорта: '+(error?.message||String(error));}
+      finally{button.disabled=false;}
+    }
+    async function importTournamentCatalogCsv(){
+      const status=$('tournamentCatalogImportStatus'),file=$('tournamentCatalogCsvFile')?.files?.[0],button=$('importTournamentCatalogButton');
+      if(!status||!button||currentProfile?.role!=='admin'||!currentUser)return;
+      if(!file){status.textContent='Выберите CSV библиотеки «Турниры и Мероприятия».';return;}
+      button.disabled=true;status.textContent='Проверяем даты турниров…';
+      try{
+        const rows=parseDgCsvRows(await file.text());
+        if(rows.length<2)throw new Error('В файле нет строк данных.');
+        const headers=rows[0].map(x=>String(x||'').replace(/^\uFEFF/,'').trim());
+        const idx=name=>headers.findIndex(h=>normProtocolHeader(h)===normProtocolHeader(name));
+        const typeIdx=idx('Вид события'),nameIdx=idx('Название турнира'),eventNameIdx=idx('Название мероприятия'),startIdx=idx('Дата начала турнира'),endIdx=idx('Дата окончания турнира'),eventDateIdx=idx('Дата проведения мероприятия');
+        if([typeIdx,nameIdx,startIdx,endIdx].some(i=>i<0))throw new Error('Не найдены обязательные столбцы: «Вид события», «Название турнира», «Дата начала турнира», «Дата окончания турнира».');
+        const parseDate=value=>{const raw=String(value||'').trim();const m=raw.match(/^(\d{1,2})[.\-/](\d{1,2})[.\-/](\d{4})/);return m?m[3]+'-'+m[2].padStart(2,'0')+'-'+m[1].padStart(2,'0'):'';};
+        const catalog=rows.slice(1).map(row=>({
+          type:String(row[typeIdx]||'').trim(),
+          name:String(row[nameIdx]||'').trim(),
+          eventName:eventNameIdx>=0?String(row[eventNameIdx]||'').trim():'',
+          startDate:parseDate(row[startIdx]),
+          endDate:parseDate(row[endIdx]),
+          eventDate:eventDateIdx>=0?String(row[eventDateIdx]||'').trim():''
+        })).filter(x=>x.type.toLocaleLowerCase('ru')==='турнир'&&x.name);
+        if(!catalog.length)throw new Error('В CSV не найдено ни одного турнира.');
+        if(catalog.some(x=>!x.startDate))throw new Error('У одного или нескольких турниров отсутствует дата начала. Проверь файл; текущий каталог не изменён.');
+        const summary='Турниров: '+catalog.length+' · с датой окончания: '+catalog.filter(x=>x.endDate).length;
+        if(!confirm('Заменить каталог турниров на сайте? '+summary+'. Выгрузка статистики «ПРОТОКОЛ» останется без изменений.')){status.textContent='Импорт отменён.';return;}
+        const {error}=await sb.from('site_settings').upsert({key:'memento_tournaments_catalog',value:JSON.stringify(catalog),updated_by:currentUser.id,updated_at:new Date().toISOString()},{onConflict:'key'});
+        if(error)throw error;
+        status.textContent='Готово! '+summary+'. Официальные даты турниров сохранены.';
         await loadProtocolTournaments();
       }catch(error){status.textContent='Ошибка импорта: '+(error?.message||String(error));}
       finally{button.disabled=false;}

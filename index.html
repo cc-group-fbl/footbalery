@@ -2392,8 +2392,34 @@
         const tournamentKey=norm(item.name);
         const isDxg=/д\s*[×xх]\s*г/i.test(item.name);
         const belongsToTournament=row=>isDxg?norm(row.tournament)==='dxg':norm(row.tournament)===tournamentKey;
-        const matches=(schedule||[]).filter(row=>row.type==='match'&&row.match_id&&row.match&&belongsToTournament(row))
-          .sort((a,b)=>String(a.event_date||'').localeCompare(String(b.event_date||''))||String(a.event_time||'').localeCompare(String(b.event_time||'')));
+        // DXG seasons share the same schedule tournament key ("DXG").
+        // Derive date boundaries from each season's own Memento records so seasons don't show the same match list.
+        const seasonDate=record=>{
+          const raw=String(record?.['Дата события']||record?.['Дата']||'').trim();
+          const m=raw.match(/^(\d{1,2})[.\-/](\d{1,2})[.\-/](\d{4})$/);
+          if(m)return m[3]+'-'+m[2].padStart(2,'0')+'-'+m[1].padStart(2,'0');
+          return /^\d{4}-\d{2}-\d{2}/.test(raw)?raw.slice(0,10):'';
+        };
+        let seasonStart='',nextSeasonStart='';
+        if(isDxg){
+          const dxgSeasons=(protocolTournamentItems||[]).filter(x=>/д\s*[×xх]\s*г/i.test(x.name)).map(x=>({
+            key:x.key,
+            dates:(x.records||[]).map(seasonDate).filter(Boolean).sort()
+          })).filter(x=>x.dates.length).sort((a,b)=>a.dates[0].localeCompare(b.dates[0]));
+          const selected=dxgSeasons.find(x=>x.key===item.key);
+          if(selected){
+            seasonStart=selected.dates[0];
+            nextSeasonStart=dxgSeasons.find(x=>x.dates[0]>seasonStart)?.dates[0]||'';
+          }
+        }
+        const matches=(schedule||[]).filter(row=>{
+          if(row.type!=='match'||!row.match_id||!row.match||!belongsToTournament(row))return false;
+          if(isDxg&&seasonStart){
+            const date=String(row.event_date||row.match.match_date||'').slice(0,10);
+            if(!date||date<seasonStart||(nextSeasonStart&&date>=nextSeasonStart))return false;
+          }
+          return true;
+        }).sort((a,b)=>String(a.event_date||'').localeCompare(String(b.event_date||''))||String(a.event_time||'').localeCompare(String(b.event_time||'')));
         const heading=document.createElement('h4');heading.className='dg-stats-section-title';heading.textContent='МАТЧИ ТУРНИРА И ИХ ПРОТОКОЛЫ';root.appendChild(heading);
         const hint=document.createElement('div');hint.className='muted';hint.style.margin='-4px 0 9px';hint.textContent=tournamentIsAdmin()?'Выбери PDF напротив нужного матча и нажми «ПРИКРЕПИТЬ». Повторная загрузка заменит ссылку на протокол этого матча.':'Здесь собраны все матчи турнира и прикреплённые к ним протоколы.';root.appendChild(hint);
         if(!matches.length){const empty=document.createElement('div');empty.className='muted';empty.textContent='В расписании пока нет матчей, относящихся к этому турниру.';root.appendChild(empty);}

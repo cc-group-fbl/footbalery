@@ -9,6 +9,19 @@ on:
       - "google-services.json"
       - "www/**"
       - "assets/**"
+      - "android-widget/**"
+      - "supabase/migrations/**"
+      - ".github/workflows/build-android.yml"
+  pull_request:
+    branches: [main]
+    paths:
+      - "package.json"
+      - "capacitor.config.json"
+      - "google-services.json"
+      - "www/**"
+      - "assets/**"
+      - "android-widget/**"
+      - "supabase/migrations/**"
       - ".github/workflows/build-android.yml"
   workflow_dispatch:
 
@@ -104,6 +117,41 @@ jobs:
                   raise SystemExit("Could not find application tag in AndroidManifest.xml")
               text = text.replace(marker, permission + "\n    " + marker, 1)
               manifest.write_text(text)
+          PY
+
+      - name: Install upcoming matches home-screen widget
+        run: |
+          mkdir -p android/app/src/main/java/ru/footbalery/app
+          mkdir -p android/app/src/main/res/layout android/app/src/main/res/drawable android/app/src/main/res/xml android/app/src/main/res/values
+          cp android-widget/UpcomingMatchesWidget.java android/app/src/main/java/ru/footbalery/app/UpcomingMatchesWidget.java
+          cp android-widget/res/layout/widget_upcoming_matches.xml android/app/src/main/res/layout/
+          cp android-widget/res/drawable/widget_background.xml android/app/src/main/res/drawable/
+          cp android-widget/res/xml/widget_upcoming_matches_info.xml android/app/src/main/res/xml/
+          cp android-widget/res/values/widget_strings.xml android/app/src/main/res/values/
+          python3 - <<'PY'
+          from pathlib import Path
+          manifest = Path("android/app/src/main/AndroidManifest.xml")
+          text = manifest.read_text()
+          permission = '<uses-permission android:name="android.permission.INTERNET" />'
+          if permission not in text:
+              text = text.replace("<application", permission + "\\n    <application", 1)
+          receiver = """
+                  <receiver
+                      android:name=".UpcomingMatchesWidget"
+                      android:label="@string/widget_upcoming_matches_name"
+                      android:exported="true">
+                      <intent-filter>
+                          <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+                          <action android:name="ru.footbalery.app.widget.REFRESH" />
+                      </intent-filter>
+                      <meta-data
+                          android:name="android.appwidget.provider"
+                          android:resource="@xml/widget_upcoming_matches_info" />
+                  </receiver>
+          """
+          if "UpcomingMatchesWidget" not in text:
+              text = text.replace("</application>", receiver + "\\n    </application>", 1)
+          manifest.write_text(text)
           PY
 
       - name: Configure release signing

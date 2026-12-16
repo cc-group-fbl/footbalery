@@ -2291,16 +2291,40 @@
         try{const raw=catalogSetting?.value;tournamentCatalog=Array.isArray(raw)?raw:(typeof raw==='string'?JSON.parse(raw||'[]'):[]);}catch(_){tournamentCatalog=[];}
         const catalogKey=value=>String(value||'').trim().toLocaleLowerCase('ru').replace(/ё/g,'е').replace(/\s+/g,' ');
         const catalogByName=new Map((tournamentCatalog||[]).map(x=>[catalogKey(x.name),x]));
-        const grouped=new Map();
         const tournamentKey=value=>String(value||'').trim().toLocaleLowerCase('ru').replace(/ё/g,'е').replace(/\s+/g,' ');
+        const isGenericDxg=value=>/^(dxg|д\s*[×xх]\s*г|деревенские\s*[×xх]\s*городские)$/i.test(String(value||'').trim());
+        const catalogDate=value=>{
+          const raw=String(value||'').trim(),m=raw.match(/^(\d{1,2})[.\-/](\d{1,2})[.\-/](\d{4})$/);
+          if(m)return m[3]+'-'+m[2].padStart(2,'0')+'-'+m[1].padStart(2,'0');
+          return /^\d{4}-\d{2}-\d{2}/.test(raw)?raw.slice(0,10):'';
+        };
+        const dxgSeasons=(tournamentCatalog||[]).filter(x=>x.type==='tournament'&&/д\s*[×xх]\s*г/i.test(x.name)&&!isGenericDxg(x.name)).map(x=>({...x,startDate:catalogDate(x.startDate||x.dates?.start),endDate:catalogDate(x.endDate||x.dates?.end)})).filter(x=>x.startDate);
+        const hasDxgSeasonCatalog=dxgSeasons.length>0;
+        const grouped=new Map();
         const ensureTournament=name=>{const key=tournamentKey(name);if(!key)return null;let item=grouped.get(key);if(!item){item={key,name:String(name).trim(),records:[],scheduleMatches:[],catalog:catalogByName.get(key)||null};grouped.set(key,item);}return item;};
+        // Каталог Memento задаёт официальные турниры, даже если в CSV статистики пока нет строк.
+        (tournamentCatalog||[]).filter(x=>x.type==='tournament'&&x.name&&!((hasDxgSeasonCatalog)&&isGenericDxg(x.name))).forEach(x=>ensureTournament(x.name));
         records.forEach(record=>{
           const name=String(record['Мероприятие']||record['Турнир/Мероприятие']||record['Турнир']||'').trim();
+          if(hasDxgSeasonCatalog&&isGenericDxg(name)){
+            const date=catalogDate(record['Дата события']||record['Дата']);
+            const season=dxgSeasons.find(x=>date&&date>=x.startDate&&(!x.endDate||date<=x.endDate));
+            if(season)ensureTournament(season.name)?.records.push(record);
+            return;
+          }
           const item=ensureTournament(name);if(item)item.records.push(record);
         });
-        // Добавляем турниры и матчи из расписания, даже если в CSV протокола по ним ещё нет событий.
+        // Общие матчи DXG распределяем по сезонам каталога по официальным датам; отдельная вкладка «DXG» не создаётся.
         const scheduleRows=await getScheduleRows();
-        (scheduleRows||[]).filter(row=>row.type==='match'&&row.match_id).forEach(row=>{const item=ensureTournament(row.tournament);if(item)item.scheduleMatches.push(row);});
+        (scheduleRows||[]).filter(row=>row.type==='match'&&row.match_id).forEach(row=>{
+          if(hasDxgSeasonCatalog&&isGenericDxg(row.tournament)){
+            const date=catalogDate(row.event_date||row.match?.match_date);
+            const season=dxgSeasons.find(x=>date&&date>=x.startDate&&(!x.endDate||date<=x.endDate));
+            if(season)ensureTournament(season.name)?.scheduleMatches.push(row);
+            return;
+          }
+          const item=ensureTournament(row.tournament);if(item)item.scheduleMatches.push(row);
+        });
         protocolTournamentItems=[...grouped.values()].sort((a,b)=>a.name.localeCompare(b.name,'ru'));
         if(!activeTournamentKey||(String(activeTournamentKey).startsWith('event:')&&!protocolTournamentItems.some(x=>'event:'+x.key===activeTournamentKey)))activeTournamentKey=protocolTournamentItems.length?'event:'+protocolTournamentItems[0].key:'one';
         renderTournamentSwitch();
@@ -5989,20 +6013,8 @@
         const dateText=item.dates?.event||[item.dates?.start,item.dates?.end].filter(Boolean).join(' — ');
         const metaLines=[dateText?'Даты: '+dateText:'',item.status?'Статус: '+item.status:'',item.organizers?.length?'Организаторы: '+item.organizers.join(', '):'',item.teams?.length?'Команды: '+item.teams.join(', '):'',item.participants?.length?'Участники ('+item.participants.length+'): '+item.participants.join(', '):'',item.regulation?'Регламент: '+item.regulation:''].filter(Boolean);
         details.textContent=metaLines.join('\n');details.style.whiteSpace='pre-line';card.appendChild(details);
-        EVENT_FEATURES.forEach(([key,label])=>{
-          const featureWrap=document.createElement('div');featureWrap.style.cssText='margin:9px 0 12px';
-          const row=document.createElement('label');row.className='candidate';row.style.cssText='display:flex;align-items:center;gap:9px;margin:4px 0';
-          const check=document.createElement('input');check.type='checkbox';check.checked=!!item.features?.[key];check.dataset.eventIndex=String(index);check.dataset.feature=key;
-          const caption=document.createElement('span');caption.textContent=label;caption.style.fontWeight='700';row.append(check,caption);
-          const explanation=document.createElement('div');explanation.className='muted';explanation.style.cssText='font-size:12px;line-height:1.45;margin:3px 0 0 29px';explanation.textContent=EVENT_FEATURE_DESCRIPTIONS[key]||'Включает соответствующую возможность для этого мероприятия.';
-          featureWrap.append(row,explanation);card.appendChild(featureWrap);
-        });
-        const save=document.createElement('button');save.type='button';save.className='action-btn';save.textContent='СОХРАНИТЬ НАСТРОЙКИ';save.addEventListener('click',async()=>{
-          const features={...(item.features||{})};card.querySelectorAll('input[data-feature]').forEach(c=>features[c.dataset.feature]=c.checked);
-          item.features=features;save.disabled=true;save.textContent='СОХРАНЯЕМ…';
-          const result=await saveEventCatalog();save.disabled=false;save.textContent=result?'СОХРАНЕНО':'ПОВТОРИТЬ СОХРАНЕНИЕ';
-        });card.appendChild(save);
-        const remove=document.createElement('button');remove.type='button';remove.className='small-btn';remove.style.cssText='width:100%;margin-top:7px;color:#ff8b8b';remove.textContent='УДАЛИТЬ ИЗ КАТАЛОГА';remove.addEventListener('click',async()=>{if(!confirm('Удалить «'+item.name+'» из каталога?'))return;eventCatalog.splice(index,1);if(await saveEventCatalog())renderEventCatalog();});card.appendChild(remove);
+        const enabledFeatures=EVENT_FEATURES.filter(([key])=>item.features?.[key]===true).map(([,label])=>label);
+        if(enabledFeatures.length){const features=document.createElement('div');features.className='muted';features.style.cssText='font-size:12px;margin:8px 0';features.textContent='Подключено: '+enabledFeatures.join(' · ');card.appendChild(features);}
         if(item.features?.registration===true){
           const registrations=document.createElement('div');registrations.style.cssText='margin-top:10px;padding-top:10px;border-top:1px solid var(--border-color)';
           const regTitle=document.createElement('strong');regTitle.textContent='Заявки на участие';registrations.appendChild(regTitle);
@@ -6010,6 +6022,7 @@
           const refresh=document.createElement('button');refresh.type='button';refresh.className='small-btn';refresh.textContent='ПОКАЗАТЬ ЗАЯВКИ';
           refresh.addEventListener('click',()=>loadEventRegistrationAdmin(item,regList));registrations.appendChild(refresh);card.appendChild(registrations);
         }
+        const remove=document.createElement('button');remove.type='button';remove.className='small-btn';remove.style.cssText='width:100%;margin-top:7px;color:#ff8b8b';remove.textContent='УДАЛИТЬ ИЗ КАТАЛОГА';remove.addEventListener('click',async()=>{if(!confirm('Удалить «'+item.name+'» из каталога?'))return;eventCatalog.splice(index,1);if(await saveEventCatalog())renderEventCatalog();});card.appendChild(remove);
         root.appendChild(card);
       });
     }

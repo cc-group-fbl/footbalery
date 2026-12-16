@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/widget_root"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:orientation="vertical"
+    android:padding="12dp"
+    android:background="@drawable/widget_background">
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="center_vertical"
+        android:orientation="horizontal">
+        <TextView
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:text="⚽ БЛИЖАЙШИЕ МАТЧИ"
+            android:textColor="#FFFFFF"
+            android:textStyle="bold"
+            android:textSize="13sp" />
+        <TextView
+            android:id="@+id/widget_refresh"
+            android:layout_width="36dp"
+            android:layout_height="32dp"
+            android:gravity="center"
+            android:text="↻"
+            android:textColor="#9EDBFF"
+            android:textSize="22sp"
+            android:contentDescription="Обновить расписание" />
+    </LinearLayout>
+    <TextView
+        android:id="@+id/widget_match_one"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:gravity="center_vertical"
+        android:text="Загружаем расписание…"
+        android:textColor="#FFFFFF"
+        android:textSize="12sp"
+        android:maxLines="3"
+        android:ellipsize="end"
+        android:paddingTop="4dp" />
+    <TextView
+        android:id="@+id/widget_match_two"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:gravity="center_vertical"
+        android:textColor="#B8D7F2"
+        android:textSize="11sp"
+        android:maxLines="3"
+        android:ellipsize="end" />
+</LinearLayout>

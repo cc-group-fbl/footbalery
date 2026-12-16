@@ -15,7 +15,7 @@ begin
       on storage.objects
       for select
       to authenticated
-      using (bucket_id = 'schedule-attachments');
+      using (bucket_id = 'schedule-attachments' and name like 'protocol-pdf/%');
   end if;
 end
 $$;

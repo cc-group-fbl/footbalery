@@ -2420,8 +2420,12 @@
                 try{
                   const path='protocol-pdf/'+crypto.randomUUID()+'-'+file.name.replace(/[^a-zA-Z0-9._-]/g,'_').slice(-80);
                   const bucket=sb.storage.from('schedule-attachments');
-                  const {error:uploadError}=await bucket.upload(path,file,{upsert:false,contentType:'application/pdf'});if(uploadError)throw uploadError;uploadedPath=path;
-                  const {data:verify,error:verifyError}=await bucket.createSignedUrl(path,60);if(verifyError||!verify?.signedUrl)throw new Error('Файл загружен, но проверка хранилища не прошла: '+(verifyError?.message||'ссылка не создана'));
+                  const {data:uploadedFile,error:uploadError}=await bucket.upload(path,file,{upsert:false,contentType:'application/pdf'});if(uploadError)throw uploadError;
+                  uploadedPath=uploadedFile?.path||path;
+                  // Не удаляем объект при ошибке создания signed URL: upload уже подтвердил сохранение.
+                  // Чтение PDF обеспечивается отдельной Storage policy для авторизованных участников.
+                  const {data:verify,error:verifyError}=await bucket.createSignedUrl(uploadedPath,60);
+                  if(verifyError||!verify?.signedUrl)throw new Error('PDF загружен, но Storage не выдал ссылку. Проверьте политику чтения bucket schedule-attachments: '+(verifyError?.message||'ссылка не создана'));
                   const old=row.match.protocol_data&&typeof row.match.protocol_data==='object'?row.match.protocol_data:{};
                   const payload={...old,pdf_protocol:{file_path:path,page_number:null,source_file:file.name,imported_at:new Date().toISOString(),matched_schedule_event_id:row.id}};
                   const {error:updateError}=await sb.from('matches').update({protocol_data:payload}).eq('id',row.match_id);if(updateError)throw updateError;linked=true;
@@ -4674,6 +4678,10 @@
       root.textContent='Загружаем расписание…';
       try{
         const rows=await getScheduleRows();
+        const {data:linkedFinanceGoals,error:financeGoalsError}=await sb.from('finance_goals').select('id,title,target_amount,current_amount,match_event_id').not('match_event_id','is',null);
+        if(financeGoalsError)console.warn('Не удалось загрузить цели сборов для расписания:',financeGoalsError.message);
+        const financeGoalsByMatch=new Map();
+        (linkedFinanceGoals||[]).forEach(goal=>{const key=String(goal.match_event_id);if(!financeGoalsByMatch.has(key))financeGoalsByMatch.set(key,[]);financeGoalsByMatch.get(key).push(goal);});
         if(!rows.length){root.textContent='Смотрите раздел «Расписание»';return;}
         // Получаем вложения всех событий одним запросом вместо отдельного запроса на каждую карточку.
         if(Date.now()-scheduleAttachmentCacheAt>30000){scheduleAttachmentFilesCache.clear();scheduleAttachmentCacheAt=Date.now();}
@@ -4732,6 +4740,21 @@
           const meta=document.createElement('div');meta.className='news-meta';meta.textContent=[scheduleDateLabel(item.event_date),item.event_time?item.event_time.slice(0,5):'',item.location].filter(Boolean).join(' · ');card.appendChild(meta);
           if(item.type==='match'){
             const score=document.createElement('div');score.className='schedule-score';score.textContent=item.match&&item.match.score_home!==null&&item.match.score_away!==null?item.match.score_home+' : '+item.match.score_away:'— : —';card.appendChild(score);
+            const linkedGoals=(financeGoalsByMatch.get(String(item.id))||[]);
+            if(linkedGoals.length){
+              const goalsBox=document.createElement('div');goalsBox.style.cssText='margin-top:10px;padding:11px;border:1px solid rgba(255,210,31,.28);border-radius:11px;background:rgba(255,190,40,.055)';
+              const goalsHeading=document.createElement('div');goalsHeading.style.cssText='font-size:12px;font-weight:900;color:var(--accent-text);margin-bottom:7px';goalsHeading.textContent='💰 СБОРЫ НА ЭТОТ МАТЧ';goalsBox.appendChild(goalsHeading);
+              linkedGoals.forEach(goal=>{
+                const target=Math.max(0,Number(goal.target_amount)||0),current=Math.max(0,Number(goal.current_amount)||0),percent=target>0?Math.min(100,Math.round(current/target*100)):0;
+                const goalRow=document.createElement('div');goalRow.style.cssText='padding:7px 0;border-top:1px solid rgba(255,255,255,.09)';
+                const goalTitle=document.createElement('div');goalTitle.style.cssText='font-size:13px;font-weight:800';goalTitle.textContent=goal.title||'Цель сбора';
+                const goalAmounts=document.createElement('div');goalAmounts.className='muted';goalAmounts.style.cssText='font-size:12px;margin:4px 0 6px';goalAmounts.textContent=financeMoney(current)+' из '+financeMoney(target)+' · '+percent+'%';
+                const goalTrack=document.createElement('div');goalTrack.style.cssText='height:7px;border-radius:20px;overflow:hidden;background:rgba(255,255,255,.12)';
+                const goalFill=document.createElement('div');goalFill.style.cssText='height:100%;width:'+percent+'%;background:linear-gradient(90deg,#ff8c00,#ffd21f);border-radius:20px';goalTrack.appendChild(goalFill);
+                goalRow.append(goalTitle,goalAmounts,goalTrack);goalsBox.appendChild(goalRow);
+              });
+              card.appendChild(goalsBox);
+            }
             if(item.tournament==='DXG'){const tournament=document.createElement('div');tournament.className='news-meta';tournament.textContent='Турнир ДЕРЕВЕНСКИЕ × ГОРОДСКИЕ';card.appendChild(tournament);}
             if(item.description){const desc=document.createElement('div');desc.className='news-body';desc.textContent=item.description;card.appendChild(desc);}
             if(item.details){const details=document.createElement('div');details.className='news-body';details.style.marginTop='8px';details.textContent=item.details;card.appendChild(details);}

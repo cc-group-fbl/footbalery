@@ -563,6 +563,8 @@
             <input id="financeGoalTitle" class="field" maxlength="120" placeholder="Например, новая форма" required>
             <label class="muted" for="financeGoalDescription">Описание</label>
             <textarea id="financeGoalDescription" class="field" maxlength="1000" rows="3" placeholder="Для чего собираем средства?"></textarea>
+            <label class="muted" for="financeGoalMatch">Привязать к матчу</label>
+            <select id="financeGoalMatch" class="field"><option value="">Без привязки к матчу</option></select>
             <label class="muted" for="financeGoalTarget">Необходимая сумма, ₽</label>
             <input id="financeGoalTarget" class="field" type="number" min="0.01" step="0.01" placeholder="10000" required>
             <label class="muted" for="financeGoalCurrent">Уже собрано, ₽</label>
@@ -3550,9 +3552,10 @@
       $('financeAdminControls')?.classList.toggle('hidden',!isAdmin);
       $('financeGoalAdminControls')?.classList.toggle('hidden',!isAdmin);
       balanceEl.textContent='Загрузка…';goalsEl.textContent='Загружаем цели…';
-      const [{data:balance,error:balanceError},{data:goals,error:goalsError}]=await Promise.all([
+      const [{data:balance,error:balanceError},{data:goals,error:goalsError},{data:matchEvents,error:matchEventsError}]=await Promise.all([
         sb.from('finance_balance').select('amount,updated_at').eq('id',1).maybeSingle(),
-        sb.from('finance_goals').select('id,title,description,target_amount,current_amount,created_at,updated_at').order('created_at',{ascending:false})
+        sb.from('finance_goals').select('id,title,description,target_amount,current_amount,match_event_id,created_at,updated_at').order('created_at',{ascending:false}),
+        sb.from('schedule_events').select('id,title,event_date,event_time,location').eq('type','match').not('match_id','is',null).order('event_date',{ascending:true}).order('event_time',{ascending:true})
       ]);
       if(balanceError){balanceEl.textContent='Не удалось загрузить';$('financeBalanceUpdated').textContent=balanceError.message;}
       else {
@@ -3560,8 +3563,19 @@
         $('financeBalanceUpdated').textContent=balance?.updated_at?'Обновлено: '+new Date(balance.updated_at).toLocaleString('ru-RU'):'Баланс ещё не изменялся';
         if($('financeBalanceInput'))$('financeBalanceInput').value=amount;
       }
+      const matchSelect=$('financeGoalMatch');
+      const matchRows=matchEventsError?[]:(matchEvents||[]);
+      const financeMatchLabel=row=>[row.title||'Матч',row.event_date?new Date(row.event_date+'T00:00:00').toLocaleDateString('ru-RU'):null,row.event_time?String(row.event_time).slice(0,5):null,row.location||null].filter(Boolean).join(' · ');
+      const matchLabelById=new Map(matchRows.map(row=>[String(row.id),financeMatchLabel(row)]));
+      if(matchSelect){
+        const selected=matchSelect.value;
+        matchSelect.replaceChildren(new Option('Без привязки к матчу',''));
+        matchRows.forEach(row=>matchSelect.add(new Option(financeMatchLabel(row),String(row.id))));
+        if(selected&&matchRows.some(row=>String(row.id)===selected))matchSelect.value=selected;
+      }
       if(goalsError){goalsEl.textContent='Не удалось загрузить цели: '+goalsError.message;return;}
       goalsEl.replaceChildren();
+      if(matchEventsError){const warning=document.createElement('div');warning.className='muted';warning.textContent='Не удалось загрузить список матчей для привязки целей: '+matchEventsError.message;goalsEl.appendChild(warning);}
       if(!goals?.length){goalsEl.textContent='Пока нет финансовых целей.';return;}
       const hashGoalId=decodeURIComponent(window.location.hash.slice(1));
       const initialGoal=goals.find(goal=>String(goal.id)===hashGoalId);
@@ -3572,6 +3586,7 @@
         const percent=target>0?Math.min(100,Math.round(current/target*100)):0;
         const card=document.createElement('div');card.dataset.financeGoalId=String(goal.id);card.hidden=String(goal.id)!==activeFinanceGoalId;card.style.cssText='padding:14px;margin:10px 0;border:1px solid var(--border-color);border-radius:14px;background:rgba(255,255,255,.025)';
         const title=document.createElement('div');title.style.cssText='font-weight:900;font-size:15px';title.textContent=goal.title;
+        const linkedMatch=document.createElement('div');linkedMatch.className='muted';linkedMatch.style.cssText='margin-top:5px;font-size:12px';linkedMatch.textContent=goal.match_event_id?(matchLabelById.get(String(goal.match_event_id))||'Матч из расписания'):'Общий сбор, без привязки к матчу';
         const desc=document.createElement('div');desc.className='muted';desc.style.cssText='text-align:left;margin-top:6px;white-space:pre-wrap';desc.textContent=goal.description||'Описание не добавлено';
         const stats=document.createElement('div');stats.style.cssText='display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;font-size:12px;margin:12px 0 7px;font-weight:800';
         const collected=document.createElement('span');collected.textContent=financeMoney(current);
@@ -3596,11 +3611,12 @@
           ctx.fillStyle='#9bb6d5';ctx.font='22px Arial';ctx.fillText('Вместе мы сможем больше!',72,595);
           canvas.toBlob(blob=>{if(!blob){alert('Не удалось создать изображение.');return;}const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='ЦЕЛЬ_'+String(goal.title||'ФУТБОЛЁРЫ').replace(/[^a-zа-яё0-9_-]+/gi,'_').slice(0,50)+'.png';a.click();setTimeout(()=>URL.revokeObjectURL(url),1500);},'image/png');
         });
-        card.append(title,desc,stats,track,pct,goalLink);if(exportGoal)card.appendChild(exportGoal);
+        card.append(title,linkedMatch,desc,stats,track,pct,goalLink);if(exportGoal)card.appendChild(exportGoal);
         if(isAdmin){
           const editor=document.createElement('div');editor.style.cssText='display:grid;gap:7px;margin-top:12px;padding-top:12px;border-top:1px solid var(--border-color)';
           const name=document.createElement('input');name.className='field';name.maxLength=120;name.value=goal.title;name.placeholder='Название';
           const description=document.createElement('textarea');description.className='field';description.rows=2;description.maxLength=1000;description.value=goal.description||'';description.placeholder='Описание';
+          const matchEditor=document.createElement('select');matchEditor.className='field';matchEditor.add(new Option('Без привязки к матчу',''));matchRows.forEach(row=>matchEditor.add(new Option(financeMatchLabel(row),String(row.id))));matchEditor.value=goal.match_event_id?String(goal.match_event_id):'';
           const amounts=document.createElement('div');amounts.style.cssText='display:grid;grid-template-columns:1fr 1fr;gap:7px';
           const raised=document.createElement('input');raised.className='field';raised.type='number';raised.min='0';raised.step='0.01';raised.value=current;raised.placeholder='Собрано';
           const goalAmount=document.createElement('input');goalAmount.className='field';goalAmount.type='number';goalAmount.min='0.01';goalAmount.step='0.01';goalAmount.value=target;goalAmount.placeholder='Цель';
@@ -3611,7 +3627,7 @@
             const t=Number(goalAmount.value),v=Number(raised.value),n=name.value.trim();
             if(!n||!Number.isFinite(t)||t<=0||!Number.isFinite(v)||v<0){alert('Проверь название и суммы цели.');return;}
             save.disabled=true;
-            const {error}=await sb.from('finance_goals').update({title:n,description:description.value.trim(),target_amount:t,current_amount:v,updated_at:new Date().toISOString()}).eq('id',goal.id);
+            const {error}=await sb.from('finance_goals').update({title:n,description:description.value.trim(),match_event_id:matchEditor.value||null,target_amount:t,current_amount:v,updated_at:new Date().toISOString()}).eq('id',goal.id);
             save.disabled=false;if(error){alert('Не удалось сохранить цель: '+error.message);return;}await loadFinance();
           });
           const remove=document.createElement('button');remove.type='button';remove.className='small-btn';remove.textContent='УДАЛИТЬ';remove.addEventListener('click',async()=>{
@@ -3619,7 +3635,7 @@
             const {error}=await sb.from('finance_goals').delete().eq('id',goal.id);
             if(error)alert('Не удалось удалить цель: '+error.message);else await loadFinance();
           });
-          actions.append(save,remove);editor.append(name,description,amounts,actions);card.appendChild(editor);
+          actions.append(save,remove);editor.append(name,description,matchEditor,amounts,actions);card.appendChild(editor);
         }
         goalsEl.appendChild(card);goalCards.push(card);
       });
@@ -3649,7 +3665,7 @@
       const target=Number($('financeGoalTarget').value),current=Number($('financeGoalCurrent').value||0);
       if(!title||!Number.isFinite(target)||target<=0||!Number.isFinite(current)||current<0)return setMessage('financeGoalMessage','Проверь название и суммы.',true);
       const button=$('financeGoalForm').querySelector('button[type="submit"]');button.disabled=true;
-      const {error}=await sb.from('finance_goals').insert({title,description,target_amount:target,current_amount:current});
+      const {error}=await sb.from('finance_goals').insert({title,description,match_event_id:$('financeGoalMatch')?.value||null,target_amount:target,current_amount:current});
       button.disabled=false;
       if(error)return setMessage('financeGoalMessage','Не удалось создать цель: '+error.message,true);
       $('financeGoalForm').reset();$('financeGoalCurrent').value='0';setMessage('financeGoalMessage','Цель создана.');await loadFinance();

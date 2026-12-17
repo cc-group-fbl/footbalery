@@ -5540,19 +5540,24 @@
       root.replaceChildren();
       const savedName=sharedStatSettings?.name_enabled;
       if($('statNameEnabled'))$('statNameEnabled').checked=savedName!==false;
+      const intro=document.createElement('div');intro.className='muted';
+      intro.textContent='Для каждого показателя укажи название, раздел и видимость. Одинаковые названия разделов объединяют показатели в одну группу.';
+      root.appendChild(intro);
+      const config=readStatConfig();
       STAT_CATEGORIES.forEach(def=>{
-        const saved=readStatConfig().find(c=>c.key===def.key)||def;
+        const saved=config.find(c=>c.key===def.key)||def;
         const row=document.createElement('div');row.className='stats-setting-row';
-        const label=document.createElement('label');
-        const check=document.createElement('input');check.type='checkbox';check.dataset.statEnabled=def.key;check.checked=saved.enabled!==false;
-        const title=document.createElement('span');title.textContent=def.label;label.append(check,title);
-        const select=document.createElement('select');select.dataset.statColumn=def.key;
-        const blank=document.createElement('option');blank.value='';blank.textContent='— выбрать столбец таблицы —';select.append(blank);
-        sheetHeaders.forEach(h=>{const opt=document.createElement('option');opt.value=h;opt.textContent=h;select.append(opt);});
+        row.style.cssText='display:grid;grid-template-columns:auto minmax(0,1fr);gap:7px;align-items:center;padding:9px;border:1px solid rgba(255,255,255,.12);border-radius:10px';
+        const check=document.createElement('input');check.type='checkbox';check.dataset.statEnabled=def.key;check.checked=saved.enabled!==false;check.title='Показывать показатель всем участникам';
+        const fields=document.createElement('div');fields.style.cssText='display:grid;gap:6px;min-width:0';
+        const column=document.createElement('select');column.dataset.statColumn=def.key;column.className='field';
+        sheetHeaders.forEach(h=>{const opt=document.createElement('option');opt.value=h;opt.textContent=h;column.append(opt);});
         const guess=sheetHeaders.find(h=>def.aliases.map(normalizeHeader).includes(normalizeHeader(h)));
-        select.value=saved.column||guess||'';
-        const hint=document.createElement('div');hint.className='muted';hint.textContent='Источник: '+(select.value||'выбери столбец');
-        row.append(label,select,hint);root.append(row);
+        column.value=saved.column||guess||def.column||'';
+        const title=document.createElement('input');title.className='field';title.dataset.statLabel=def.key;title.placeholder='Название показателя';title.value=saved.label||def.label||column.value;
+        const section=document.createElement('input');section.className='field';section.dataset.statSection=def.key;section.placeholder='Название раздела, например «Результативность»';section.value=saved.section||'Основные показатели';
+        const visibility=document.createElement('label');visibility.className='muted';visibility.style.cssText='display:flex;gap:7px;align-items:center';visibility.append(check,document.createTextNode('Показывать столбец'));
+        fields.append(column,title,section,visibility);row.append(fields);root.append(row);
       });
     }
     async function initStatSettings(){
@@ -5568,7 +5573,9 @@
       const config=STAT_CATEGORIES.map(def=>{
         const check=document.querySelector(`[data-stat-enabled="${def.key}"]`);
         const select=document.querySelector(`[data-stat-column="${def.key}"]`);
-        return {...def,enabled:!!check?.checked,column:select?.value||''};
+        const label=document.querySelector(`[data-stat-label="${def.key}"]`);
+        const section=document.querySelector(`[data-stat-section="${def.key}"]`);
+        return {...def,enabled:!!check?.checked,column:select?.value||'',label:label?.value.trim()||select?.value||def.label,section:section?.value.trim()||'Основные показатели'};
       });
       const nameEnabled=$('statNameEnabled')?.checked!==false;
       const button=$('saveStatsCategorySettings');if(button)button.disabled=true;
@@ -5595,14 +5602,26 @@
         $('awardsList').parentElement.style.display='none';
         return;
       }
-      readStatConfig().forEach(c=>{
-        const def=STAT_CATEGORIES.find(d=>d.key===c.key);if(!def)return;
-        const idx=headers.findIndex(h=>normalizeHeader(h)===normalizeHeader(def.column||def.label));
+      const visible=readStatConfig().filter(c=>c.enabled!==false);
+      const groups=new Map();
+      visible.forEach(c=>{
+        const idx=headers.findIndex(h=>normalizeHeader(h)===normalizeHeader(c.column||c.label));
         if(idx<0)return;
-        const el=document.createElement('div');el.className='stat-box';el.dataset.sheetStat=c.key;
-        const value=document.createElement('div');value.className='stat-value';value.textContent=String(row[idx]??'').trim()||'—';
-        const label=document.createElement('div');label.className='stat-label';label.textContent=def.label;
-        el.append(value,label);el.style.display=c.enabled?'':'none';grid.append(el);
+        const sectionName=String(c.section||'Основные показатели').trim()||'Основные показатели';
+        if(!groups.has(sectionName))groups.set(sectionName,[]);
+        groups.get(sectionName).push({config:c,index:idx});
+      });
+      groups.forEach((items,sectionName)=>{
+        const block=document.createElement('section');block.dataset.statSection=sectionName;block.style.cssText='grid-column:1/-1;display:grid;gap:8px;margin-top:8px';
+        const heading=document.createElement('h3');heading.className='dg-stats-section-title';heading.textContent=sectionName;block.appendChild(heading);
+        const sectionGrid=document.createElement('div');sectionGrid.style.cssText='display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:8px';
+        items.forEach(({config,index})=>{
+          const el=document.createElement('div');el.className='stat-box';el.dataset.sheetStat=config.key;
+          const value=document.createElement('div');value.className='stat-value';value.textContent=String(row[index]??'').trim()||'—';
+          const label=document.createElement('div');label.className='stat-label';label.textContent=config.label||headers[index];
+          el.append(value,label);sectionGrid.append(el);
+        });
+        block.appendChild(sectionGrid);grid.appendChild(block);
       });
       $('playerCity').style.display='none';
       $('awardsList').parentElement.style.display='none';

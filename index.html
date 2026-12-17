@@ -689,10 +689,16 @@
         <h2>ПАНЕЛЬ АДМИНИСТРАТОРА</h2>
         <section id="adminFileHub" class="admin-section" style="border-color:rgba(70,190,255,.38);background:linear-gradient(145deg,rgba(0,130,210,.13),rgba(255,255,255,.025))">
           <h3 style="font-size:16px;margin:2px 0 5px">📁 ЕДИНЫЙ ЦЕНТР ЗАГРУЗКИ</h3>
-          <div class="muted" style="text-align:left;margin:0 0 12px">Все основные импорты собраны здесь. Выбери файл и запусти соответствующую загрузку — существующие проверки и обработка данных сохраняются.</div><div class="muted" style="text-align:left;padding:10px;border:1px solid var(--border-color);border-radius:10px;margin-bottom:12px">💡 <b>Подсказка:</b> CSV и PDF — разные источники. CSV «ПРОТОКОЛ» содержит события и статистику; общий PDF прикрепляет оригинал протокола к уже существующему матчу. PDF не создаёт матчи. Для повторной загрузки используй тот же общий файл целиком.</div>
+          <div class="muted" style="text-align:left;margin:0 0 12px">Все основные импорты собраны здесь. Выбери файл и запусти соответствующую загрузку — существующие проверки и обработка данных сохраняются.</div><div class="muted" style="text-align:left;padding:10px;border:1px solid var(--border-color);border-radius:10px;margin-bottom:12px">💡 <b>Подсказка:</b> CSV обновляют данные разделов. PDF-протоколы добавляются отдельно — открой нужный матч в расписании и прикрепи файл прямо к нему.</div>
           <div id="adminFileHubGrid" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px">
+            <div class="admin-file-card" data-file-hub="run-all" style="grid-column:1/-1;border-color:rgba(0,210,255,.4)">
+              <b>🔄 Обновление данных</b>
+              <div class="muted" style="text-align:left">Сначала выбери CSV-файлы ниже, затем запусти обновление. Будут обработаны только выбранные файлы в безопасной последовательности; PDF сюда не входит.</div>
+              <button id="runAllDataImportsButton" type="button" class="action-btn" style="width:100%;margin-top:9px">ОБНОВИТЬ ВЫБРАННЫЕ ДАННЫЕ</button>
+              <div id="runAllDataImportsStatus" class="message" aria-live="polite"></div>
+            </div>
             <div class="admin-file-card" data-file-hub="discipline"><b>⚖️ Дисциплинарная история</b><div class="muted" style="text-align:left">CSV из Memento — журнал санкций</div></div>
-            <div class="admin-file-card" data-file-hub="protocol"><b>📋 Протокол — все турниры</b><div class="muted" style="text-align:left">Полная выгрузка Memento. Поле «Мероприятие» формирует список турниров.</div><input id="protocolRecordsCsvFile" class="field" type="file" accept=".csv,text/csv" style="width:100%;margin-top:8px"><button id="importProtocolRecordsButton" type="button" class="small-btn" style="width:100%;margin-top:7px">ЗАГРУЗИТЬ ПРОТОКОЛ</button><div id="protocolRecordsImportStatus" class="message" aria-live="polite"></div></div><div class="admin-file-card" data-file-hub="tournament-catalog"><b>🗂️ Каталог Memento — даты турниров</b><div class="muted" style="text-align:left">Служебный импорт из библиотеки Memento. Не создаёт отдельный раздел на сайте; задаёт официальные даты для фильтрации матчей.</div><input id="tournamentCatalogCsvFile" class="field" type="file" accept=".csv,text/csv" style="width:100%;margin-top:8px"><button id="importTournamentCatalogButton" type="button" class="small-btn" style="width:100%;margin-top:7px">ЗАГРУЗИТЬ ТУРНИРЫ</button><div id="tournamentCatalogImportStatus" class="message" aria-live="polite"></div></div><div class="admin-file-card" data-file-hub="protocol-pdf"><b>📄 Общий PDF с протоколами матчей</b><div class="muted" style="text-align:left">Сопоставление по названию матча и дате. Новые матчи не создаются.</div><input id="matchProtocolsPdfFile" class="field" type="file" accept="application/pdf,.pdf" style="width:100%;margin-top:8px"><button id="importMatchProtocolsPdfButton" type="button" class="small-btn" style="width:100%;margin-top:7px">ЗАГРУЗИТЬ PDF И ПРИВЯЗАТЬ</button><div id="matchProtocolsPdfStatus" class="message" aria-live="polite"></div></div>
+            <div class="admin-file-card" data-file-hub="protocol"><b>📋 Протокол — все турниры</b><div class="muted" style="text-align:left">Полная выгрузка Memento. Поле «Мероприятие» формирует список турниров.</div><input id="protocolRecordsCsvFile" class="field" type="file" accept=".csv,text/csv" style="width:100%;margin-top:8px"><button id="importProtocolRecordsButton" type="button" class="small-btn" style="width:100%;margin-top:7px">ЗАГРУЗИТЬ ПРОТОКОЛ</button><div id="protocolRecordsImportStatus" class="message" aria-live="polite"></div></div><div class="admin-file-card" data-file-hub="tournament-catalog"><b>🗂️ Каталог Memento — даты турниров</b><div class="muted" style="text-align:left">Служебный импорт из библиотеки Memento. Не создаёт отдельный раздел на сайте; задаёт официальные даты для фильтрации матчей.</div><input id="tournamentCatalogCsvFile" class="field" type="file" accept=".csv,text/csv" style="width:100%;margin-top:8px"><button id="importTournamentCatalogButton" type="button" class="small-btn" style="width:100%;margin-top:7px">ЗАГРУЗИТЬ ТУРНИРЫ</button><div id="tournamentCatalogImportStatus" class="message" aria-live="polite"></div></div>
             <div class="admin-file-card" data-file-hub="schedule"><b>🗓️ Расписание</b><div class="muted" style="text-align:left">Матчи и мероприятия из CSV</div></div>
             <div class="admin-file-card" data-file-hub="balances"><b>💰 Балансы команд</b><div class="muted" style="text-align:left">Файл КОМАНДЫ.csv с балансами FC</div></div>
           </div>
@@ -3305,6 +3311,51 @@
       event.target.disabled=false;renderTournamentSwitch();await loadTournamentBrackets();
     });
 
+    async function runAllDataImports(){
+      const button=$('runAllDataImportsButton'),status=$('runAllDataImportsStatus');
+      if(!button||!status||currentProfile?.role!=='admin'||!currentUser)return;
+      const steps=[
+        {name:'Каталог турниров',file:'tournamentCatalogCsvFile',run:importTournamentCatalogCsv,status:'tournamentCatalogImportStatus'},
+        {name:'Расписание',file:'scheduleCsvFile',run:importScheduleCSV,status:'scheduleImportMessage'},
+        {name:'Статистика ПРОТОКОЛ',file:'protocolRecordsCsvFile',run:importProtocolRecordsCsv,status:'protocolRecordsImportStatus'},
+        {name:'Дисциплина',file:'disciplineCsvFile',run:importDisciplineCsv,status:'disciplineImportMessage'},
+        {name:'Балансы команд',file:'teamBalancesCsvFile',run:importTeamBalancesCSV,status:'teamBalancesImportMessage'}
+      ];
+      const selected=steps.filter(step=>$(step.file)?.files?.[0]);
+      if(!selected.length){status.textContent='Сначала выбери хотя бы один CSV-файл в карточках ниже.';return;}
+      if(!confirm('Запустить обновление '+selected.length+' источников? Файлы будут обработаны по очереди. Для каждого импорта могут появиться дополнительные подтверждения.'))return;
+      button.disabled=true;let completed=0;const report=[];
+      try{
+        for(const step of selected){
+          status.textContent='Обновление: '+step.name+' ('+(completed+1)+'/'+selected.length+')…';
+          const statusEl=$(step.status);if(statusEl)statusEl.textContent='';
+          await step.run();
+          const message=String(statusEl?.textContent||'').trim();
+          if(/ошибка|не удалось|импорт остановлен|отмен[её]н/i.test(message)){
+            report.push('✖ '+step.name+': '+message);
+            status.textContent=report.join('\n');
+            throw new Error('Остановлено на этапе «'+step.name+'». Проверь сообщение этого импорта.');
+          }
+          if(!message||/выбери|выберите|сначала/i.test(message)){
+            report.push('⚠ '+step.name+': не удалось подтвердить результат — '+(message||'нет отчёта'));
+            status.textContent=report.join('\n');
+            throw new Error('Не удалось подтвердить завершение этапа «'+step.name+'». Последующие импорты не запускались.');
+          }
+          completed++;report.push('✓ '+step.name+': '+message);
+          status.textContent=report.join('\n');
+        }
+        await Promise.all([
+          typeof loadProtocolTournaments==='function'?loadProtocolTournaments():Promise.resolve(),
+          typeof loadSchedule==='function'?loadSchedule():Promise.resolve(),
+          typeof loadDisciplineHistory==='function'?loadDisciplineHistory():Promise.resolve(),
+          typeof loadAdminImportTimestamps==='function'?loadAdminImportTimestamps():Promise.resolve()
+        ]);
+        status.textContent='Обновление завершено ('+completed+'/'+selected.length+').\n'+report.join('\n')+'\nСвязанные разделы обновлены. PDF-протоколы прикрепляются отдельно к матчам.';
+      }catch(error){
+        status.textContent='Обновление остановлено после '+completed+' из '+selected.length+' этапов.\n'+report.join('\n')+'\n'+(error?.message||String(error));
+      }finally{button.disabled=false;}
+    }
+
     async function importMatchProtocolsPdf(){
       const status=$('matchProtocolsPdfStatus'),file=$('matchProtocolsPdfFile')?.files?.[0],button=$('importMatchProtocolsPdfButton');
       if(!status||!button||currentProfile?.role!=='admin'||!currentUser)return;
@@ -3404,7 +3455,7 @@
 
     $('importProtocolRecordsButton')?.addEventListener('click',importProtocolRecordsCsv);
     $('importTournamentCatalogButton')?.addEventListener('click',importTournamentCatalogCsv);
-    $('importMatchProtocolsPdfButton')?.addEventListener('click',importMatchProtocolsPdf);
+    $('runAllDataImportsButton')?.addEventListener('click',runAllDataImports);
     $('openTournamentsButton')?.addEventListener('click',async()=>{showSection('tournamentsPanel');await Promise.all([loadProtocolTournaments(),loadTournamentBrackets(),tournamentIsAdmin()?loadTournamentParticipants():Promise.resolve()]);});
     $('openOneOnOneTablesButton')?.addEventListener('click',event=>{event.preventDefault();openTournamentResultsRoute('autumn');});
     $('tournamentsBackButton')?.addEventListener('click',()=>showSection('homeScreen'));

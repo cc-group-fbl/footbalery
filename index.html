@@ -2473,10 +2473,25 @@
           return /^\d{4}-\d{2}-\d{2}/.test(raw)?raw.slice(0,10):'';
         };
         let seasonStart=item.catalog?.startDate||'',seasonEnd=item.catalog?.endDate||'';
-        if(isDxg&&!seasonStart){
-          const dxgSeasons=(protocolTournamentItems||[]).filter(x=>/д\s*[×xх]\s*г/i.test(x.name)).map(x=>({key:x.key,dates:(x.records||[]).map(seasonDate).filter(Boolean).sort()})).filter(x=>x.dates.length).sort((a,b)=>a.dates[0].localeCompare(b.dates[0]));
+        if(isDxg){
+          const dxgSeasons=(protocolTournamentItems||[])
+            .filter(x=>/д\s*[×xх]\s*г/i.test(x.name))
+            .map(x=>({key:x.key,dates:(x.records||[]).map(seasonDate).filter(Boolean).sort()}))
+            .filter(x=>x.dates.length)
+            .sort((a,b)=>a.dates[0].localeCompare(b.dates[0]));
           const selected=dxgSeasons.find(x=>x.key===item.key);
-          if(selected){seasonStart=selected.dates[0];seasonEnd=dxgSeasons.find(x=>x.dates[0]>seasonStart)?.dates[0]||'';}
+          if(selected){
+            if(!seasonStart)seasonStart=selected.dates[0];
+            // Если каталог не задаёт конец сезона, граница — день перед первым матчем следующего сезона.
+            // Нельзя включать дату старта следующего сезона в предыдущий сезон.
+            if(!seasonEnd){
+              const nextSeason=dxgSeasons.find(x=>x.dates[0]>seasonStart);
+              if(nextSeason){
+                const previousDay=new Date(new Date(nextSeason.dates[0]+'T00:00:00Z').getTime()-86400000);
+                seasonEnd=previousDay.toISOString().slice(0,10);
+              }
+            }
+          }
         }
         const matches=(schedule||[]).filter(row=>{
           if(row.type!=='match'||!row.match_id||!row.match||!belongsToTournament(row))return false;

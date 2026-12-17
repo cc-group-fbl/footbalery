@@ -2315,26 +2315,34 @@
         const ensureTournament=name=>{const key=tournamentKey(name);if(!key)return null;let item=grouped.get(key);if(!item){item={key,name:String(name).trim(),records:[],scheduleMatches:[],catalog:catalogByName.get(key)||null};grouped.set(key,item);}return item;};
         // Каталог Memento задаёт официальные турниры, даже если в CSV статистики пока нет строк.
         (tournamentCatalog||[]).filter(x=>x.type==='tournament'&&x.name&&!((hasDxgSeasonCatalog)&&isGenericDxg(x.name))).forEach(x=>ensureTournament(x.name));
+        const isDxgSeasonName=value=>!isGenericDxg(value)&&/(д\s*[×xх]\s*г|деревенские\s*[×xх]\s*городские)/i.test(String(value||''));
+        const findDxgSeasonByDate=value=>{
+          const date=catalogDate(value);
+          return date?dxgSeasons.find(x=>date>=x.startDate&&(!x.endDate||date<=x.endDate)):null;
+        };
         records.forEach(record=>{
           const name=String(record['Мероприятие']||record['Турнир/Мероприятие']||record['Турнир']||'').trim();
-          if(hasDxgSeasonCatalog&&isGenericDxg(name)){
-            const date=catalogDate(record['Дата события']||record['Дата']);
-            const season=dxgSeasons.find(x=>date&&date>=x.startDate&&(!x.endDate||date<=x.endDate));
+          if(hasDxgSeasonCatalog&&(isGenericDxg(name)||isDxgSeasonName(name))){
+            const date=record['Дата события']||record['Дата'];
+            const season=findDxgSeasonByDate(date);
             if(season)ensureTournament(season.name)?.records.push(record);
+            else if(!catalogDate(date)&&isDxgSeasonName(name)&&dxgSeasons.some(x=>tournamentKey(x.name)===tournamentKey(name)))ensureTournament(name)?.records.push(record);
             return;
           }
           const item=ensureTournament(name);if(item)item.records.push(record);
         });
-        // Общие матчи DXG распределяем по сезонам каталога по официальным датам; отдельная вкладка «DXG» не создаётся.
+        // Все матчи Д×Г распределяем строго по официальным границам сезона, даже если в расписании уже записано название другого сезона.
         const scheduleRows=await getScheduleRows();
         (scheduleRows||[]).filter(row=>row.type==='match'&&row.match_id).forEach(row=>{
-          if(hasDxgSeasonCatalog&&isGenericDxg(row.tournament)){
-            const date=catalogDate(row.event_date||row.match?.match_date);
-            const season=dxgSeasons.find(x=>date&&date>=x.startDate&&(!x.endDate||date<=x.endDate));
+          const name=String(row.tournament||'').trim();
+          if(hasDxgSeasonCatalog&&(isGenericDxg(name)||isDxgSeasonName(name))){
+            const date=row.event_date||row.match?.match_date||row.match?.date;
+            const season=findDxgSeasonByDate(date);
             if(season)ensureTournament(season.name)?.scheduleMatches.push(row);
+            else if(!catalogDate(date)&&isDxgSeasonName(name)&&dxgSeasons.some(x=>tournamentKey(x.name)===tournamentKey(name)))ensureTournament(name)?.scheduleMatches.push(row);
             return;
           }
-          const item=ensureTournament(row.tournament);if(item)item.scheduleMatches.push(row);
+          const item=ensureTournament(name);if(item)item.scheduleMatches.push(row);
         });
         protocolTournamentItems=[...grouped.values()].sort((a,b)=>a.name.localeCompare(b.name,'ru'));
         if(!activeTournamentKey||(String(activeTournamentKey).startsWith('event:')&&!protocolTournamentItems.some(x=>'event:'+x.key===activeTournamentKey)))activeTournamentKey=protocolTournamentItems.length?'event:'+protocolTournamentItems[0].key:'one';

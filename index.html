@@ -5612,16 +5612,20 @@
         groups.get(sectionName).push({config:c,index:idx});
       });
       groups.forEach((items,sectionName)=>{
-        const block=document.createElement('section');block.dataset.statSection=sectionName;block.style.cssText='grid-column:1/-1;display:grid;gap:8px;margin-top:8px';
-        const heading=document.createElement('h3');heading.className='dg-stats-section-title';heading.textContent=sectionName;block.appendChild(heading);
-        const sectionGrid=document.createElement('div');sectionGrid.style.cssText='display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:8px';
+        const block=document.createElement('section');block.dataset.statSection=sectionName;block.style.cssText='grid-column:1/-1;display:grid;grid-template-columns:minmax(0,1fr);gap:8px;margin-top:14px;width:100%;min-width:0';
+        const heading=document.createElement('h3');heading.className='dg-stats-section-title';heading.textContent=sectionName;heading.style.cssText='margin:0 0 3px;max-width:100%;overflow-wrap:anywhere';
+        block.appendChild(heading);
+        const sectionList=document.createElement('div');sectionList.style.cssText='display:flex;flex-direction:column;gap:6px;width:100%;min-width:0';
         items.forEach(({config,index})=>{
           const el=document.createElement('div');el.className='stat-box';el.dataset.sheetStat=config.key;
-          const value=document.createElement('div');value.className='stat-value';value.textContent=String(row[index]??'').trim()||'—';
+          el.style.cssText='box-sizing:border-box;display:flex;flex-direction:row;align-items:center;justify-content:space-between;gap:12px;width:100%;min-width:0;min-height:54px;padding:12px 15px;border-radius:12px;overflow:hidden';
           const label=document.createElement('div');label.className='stat-label';label.textContent=config.label||headers[index];
-          el.append(value,label);sectionGrid.append(el);
+          label.style.cssText='flex:1 1 55%;min-width:0;text-align:left;white-space:normal;overflow-wrap:anywhere;font-size:14px;line-height:1.3';
+          const value=document.createElement('div');value.className='stat-value';value.textContent=String(row[index]??'').trim()||'—';
+          value.style.cssText='flex:0 1 45%;min-width:0;text-align:right;white-space:normal;overflow-wrap:anywhere;word-break:break-word;font-size:20px;line-height:1.25';
+          el.append(label,value);sectionList.append(el);
         });
-        block.appendChild(sectionGrid);grid.appendChild(block);
+        block.appendChild(sectionList);grid.appendChild(block);
       });
       $('playerCity').style.display='none';
       $('awardsList').parentElement.style.display='none';

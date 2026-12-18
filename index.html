@@ -5901,7 +5901,7 @@
             return cleaned&&cleaned!=='-'&&cleaned!=='.'?Number(cleaned):NaN;
           });
           const metricName=String(c.label||headers[c.index]);
-          const lowerIsBetter=/(карточ|желт|красн|штраф|шб|наруш|фол|ошиб|пропуск|поражен|дисциплин|трансферн.*стоимост)/i.test(metricName);
+          const lowerIsBetter=/(карточ|желт|красн|штраф|шб|наруш|фол|ошиб|пропуск|поражен|дисциплин)/i.test(metricName);
           const comparable=numeric.filter(Number.isFinite);
           // Текстовые категории (позиция, команда, город и т.п.) не имеют «победителя».
           const best=comparable.length>=2?(lowerIsBetter?Math.min(...comparable):Math.max(...comparable)):null;

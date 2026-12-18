@@ -5777,12 +5777,31 @@
       const body=document.createElement('div');body.style.cssText='display:none;margin-top:12px;gap:12px;min-width:0';
       toggle.addEventListener('click',()=>{body.style.display=body.style.display==='none'?'grid':'none';});
       const nameOf=row=>{
-        const get=(...names)=>{const wanted=names.map(normalizeHeader);const idx=headers.findIndex(h=>wanted.includes(normalizeHeader(h)));return idx>=0?String(row[idx]??'').trim():'';};
-        const full=get('full name','player name','name','фио','ф.и.о.','фамилия и имя','фамилия имя','имя и фамилия','имя фамилия','фамилия, имя','ф.и.о игрока');
+        const normalized=headers.map(h=>normalizeHeader(h));
+        const get=(...names)=>{
+          const wanted=names.map(normalizeHeader);
+          const idx=normalized.findIndex((h,index)=>index!==idCol&&wanted.includes(h));
+          return idx>=0?String(row[idx]??'').trim():'';
+        };
+        // Сначала используем те же поля, что и карточка игрока.
+        const full=get('full name','player name','name','фио','ф.и.о.','фамилия и имя','фамилия имя','имя и фамилия','имя фамилия','фамилия, имя','фамилия и/или имя','фамилия и или имя','игрок','участник','ф.и.о игрока','фио игрока','игрок (фио)','игрок фио','фамилия имя отчество');
         const first=get('first name','firstname','имя','имя игрока','имя участника','как зовут');
         const last=get('last name','lastname','фамилия','фамилия игрока','фамилия участника');
         const nickname=get('nickname','ник','никнейм','псевдоним');
-        return full||(first+' '+last).trim()||last||first||nickname||('Игрок #'+String(row[idCol]??'').trim());
+        let name=full||(first+' '+last).trim()||last||first||nickname;
+        // В разных выгрузках заголовки ФИО могут иметь уточнения или скобки.
+        if(!name){
+          const fullIdx=normalized.findIndex((h,index)=>index!==idCol&&(/фио|ф\.и\.о/.test(h)||(/фамил/.test(h)&&/имя/.test(h))));
+          if(fullIdx>=0)name=String(row[fullIdx]??'').trim();
+        }
+        if(!name){
+          const firstIdx=normalized.findIndex((h,index)=>index!==idCol&&/^имя($| )|^first name$/.test(h));
+          const lastIdx=normalized.findIndex((h,index)=>index!==idCol&&/^фамил|^last name$/.test(h));
+          const firstValue=firstIdx>=0?String(row[firstIdx]??'').trim():'';
+          const lastValue=lastIdx>=0?String(row[lastIdx]??'').trim():'';
+          name=(lastValue+' '+firstValue).trim();
+        }
+        return name||'Имя не указано';
       };
       const validRows=rows.slice(1).filter(row=>String(row[idCol]||'').trim());
       const config=readStatConfig().filter(c=>c.enabled!==false).map(c=>({...c,index:headers.findIndex(h=>normalizeHeader(h)===normalizeHeader(c.column||c.label))})).filter(c=>c.index>=0);

@@ -5786,9 +5786,17 @@
       const body=document.createElement('div');body.style.cssText='display:none;margin-top:12px;gap:10px';
       toggle.addEventListener('click',()=>{body.style.display=body.style.display==='none'?'grid':'none';});
       const nameOf=row=>{
-        const get=(...names)=>{const idx=headers.findIndex(h=>names.map(normalizeHeader).includes(normalizeHeader(h)));return idx>=0?String(row[idx]||'').trim():'';};
-        return get('full name','player name','name','фио','ф.и.о.','фамилия и имя','фамилия имя','имя и фамилия','имя фамилия','игрок','участник')||
-          (get('first name','firstname','имя')+' '+get('last name','lastname','фамилия')).trim()||'Игрок';
+        const get=(...names)=>{
+          const wanted=names.map(normalizeHeader);
+          const idx=headers.findIndex(h=>wanted.includes(normalizeHeader(h)));
+          return idx>=0?String(row[idx]??'').trim():'';
+        };
+        const full=get('full name','player name','name','фио','ф.и.о.','фамилия и имя','фамилия имя','имя и фамилия','имя фамилия','фамилия, имя','фамилия и/или имя','фамилия и или имя','игрок','участник','ф.и.о игрока');
+        const first=get('first name','firstname','имя','имя игрока','имя участника','как зовут');
+        const last=get('last name','lastname','фамилия','фамилия игрока','фамилия участника');
+        const nickname=get('player','ник','никнейм');
+        const resolved=full||(first+' '+last).trim()||last||first||nickname;
+        return resolved||('Игрок ID '+String(row[idCol]??'').trim());
       };
       const validRows=rows.slice(1).filter(row=>String(row[idCol]||'').trim());
       const makeSelect=(labelText)=>{

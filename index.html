@@ -214,6 +214,9 @@
   @media(max-width:360px){.admin-tabs{gap:5px;padding:6px}.admin-tab{font-size:10px;padding:10px 2px}}
 
 
+  .chat-dialog{position:fixed;inset:0;z-index:12000;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(0,0,0,.72)}
+  .chat-dialog-card{width:min(560px,100%);max-height:82dvh;overflow:auto;padding:16px;border:1px solid var(--border-color);border-radius:16px;background:var(--card-bg,#102b55);box-shadow:0 16px 48px #0008}
+  .chat-thread-heading .chat-avatar{width:48px;height:48px;flex:0 0 48px}
   .chat-list-item{display:flex;align-items:center;gap:12px;width:100%;padding:13px;margin:8px 0;border:1px solid var(--border-color);border-radius:14px;background:rgba(255,255,255,.045);color:#f0f4fc;text-align:left;cursor:pointer}
   .chat-avatar{width:42px;height:42px;flex:0 0 42px;border-radius:50%;display:grid;place-items:center;background:linear-gradient(135deg,#123a58,#087eae);font-weight:900}
   .chat-message{max-width:86%;padding:10px 12px;margin:7px 0;border-radius:13px;background:rgba(255,255,255,.09);overflow-wrap:anywhere}
@@ -892,7 +895,7 @@
       <button type="button" class="small-btn section-back hidden" id="chatsBackButton">← На главный экран</button>
       <section id="chatsPanel" class="vote-box hidden">
         <h2 data-section-panel-title="chats">ЧАТЫ</h2>
-        <div class="muted">Личные переписки и групповые чаты участников сообщества</div><div class="muted" style="text-align:left;padding:9px 11px;border-left:3px solid var(--accent-text);margin:8px 0 12px">Нажми «Создать чат»: одного человека можно пригласить в личную переписку, нескольких — в общую группу.</div>
+        <div class="muted">Личные переписки и групповые чаты участников сообщества</div><div id="chatIntroHint" class="muted" style="text-align:left;padding:9px 11px;border-left:3px solid var(--accent-text);margin:8px 0 12px">Нажми «Создать чат»: одного человека можно пригласить в личную переписку, нескольких — в общую группу.</div>
         <button type="button" class="action-btn" id="newChatButton" style="margin-top:12px">＋ СОЗДАТЬ ЧАТ</button>
         <div id="chatCreateBox" class="hidden" style="margin-top:14px;padding:12px;border:1px solid var(--border-color);border-radius:14px">
           <label class="muted" style="display:block;text-align:left">Название группы (необязательно)<input id="newChatTitle" class="field" maxlength="60" placeholder="Например, Организаторы"></label>
@@ -906,8 +909,28 @@
         <div id="chatList" style="margin-top:8px"><div class="muted">Загрузка чатов…</div></div>
         <div id="chatThread" class="hidden" style="margin-top:16px">
           <button type="button" class="small-btn" id="backToChatList">← К списку чатов</button>
-          <h3 id="chatThreadTitle" style="margin:12px 0"></h3>
-          <div id="chatThreadMembers" class="muted" style="margin-bottom:8px"></div>
+          <div class="chat-thread-heading" style="display:flex;align-items:center;gap:10px;margin:12px 0">
+            <img id="chatThreadAvatar" class="chat-avatar" alt="" style="object-fit:cover">
+            <h3 id="chatThreadTitle" style="margin:0;flex:1;min-width:0"></h3>
+          </div>
+          <button type="button" class="small-btn" id="chatMembersButton" style="margin-bottom:10px">УЧАСТНИКИ</button>
+          <button type="button" class="small-btn hidden" id="chatSettingsButton" style="margin:0 0 10px 6px">НАСТРОЙКИ ЧАТА</button>
+          <div id="chatMembersDialog" class="chat-dialog hidden" role="dialog" aria-modal="true" aria-labelledby="chatMembersDialogTitle">
+            <div class="chat-dialog-card">
+              <div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><h3 id="chatMembersDialogTitle" style="margin:0">Участники чата</h3><button type="button" class="small-btn" id="closeChatMembers">✕</button></div>
+              <div id="chatMembersList" style="display:grid;gap:9px;margin-top:12px"></div>
+            </div>
+          </div>
+          <div id="chatSettingsDialog" class="chat-dialog hidden" role="dialog" aria-modal="true" aria-labelledby="chatSettingsDialogTitle">
+            <div class="chat-dialog-card">
+              <div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><h3 id="chatSettingsDialogTitle" style="margin:0">Настройки группового чата</h3><button type="button" class="small-btn" id="closeChatSettings">✕</button></div>
+              <label class="muted" style="display:block;text-align:left;margin-top:12px">Название чата<input id="chatSettingsTitle" class="field" maxlength="60"></label>
+              <label class="muted" style="display:block;text-align:left;margin-top:10px">Аватар чата<input id="chatSettingsAvatarFile" class="field" type="file" accept="image/*"></label>
+              <div class="muted" style="font-size:12px;margin:6px 0">Можно загрузить изображение с телефона (до 5 МБ).</div>
+              <button type="button" class="action-btn" id="saveChatSettings">СОХРАНИТЬ</button>
+              <div id="chatSettingsMessage" class="message"></div>
+            </div>
+          </div>
           <div id="chatMessages" class="chat-messages"></div>
           <form id="chatSendForm" style="display:flex;gap:8px;margin-top:10px;align-items:center">
             <label for="chatAttachmentInput" class="small-btn" title="Прикрепить файлы" style="cursor:pointer;white-space:nowrap">📎</label>
@@ -1858,7 +1881,7 @@
       const ids=(mine||[]).map(x=>x.conversation_id);
       if(!ids.length){$('chatUnreadBadge')?.classList.add('hidden');root.textContent='У тебя пока нет чатов. Нажми «Создать чат», чтобы начать переписку.';return;}
       const [{data:conversations,error:convError},{data:members,error:memberError},{data:messages,error:messageError}]=await Promise.all([
-        sb.from('chat_conversations').select('id,type,title,updated_at').in('id',ids).order('updated_at',{ascending:false}),
+        sb.from('chat_conversations').select('id,type,title,avatar_url,updated_at').in('id',ids).order('updated_at',{ascending:false}),
         sb.from('chat_members').select('conversation_id,user_id').in('conversation_id',ids),
         sb.from('chat_messages').select('conversation_id,body,sender_id,created_at').in('conversation_id',ids).order('created_at',{ascending:false}).limit(250)
       ]);
@@ -1874,7 +1897,7 @@
       (conversations||[]).forEach(conversation=>{
         const peers=(membersByChat.get(conversation.id)||[]).filter(m=>m.user_id!==currentUser.id);
         const title=conversation.type==='group'?(conversation.title||'Групповой чат'):((chatNameMap.get(peers[0]?.user_id))||'Личный чат');const last=latestByChat.get(conversation.id);
-        const button=document.createElement('button');button.type='button';button.className='chat-list-item';const avatar=document.createElement('span');avatar.className='chat-avatar';avatar.textContent=(title.trim()[0]||'Ч').toUpperCase();
+        const button=document.createElement('button');button.type='button';button.className='chat-list-item';const avatar=document.createElement('span');avatar.className='chat-avatar';if(conversation.avatar_url){avatar.style.backgroundImage='url('+JSON.stringify(conversation.avatar_url)+')';avatar.style.backgroundSize='cover';avatar.textContent='';}else avatar.textContent=(title.trim()[0]||'Ч').toUpperCase();
         const info=document.createElement('span');info.style.flex='1';info.style.minWidth='0';const name=document.createElement('strong');name.textContent=title;
         const preview=document.createElement('div');preview.className='muted';preview.style.cssText='font-size:11px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin-top:4px';preview.textContent=last?((last.sender_id===currentUser.id?'Вы: ':'')+(last.body||'📎 Вложение')):'Пока нет сообщений';button.dataset.search=(title+' '+preview.textContent).toLocaleLowerCase('ru');
         const date=document.createElement('span');date.className='muted';date.style.fontSize='10px';date.textContent=last?chatTime(last.created_at):'';info.append(name,preview);button.append(avatar,info,date);
@@ -1907,10 +1930,10 @@
     }
     function urlHost(value){try{return new URL(value).hostname.replace(/^www\./,'');}catch(_){return '';}}
     async function openChat(chatId) {
-      activeChatId=chatId;const {data:members,error:memberError}=await sb.from('chat_members').select('user_id').eq('conversation_id',chatId);if(memberError)throw memberError;
+      activeChatId=chatId;const {data:members,error:memberError}=await sb.from('chat_members').select('user_id,role,can_send,muted_until').eq('conversation_id',chatId);if(memberError)throw memberError;
       const ids=(members||[]).map(x=>x.user_id);
       const [{data:conversation,error:convError},{data:profiles,error:profileError},{data:recentMessages,error:messageError}]=await Promise.all([
-        sb.from('chat_conversations').select('id,type,title').eq('id',chatId).single(),sb.rpc('get_chat_profiles',{p_user_ids:ids}),
+        sb.from('chat_conversations').select('id,type,title,created_by,avatar_url').eq('id',chatId).single(),sb.rpc('get_chat_profiles',{p_user_ids:ids}),
         sb.from('chat_messages').select('id,sender_id,body,created_at').eq('conversation_id',chatId).order('created_at',{ascending:false}).limit(60)
       ]);
       const err=convError||profileError||messageError;if(err)throw err;const messages=(recentMessages||[]).reverse();const messageIds=messages.map(m=>m.id);
@@ -1920,8 +1943,25 @@
       const signedByPath=new Map();const allFiles=attachments||[];
       if(allFiles.length){const {data:signedFiles,error:signedError}=await sb.storage.from('chat-attachments').createSignedUrls(allFiles.map(file=>file.file_path),3600);if(signedError)console.warn('Не удалось получить ссылки на некоторые вложения:',signedError);(signedFiles||[]).forEach(item=>{if(item.path&&item.signedUrl)signedByPath.set(item.path,item.signedUrl);});}
       const names=new Map((profiles||[]).map(p=>[p.user_id,chatDisplayName(p)]));const peers=ids.filter(id=>id!==currentUser.id).map(id=>names.get(id)||'Участник');
-      $('chatThreadTitle').textContent=conversation.type==='group'?(conversation.title||'Групповой чат'):(peers[0]||'Личный чат');
-      $('chatThreadMembers').textContent=conversation.type==='group'?'Участники: '+peers.concat([chatDisplayName(currentProfile)||'Вы']).join(', '):'Личная переписка · последние 60 сообщений';
+      const threadTitle=conversation.type==='group'?(conversation.title||'Групповой чат'):(peers[0]||'Личный чат');
+      $('chatThreadTitle').textContent=threadTitle;
+      const threadAvatar=$('chatThreadAvatar');threadAvatar.src=conversation.avatar_url||'';threadAvatar.style.display=conversation.avatar_url?'block':'grid';threadAvatar.alt=threadTitle;
+      if(!conversation.avatar_url)threadAvatar.replaceWith(Object.assign(document.createElement('span'),{id:'chatThreadAvatar',className:'chat-avatar',textContent:(threadTitle[0]||'Ч').toUpperCase()}));
+      $('chatMembersButton').textContent='УЧАСТНИКИ · '+members.length;
+      const isOwner=conversation.created_by===currentUser.id;
+      $('chatSettingsButton').classList.toggle('hidden',!(isOwner&&conversation.type==='group'));
+      $('chatSettingsTitle').value=conversation.title||'';
+      $('chatSettingsAvatarFile').value='';
+      $('chatSettingsMessage').textContent='';
+      $('chatMembersDialog').classList.add('hidden');$('chatSettingsDialog').classList.add('hidden');
+      const myMembership=(members||[]).find(m=>m.user_id===currentUser.id);
+      const mutedUntil=myMembership?.muted_until?new Date(myMembership.muted_until):null;
+      const writeBlocked=myMembership?.can_send===false||(mutedUntil&&mutedUntil>new Date());
+      $('chatMessageInput').disabled=!!writeBlocked;
+      $('chatAttachmentInput').disabled=!!writeBlocked;
+      $('chatSendForm').querySelector('button[type="submit"]').disabled=!!writeBlocked;
+      $('chatMessageInput').placeholder=writeBlocked?(mutedUntil&&mutedUntil>new Date()?'Отправка запрещена до '+mutedUntil.toLocaleString('ru-RU'):'Владелец запретил отправку сообщений'):'Написать сообщение…';
+      $('chatSendMessage').textContent=writeBlocked?'Сейчас ты не можешь отправлять сообщения в этом чате.':'';
       const box=$('chatMessages');box.replaceChildren();
       for(const m of messages){
         const item=document.createElement('div');item.className='chat-message'+(m.sender_id===currentUser.id?' mine':'');if(m.body){const body=document.createElement('div');body.className='chat-message-body';await renderChatMessageBody(body,m.body);item.append(body);}
@@ -1939,12 +1979,69 @@
       }
       if(!messages.length){const empty=document.createElement('div');empty.className='muted';empty.textContent='Это начало переписки. Отправь первое сообщение!';box.append(empty);}box.scrollTop=box.scrollHeight;
       await sb.from('chat_members').update({last_read_at:new Date().toISOString()}).eq('conversation_id',chatId).eq('user_id',currentUser.id);
-      $('chatList').classList.add('hidden');$('chatCreateBox').classList.add('hidden');$('chatThread').classList.remove('hidden');$('accountPanel').classList.add('chat-thread-open');
+      $('chatList').classList.add('hidden');$('chatCreateBox').classList.add('hidden');$('chatThread').classList.remove('hidden');$('accountPanel').classList.add('chat-thread-open');$('chatIntroHint').classList.add('hidden');
       if(chatRealtimeChannel)await sb.removeChannel(chatRealtimeChannel);let refreshPending=false;
       const refreshThread=payload=>{if(payload?.new?.sender_id===currentUser.id||payload?.new?.uploaded_by===currentUser.id)return;if(refreshPending)return;refreshPending=true;setTimeout(()=>{refreshPending=false;if(activeChatId===chatId)openChat(chatId).catch(console.error);},800);};
       chatRealtimeChannel=sb.channel('chat-'+chatId).on('postgres_changes',{event:'INSERT',schema:'public',table:'chat_messages',filter:'conversation_id=eq.'+chatId},refreshThread)
         .on('postgres_changes',{event:'INSERT',schema:'public',table:'chat_attachments',filter:'conversation_id=eq.'+chatId},refreshThread)
         .on('postgres_changes',{event:'DELETE',schema:'public',table:'chat_messages',filter:'conversation_id=eq.'+chatId},refreshThread).subscribe();
+    }
+    async function renderChatMembersDialog(){
+      if(!activeChatId)return;
+      const root=$('chatMembersList');root.textContent='Загрузка участников…';
+      const [{data:members,error:memberError},{data:conversation,error:conversationError}]=await Promise.all([
+        sb.from('chat_members').select('user_id,role,can_send,muted_until').eq('conversation_id',activeChatId),
+        sb.from('chat_conversations').select('created_by,type').eq('id',activeChatId).single()
+      ]);
+      if(memberError)throw memberError;if(conversationError)throw conversationError;
+      const ids=(members||[]).map(m=>m.user_id);
+      const {data:profiles,error:profileError}=await sb.rpc('get_chat_profiles',{p_user_ids:ids});if(profileError)throw profileError;
+      const names=new Map((profiles||[]).map(p=>[p.user_id,chatDisplayName(p)]));
+      const isOwner=conversation.created_by===currentUser.id;
+      root.replaceChildren();
+      (members||[]).forEach(member=>{
+        const row=document.createElement('div');row.style.cssText='padding:10px;border:1px solid var(--border-color);border-radius:12px;display:grid;gap:7px';
+        const top=document.createElement('div');top.style.cssText='display:flex;justify-content:space-between;gap:8px;align-items:center';
+        const name=document.createElement('strong');name.textContent=(names.get(member.user_id)||'Участник')+(member.user_id===currentUser.id?' · вы':'');
+        const role=document.createElement('span');role.className='muted';role.textContent=member.role==='owner'?'Владелец':member.role==='moderator'?'Модератор':'Участник';top.append(name,role);row.append(top);
+        if(member.muted_until&&new Date(member.muted_until)>new Date()){const muted=document.createElement('div');muted.className='muted';muted.textContent='Не может писать до '+new Date(member.muted_until).toLocaleString('ru-RU');row.append(muted);}
+        if(isOwner&&conversation.type==='group'&&member.user_id!==currentUser.id&&member.role!=='owner'){
+          const controls=document.createElement('div');controls.style.cssText='display:grid;gap:7px';
+          const roleSelect=document.createElement('select');roleSelect.className='field';
+          [['member','Участник'],['moderator','Модератор']].forEach(([v,l])=>{const o=document.createElement('option');o.value=v;o.textContent=l;roleSelect.append(o);});roleSelect.value=member.role==='moderator'?'moderator':'member';
+          const sendLabel=document.createElement('label');sendLabel.style.cssText='display:flex;align-items:center;gap:8px';const sendCheck=document.createElement('input');sendCheck.type='checkbox';sendCheck.checked=member.can_send!==false;sendLabel.append(sendCheck,document.createTextNode('Может отправлять сообщения'));
+          const save=document.createElement('button');save.type='button';save.className='small-btn';save.textContent='СОХРАНИТЬ ПРАВА';save.addEventListener('click',async()=>{save.disabled=true;try{const {error}=await sb.rpc('chat_set_member_permissions',{p_conversation_id:activeChatId,p_user_id:member.user_id,p_role:roleSelect.value,p_can_send:sendCheck.checked});if(error)throw error;await renderChatMembersDialog();await openChat(activeChatId);}catch(e){alert(e.message);}finally{save.disabled=false;}});
+          const actions=document.createElement('div');actions.style.cssText='display:flex;gap:6px;flex-wrap:wrap';
+          const mute=document.createElement('button');mute.type='button';mute.className='small-btn';mute.textContent='ЗАПРЕТИТЬ ПИСАТЬ';mute.addEventListener('click',async()=>{const raw=prompt('На сколько минут запретить отправку? (от 1 до 43200)', '60');if(raw===null)return;const minutes=Number(raw);if(!Number.isInteger(minutes)||minutes<1||minutes>43200){alert('Укажи целое число от 1 до 43200 минут.');return;}try{const {error}=await sb.rpc('chat_mute_member',{p_conversation_id:activeChatId,p_user_id:member.user_id,p_minutes:minutes});if(error)throw error;await renderChatMembersDialog();}catch(e){alert(e.message);}});
+          actions.append(mute);
+          if(member.muted_until&&new Date(member.muted_until)>new Date()){const unmute=document.createElement('button');unmute.type='button';unmute.className='small-btn';unmute.textContent='СНЯТЬ ЗАПРЕТ';unmute.addEventListener('click',async()=>{try{const {error}=await sb.rpc('chat_unmute_member',{p_conversation_id:activeChatId,p_user_id:member.user_id});if(error)throw error;await renderChatMembersDialog();await openChat(activeChatId);}catch(e){alert(e.message);}});actions.append(unmute);}
+          const remove=document.createElement('button');remove.type='button';remove.className='small-btn';remove.textContent='ИСКЛЮЧИТЬ';remove.addEventListener('click',async()=>{if(!confirm('Исключить '+(names.get(member.user_id)||'участника')+' из чата?'))return;try{const {error}=await sb.rpc('chat_remove_member',{p_conversation_id:activeChatId,p_user_id:member.user_id});if(error)throw error;await renderChatMembersDialog();await openChat(activeChatId);await loadChats();}catch(e){alert(e.message);}});actions.append(remove);
+          controls.append(roleSelect,sendLabel,save,actions);row.append(controls);
+        }
+        root.append(row);
+      });
+      if(!members?.length)root.textContent='В чате пока нет участников.';
+      $('chatMembersDialog').classList.remove('hidden');
+    }
+    async function saveChatSettings(){
+      if(!activeChatId)return;
+      const button=$('saveChatSettings');button.disabled=true;$('chatSettingsMessage').textContent='Сохраняем…';
+      try{
+        const title=$('chatSettingsTitle').value.trim();const file=$('chatSettingsAvatarFile').files?.[0];let avatarUrl=null;
+        if(file){
+          if(!file.type.startsWith('image/'))throw new Error('Выбери файл изображения.');
+          if(file.size>5*1024*1024)throw new Error('Размер изображения не должен превышать 5 МБ.');
+          const ext=(file.name.split('.').pop()||'jpg').toLowerCase().replace(/[^a-z0-9]/g,'')||'jpg';
+          const path=activeChatId+'/'+crypto.randomUUID()+'.'+ext;
+          const {error:uploadError}=await sb.storage.from('chat-avatars').upload(path,file,{upsert:false,contentType:file.type});if(uploadError)throw uploadError;
+          avatarUrl=sb.storage.from('chat-avatars').getPublicUrl(path).data.publicUrl;
+        }else{
+          const {data:current,error:currentError}=await sb.from('chat_conversations').select('avatar_url').eq('id',activeChatId).single();if(currentError)throw currentError;avatarUrl=current.avatar_url;
+        }
+        const {error}=await sb.rpc('chat_update_settings',{p_conversation_id:activeChatId,p_title:title,p_avatar_url:avatarUrl});if(error)throw error;
+        $('chatSettingsMessage').textContent='Настройки сохранены.';$('chatSettingsDialog').classList.add('hidden');await openChat(activeChatId);await loadChats();
+      }catch(e){$('chatSettingsMessage').textContent='Не удалось сохранить: '+(e.message||e);}
+      finally{button.disabled=false;}
     }
     async function deleteChatMessage(messageId,forEveryone) {
       if(!confirm(forEveryone?'Удалить это сообщение у всех участников?':'Скрыть это сообщение только у себя?'))return;
@@ -5259,8 +5356,8 @@
       const member=document.createElement('input');member.type='checkbox';member.checked=data.is_member!==false;
       const memberText=document.createElement('span');memberText.textContent='Состоит в Футболёрах';
       memberLabel.append(member,memberText);row.appendChild(memberLabel);
-      const phone=document.createElement('input');phone.className='field';phone.type='tel';phone.placeholder='Номер телефона игрока';phone.value=data.phone||'';phone.required=!member.checked;phone.hidden=member.checked;row.appendChild(phone);
-      member.addEventListener('change',()=>{phone.hidden=member.checked;phone.required=!member.checked;if(member.checked)phone.value='';});
+      const phone=document.createElement('input');phone.className='field';phone.type='tel';phone.placeholder='Номер телефона игрока';phone.value=data.phone||'';phone.required=!member.checked;phone.hidden=member.checked;phone.style.display=member.checked?'none':'';row.appendChild(phone);
+      member.addEventListener('change',()=>{phone.hidden=member.checked;phone.style.display=member.checked?'none':'';phone.required=!member.checked;if(member.checked)phone.value='';});
       const remove=document.createElement('button');remove.type='button';remove.className='small-btn';remove.textContent='Убрать игрока';remove.addEventListener('click',()=>row.remove());row.appendChild(remove);
       row.getPlayerData=()=>({last_name:lastName.value.trim(),first_name:firstName.value.trim(),number:Number(number.value),position:position.value.trim(),is_member:member.checked,phone:member.checked?null:phone.value.trim()});
       return row;
@@ -5854,7 +5951,14 @@
     $('newChatButton')?.addEventListener('click',async()=>{ $('chatCreateBox').classList.toggle('hidden');try{await loadChatUsers();}catch(e){setMessage('chatCreateMessage',e.message,true);}});
     $('cancelChatCreate')?.addEventListener('click',()=>$('chatCreateBox').classList.add('hidden'));
     $('createChatConfirm')?.addEventListener('click',createChatFromSelection);
-    $('backToChatList')?.addEventListener('click',async()=>{if(chatRealtimeChannel){await sb.removeChannel(chatRealtimeChannel);chatRealtimeChannel=null;}activeChatId=null;$('accountPanel').classList.remove('chat-thread-open');$('chatThread').classList.add('hidden');$('chatList').classList.remove('hidden');await loadChats();});
+    $('backToChatList')?.addEventListener('click',async()=>{if(chatRealtimeChannel){await sb.removeChannel(chatRealtimeChannel);chatRealtimeChannel=null;}activeChatId=null;$('accountPanel').classList.remove('chat-thread-open');$('chatIntroHint').classList.remove('hidden');$('chatThread').classList.add('hidden');$('chatList').classList.remove('hidden');await loadChats();});
+    $('chatMembersButton')?.addEventListener('click',()=>renderChatMembersDialog().catch(e=>alert('Не удалось загрузить участников: '+e.message)));
+    $('closeChatMembers')?.addEventListener('click',()=>$('chatMembersDialog').classList.add('hidden'));
+    $('closeChatSettings')?.addEventListener('click',()=>$('chatSettingsDialog').classList.add('hidden'));
+    $('chatSettingsButton')?.addEventListener('click',()=>$('chatSettingsDialog').classList.remove('hidden'));
+    $('saveChatSettings')?.addEventListener('click',saveChatSettings);
+    $('chatMembersDialog')?.addEventListener('click',e=>{if(e.target.id==='chatMembersDialog')e.currentTarget.classList.add('hidden');});
+    $('chatSettingsDialog')?.addEventListener('click',e=>{if(e.target.id==='chatSettingsDialog')e.currentTarget.classList.add('hidden');});
     $('chatSendForm')?.addEventListener('submit',sendChatMessage);
     $('chatAttachmentInput')?.addEventListener('change',()=>{$('chatSelectedFiles').textContent=[...$('chatAttachmentInput').files].map(f=>f.name).join(' · ');});
 

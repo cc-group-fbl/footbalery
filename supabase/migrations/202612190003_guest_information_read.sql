@@ -1,6 +1,6 @@
 -- Публичное чтение только материалов для гостей на странице /guest/.
 -- Разрешённые темы: сведения о сообществе, регламенты, контакты Главы и вступление.
--- Повторный запуск безопасен: политики пересоздаются с актуальными ограничениями.
+-- Доступ авторизованных участников к полному разделу «Информация» сохраняется.
 begin;
 
 alter table public.community_information_sections enable row level security;
@@ -16,6 +16,13 @@ create policy guest_read_community_information_sections
   to anon
   using (title ~* '(сообществ|регламент|правил|положен|контакт|глава|руководител|вступ|попасть|как стать|футбол[её]р)');
 
+drop policy if exists authenticated_read_community_information_sections on public.community_information_sections;
+create policy authenticated_read_community_information_sections
+  on public.community_information_sections
+  for select
+  to authenticated
+  using (true);
+
 drop policy if exists guest_read_community_information_files on public.community_information_files;
 create policy guest_read_community_information_files
   on public.community_information_files
@@ -29,6 +36,13 @@ create policy guest_read_community_information_files
         and s.title ~* '(сообществ|регламент|правил|положен|контакт|глава|руководител|вступ|попасть|как стать|футбол[её]р)'
     )
   );
+
+drop policy if exists authenticated_read_community_information_files on public.community_information_files;
+create policy authenticated_read_community_information_files
+  on public.community_information_files
+  for select
+  to authenticated
+  using (true);
 
 drop policy if exists guest_read_community_information_storage on storage.objects;
 create policy guest_read_community_information_storage
@@ -45,5 +59,12 @@ create policy guest_read_community_information_storage
         and s.title ~* '(сообществ|регламент|правил|положен|контакт|глава|руководител|вступ|попасть|как стать|футбол[её]р)'
     )
   );
+
+drop policy if exists authenticated_read_community_information_storage on storage.objects;
+create policy authenticated_read_community_information_storage
+  on storage.objects
+  for select
+  to authenticated
+  using (bucket_id = 'community-information');
 
 commit;

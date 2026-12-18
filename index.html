@@ -5901,19 +5901,26 @@
         table.append(head);
         selectedParams.forEach(c=>{
           const values=chosen.map(row=>String(row[c.index]??'').trim());
+          // Нормализуем денежные и локализованные числа: 1 350,50 ₽, 1.350,50 и 1350.50.
           const numeric=values.map(value=>{
             if(!value||/^(—|-|–|нет|н\/д|н.д\.)$/i.test(value))return NaN;
-            const cleaned=value.replace(/[\\s\\u00a0]/g,'').replace(/[−–—]/g,'-').replace(',','.').replace(/[^0-9+.-]/g,'');
+            let cleaned=value.normalize('NFKC').replace(/[−–—]/g,'-').replace(/[^0-9,.-]/g,'');
+            const comma=cleaned.lastIndexOf(','),dot=cleaned.lastIndexOf('.');
+            if(comma>=0&&dot>=0){
+              const decimal=Math.max(comma,dot);
+              cleaned=cleaned.slice(0,decimal).replace(/[,.]/g,'')+'.'+cleaned.slice(decimal+1).replace(/[,.]/g,'');
+            }else if(comma>=0){
+              cleaned=cleaned.replace(/\./g,'').replace(',','.');
+            }else if((cleaned.match(/\./g)||[]).length>1){
+              const decimal=cleaned.lastIndexOf('.');
+              cleaned=cleaned.slice(0,decimal).replace(/\./g,'')+'.'+cleaned.slice(decimal+1);
+            }
             return cleaned&&cleaned!=='-'&&cleaned!=='.'?Number(cleaned):NaN;
           });
-          const metricName=String(c.label||headers[c.index]||'');
-          const metricIdentity=[metricName,c.column,c.key,c.aliases?.join(' '),headers[c.index]].filter(Boolean).join(' ').normalize('NFKC').toLocaleLowerCase('ru-RU').replace(/ё/g,'е');
-          // В конфигурации статистики transfer — стабильный ключ показателя.
-          // Не полагаемся только на отображаемое название столбца.
-          const isTransferValue=String(c.key||'').toLowerCase()==='transfer'||/(трансфер|стоимост|transfer)/i.test(metricIdentity);
-          const lowerIsBetter=!isTransferValue&&/(карточ|желт|красн|штраф|шб|наруш|фол|ошиб|пропуск|поражен|дисциплин)/i.test(metricIdentity);
-          // Выбираем индекс одного победителя, а не подсвечиваем все совпадения с best.
-          // Это гарантирует максимум одну зелёную ячейку даже при равных значениях.
+          const metricIdentity=[c.label,c.column,headers[c.index]].filter(Boolean).join(' ').normalize('NFKC').toLocaleLowerCase('ru-RU').replace(/ё/g,'е');
+          // По умолчанию побеждает наибольшее число. Минимум — только у дисциплинарных показателей.
+          const lowerIsBetter=/(карточ|желт|красн|штраф|шб|наруш|фол|ошиб|пропуск|поражен|дисциплин)/i.test(metricIdentity)
+            && !/(трансфер|стоимост|transfer)/i.test(metricIdentity);
           let winnerIndex=-1;
           numeric.forEach((n,index)=>{
             if(!Number.isFinite(n))return;

@@ -5804,6 +5804,16 @@
         return name||'Имя не указано';
       };
       const validRows=rows.slice(1).filter(row=>String(row[idCol]||'').trim());
+      const compareStorageKey='footbalery_player_compare_v2_'+String(currentUser?.id||'admin');
+      let savedCompare=null;
+      try{savedCompare=JSON.parse(localStorage.getItem(compareStorageKey)||'null');}catch(_){}
+      const persistCompare=(extra={})=>{
+        try{
+          const state={playerIds:playerSelects.map(select=>select.value).filter(Boolean),params:paramChecks.filter(item=>item.check.checked).map(item=>item.config.key),...extra};
+          localStorage.setItem(compareStorageKey,JSON.stringify(state));
+        }catch(error){console.warn('Не удалось сохранить настройки сравнения:',error);}
+      };
+
       const config=readStatConfig().filter(c=>c.enabled!==false).map(c=>({...c,index:headers.findIndex(h=>normalizeHeader(h)===normalizeHeader(c.column||c.label))})).filter(c=>c.index>=0);
       if(!validRows.length){body.textContent='Нет игроков для сравнения.';panel.append(toggle,body);return;}
       const playerBox=document.createElement('div');playerBox.style.cssText='display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:8px;min-width:0';
@@ -5815,21 +5825,27 @@
         const placeholder=document.createElement('option');placeholder.value='';placeholder.textContent='Выбери игрока';select.append(placeholder);
         validRows.forEach(row=>{const option=document.createElement('option');option.value=String(row[idCol]).trim();option.textContent=nameOf(row);select.append(option);});
         select.value=selectedId;
+        select.addEventListener('change',()=>persistCompare());
         const remove=document.createElement('button');remove.type='button';remove.className='small-btn';remove.textContent='×';remove.title='Убрать игрока';
-        remove.addEventListener('click',()=>{const at=playerSelects.indexOf(select);if(at>=0)playerSelects.splice(at,1);wrap.remove();addButton.disabled=playerSelects.length>=5;});
+        remove.addEventListener('click',()=>{const at=playerSelects.indexOf(select);if(at>=0)playerSelects.splice(at,1);wrap.remove();addButton.disabled=playerSelects.length>=5;persistCompare();});
         wrap.append(select,remove);playerBox.append(wrap);playerSelects.push(select);
       };
-      addPlayer(String(currentId||''));
-      const other=validRows.find(row=>String(row[idCol]).trim()!==String(currentId||'').trim());
-      addPlayer(other?String(other[idCol]).trim():'');
-      const addButton=document.createElement('button');addButton.type='button';addButton.className='small-btn';addButton.textContent='+ ДОБАВИТЬ ИГРОКА';addButton.addEventListener('click',()=>{addPlayer();addButton.disabled=playerSelects.length>=5;});
+      const availableIds=new Set(validRows.map(row=>String(row[idCol]).trim()));
+      const restoredIds=Array.isArray(savedCompare?.playerIds)?savedCompare.playerIds.map(String).filter((id,index,all)=>availableIds.has(id)&&all.indexOf(id)===index).slice(0,5):[];
+      if(restoredIds.length){restoredIds.forEach(id=>addPlayer(id));}
+      else{
+        addPlayer(String(currentId||''));
+        const other=validRows.find(row=>String(row[idCol]).trim()!==String(currentId||'').trim());
+        addPlayer(other?String(other[idCol]).trim():'');
+      }
+      const addButton=document.createElement('button');addButton.type='button';addButton.className='small-btn';addButton.textContent='+ ДОБАВИТЬ ИГРОКА';addButton.addEventListener('click',()=>{addPlayer();addButton.disabled=playerSelects.length>=5;persistCompare();});
       const params=document.createElement('div');params.style.cssText='display:grid;gap:7px;padding:10px;border:1px solid rgba(255,255,255,.12);border-radius:10px';
       const paramsTitle=document.createElement('div');paramsTitle.style.cssText='font-weight:800';paramsTitle.textContent='Параметры для сравнения';params.append(paramsTitle);
       const paramGrid=document.createElement('div');paramGrid.style.cssText='display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:6px';
       const paramChecks=[];
       config.forEach(c=>{
         const label=document.createElement('label');label.style.cssText='display:flex;align-items:center;gap:7px;min-width:0;font-size:13px';
-        const check=document.createElement('input');check.type='checkbox';check.checked=true;check.dataset.statCompare=c.key;
+        const check=document.createElement('input');check.type='checkbox';check.checked=Array.isArray(savedCompare?.params)?savedCompare.params.includes(c.key):true;check.dataset.statCompare=c.key;check.addEventListener('change',()=>persistCompare());
         const caption=document.createElement('span');caption.textContent=c.label||headers[c.index];caption.style.cssText='min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis';
         label.append(check,caption);paramGrid.append(label);paramChecks.push({check,config:c});
       });
@@ -5849,13 +5865,14 @@
         const previous=saveImage.textContent;saveImage.disabled=true;saveImage.textContent='СОЗДАЁМ ИЗОБРАЖЕНИЕ…';
         const report=document.createElement('div');
         const reportWidth=Math.max(850,source.scrollWidth+96);
-        report.style.cssText='position:fixed;left:-20000px;top:0;width:'+reportWidth+'px;padding:48px;background:#082653;color:#f4f7ff;font-family:Arial,sans-serif;box-sizing:border-box;z-index:-1';
+        report.style.cssText='position:fixed;left:-20000px;top:0;width:'+reportWidth+'px;padding:48px;background:#082653;color:#f4f7ff;font-family:Gilroy, sans-serif;box-sizing:border-box;z-index:-1';
         const title=document.createElement('div');title.textContent='СРАВНЕНИЕ ИГРОКОВ';title.style.cssText='font-size:34px;font-weight:900;letter-spacing:.5px;margin:0 0 10px';
         const subtitle=document.createElement('div');subtitle.textContent='СС «ФУТБОЛЁРЫ» · СТАТИСТИКА FOOTBALERY';subtitle.style.cssText='font-size:17px;font-weight:700;color:#9eb6d5;margin-bottom:28px';
         const clone=source.cloneNode(true);clone.style.cssText='display:grid;gap:8px;min-width:'+Math.max(520,source.scrollWidth)+'px;width:max-content;padding:0';
         const footer=document.createElement('div');footer.textContent='Лучшие числовые показатели выделены зелёным · Сформировано в Footbalery';footer.style.cssText='margin-top:26px;font-size:14px;color:#a9bdd8;text-align:right';
         report.append(title,subtitle,clone,footer);document.body.appendChild(report);
         try{
+          if(document.fonts?.load){await document.fonts.load('700 34px Gilroy');await document.fonts.load('500 16px Gilroy');await document.fonts.ready;}
           const canvas=await window.html2canvas(report,{backgroundColor:'#082653',scale:2,useCORS:true,logging:false,width:reportWidth,windowWidth:reportWidth});
           const link=document.createElement('a');link.download='Footbalery-сравнение-игроков.png';link.href=canvas.toDataURL('image/png');link.click();
         }catch(error){console.error('Ошибка сохранения сравнения:',error);alert('Не удалось сохранить сравнение: '+(error?.message||error));}
@@ -5877,11 +5894,16 @@
         table.append(head);
         selectedParams.forEach(c=>{
           const values=chosen.map(row=>String(row[c.index]??'').trim());
-          const numeric=values.map(v=>v===''?NaN:Number(v.replace(',','.').replace(/[^0-9+.-]/g,'')));
-          const isNumeric=numeric.every(Number.isFinite);
-          const lowerIsBetter=/(карточ|желт|красн|штраф|шб|наруш|фол|ошиб|пропуск|поражен|дисциплин)/i.test(String(c.label||headers[c.index]));
-          const validNums=numeric.filter(Number.isFinite);
-          const best=isNumeric&&validNums.length===values.length?(lowerIsBetter?Math.min(...numeric):Math.max(...numeric)):null;
+          const numeric=values.map(value=>{
+            if(!value||/^(—|-|–|нет|н\/д|н.д\.)$/i.test(value))return NaN;
+            const cleaned=value.replace(/\\s/g,'').replace(',','.').replace(/[^0-9+.-]/g,'');
+            return cleaned&&cleaned!=='-'&&cleaned!=='.'?Number(cleaned):NaN;
+          });
+          const metricName=String(c.label||headers[c.index]);
+          const lowerIsBetter=/(карточ|желт|красн|штраф|шб|наруш|фол|ошиб|пропуск|поражен|дисциплин|трансферн.*стоимост)/i.test(metricName);
+          const comparable=numeric.filter(Number.isFinite);
+          // Текстовые категории (позиция, команда, город и т.п.) не имеют «победителя».
+          const best=comparable.length>=2?(lowerIsBetter?Math.min(...comparable):Math.max(...comparable)):null;
           const line=document.createElement('div');line.style.cssText='display:grid;grid-template-columns:150px repeat('+chosen.length+',minmax(105px,1fr));gap:5px;align-items:center;padding:9px 6px;border-radius:9px;background:rgba(255,255,255,.05)';
           const label=document.createElement('div');label.textContent=c.label||headers[c.index];label.title=label.textContent;label.style.cssText='font-size:12px;color:var(--muted-color,#9baec8);white-space:nowrap;overflow:hidden;text-overflow:ellipsis';line.append(label);
           values.forEach((value,index)=>{
@@ -5893,8 +5915,14 @@
         });
         result.append(table);
         saveImage.style.display='block';
+        persistCompare({lastCompared:true});
       });
       body.append(playerBox,addButton,params,compare,saveImage,result);panel.append(toggle,body);
+      addButton.disabled=playerSelects.length>=5;
+      if(savedCompare?.lastCompared&&restoredIds.length>=2){
+        body.style.display='grid';
+        requestAnimationFrame(()=>compare.click());
+      }
     }
         async function loadPlayerCard(targetId) {
       $('loadingState').style.display='block'; $('cardContent').style.display='none'; $('errorState').style.display='none';

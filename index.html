@@ -5907,18 +5907,21 @@
             return cleaned&&cleaned!=='-'&&cleaned!=='.'?Number(cleaned):NaN;
           });
           const metricName=String(c.label||headers[c.index]);
-          const normalizedMetric=metricName.normalize('NFKC').toLocaleLowerCase('ru-RU').replace(/ё/g,'е');
-          const isTransferValue=normalizedMetric.includes('трансфер')||normalizedMetric.includes('стоимость');
-          const lowerIsBetter=!isTransferValue&&/(карточ|желт|красн|штраф|шб|наруш|фол|ошиб|пропуск|поражен|дисциплин)/i.test(normalizedMetric);
-          const comparable=numeric.filter(Number.isFinite);
-          // Для трансферной стоимости всегда побеждает максимальное число.
-          // Для дисциплинарных показателей — минимальное; для остальных числовых — максимальное.
-          const best=comparable.length>=2?(isTransferValue?Math.max(...comparable):lowerIsBetter?Math.min(...comparable):Math.max(...comparable)):null;
+          const metricIdentity=[metricName,c.column,c.key,headers[c.index]].filter(Boolean).join(' ').normalize('NFKC').toLocaleLowerCase('ru-RU').replace(/ё/g,'е');
+          const isTransferValue=/(трансфер|стоимост|transfer)/i.test(metricIdentity);
+          const lowerIsBetter=!isTransferValue&&/(карточ|желт|красн|штраф|шб|наруш|фол|ошиб|пропуск|поражен|дисциплин)/i.test(metricIdentity);
+          // Выбираем индекс одного победителя, а не подсвечиваем все совпадения с best.
+          // Это гарантирует максимум одну зелёную ячейку даже при равных значениях.
+          let winnerIndex=-1;
+          numeric.forEach((n,index)=>{
+            if(!Number.isFinite(n))return;
+            if(winnerIndex<0 || (lowerIsBetter?n<numeric[winnerIndex]:n>numeric[winnerIndex]))winnerIndex=index;
+          });
           const line=document.createElement('div');line.style.cssText='display:grid;grid-template-columns:150px repeat('+chosen.length+',minmax(105px,1fr));gap:5px;align-items:center;padding:9px 6px;border-radius:9px;background:rgba(255,255,255,.05)';
           const label=document.createElement('div');label.textContent=c.label||headers[c.index];label.title=label.textContent;label.style.cssText='font-size:12px;color:var(--muted-color,#9baec8);white-space:nowrap;overflow:hidden;text-overflow:ellipsis';line.append(label);
           values.forEach((value,index)=>{
             const cell=document.createElement('div');cell.textContent=value||'—';cell.style.cssText='text-align:center;font-weight:800;white-space:nowrap;padding:7px 4px;border-radius:7px';
-            if(best!==null&&numeric[index]===best){cell.style.background='rgba(34,197,94,.20)';cell.style.color='#86efac';cell.style.outline='1px solid rgba(34,197,94,.45)';}
+            if(index===winnerIndex){cell.style.background='rgba(34,197,94,.20)';cell.style.color='#86efac';cell.style.outline='1px solid rgba(34,197,94,.45)';}
             line.append(cell);
           });
           table.append(line);

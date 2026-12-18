@@ -5817,6 +5817,31 @@
       params.append(paramGrid);
       const compare=document.createElement('button');compare.type='button';compare.className='action-btn';compare.textContent='СРАВНИТЬ';
       const result=document.createElement('div');result.style.cssText='display:none;min-width:0;max-width:100%;overflow-x:auto;overscroll-behavior-x:contain';
+      const saveImage=document.createElement('button');
+      saveImage.type='button';saveImage.className='small-btn';
+      saveImage.textContent='📷 СОХРАНИТЬ СРАВНЕНИЕ КАК PNG';
+      saveImage.style.cssText='width:100%;display:none';
+      saveImage.addEventListener('click',async()=>{
+        const source=result.firstElementChild;
+        if(!source||typeof window.html2canvas!=='function'){
+          alert('Не удалось создать изображение. Проверьте подключение к интернету и сначала выполните сравнение.');
+          return;
+        }
+        const previous=saveImage.textContent;saveImage.disabled=true;saveImage.textContent='СОЗДАЁМ ИЗОБРАЖЕНИЕ…';
+        const report=document.createElement('div');
+        const reportWidth=Math.max(850,source.scrollWidth+96);
+        report.style.cssText='position:fixed;left:-20000px;top:0;width:'+reportWidth+'px;padding:48px;background:#082653;color:#f4f7ff;font-family:Arial,sans-serif;box-sizing:border-box;z-index:-1';
+        const title=document.createElement('div');title.textContent='СРАВНЕНИЕ ИГРОКОВ';title.style.cssText='font-size:34px;font-weight:900;letter-spacing:.5px;margin:0 0 10px';
+        const subtitle=document.createElement('div');subtitle.textContent='СС «ФУТБОЛЁРЫ» · СТАТИСТИКА FOOTBALERY';subtitle.style.cssText='font-size:17px;font-weight:700;color:#9eb6d5;margin-bottom:28px';
+        const clone=source.cloneNode(true);clone.style.cssText='display:grid;gap:8px;min-width:'+Math.max(520,source.scrollWidth)+'px;width:max-content;padding:0';
+        const footer=document.createElement('div');footer.textContent='Лучшие числовые показатели выделены зелёным · Сформировано в Footbalery';footer.style.cssText='margin-top:26px;font-size:14px;color:#a9bdd8;text-align:right';
+        report.append(title,subtitle,clone,footer);document.body.appendChild(report);
+        try{
+          const canvas=await window.html2canvas(report,{backgroundColor:'#082653',scale:2,useCORS:true,logging:false,width:reportWidth,windowWidth:reportWidth});
+          const link=document.createElement('a');link.download='Footbalery-сравнение-игроков.png';link.href=canvas.toDataURL('image/png');link.click();
+        }catch(error){console.error('Ошибка сохранения сравнения:',error);alert('Не удалось сохранить сравнение: '+(error?.message||error));}
+        finally{report.remove();saveImage.disabled=false;saveImage.textContent=previous;}
+      });
       compare.addEventListener('click',()=>{
         const chosen=[];
         for(const select of playerSelects){if(!select.value)continue;const row=validRows.find(r=>String(r[idCol]).trim()===select.value);if(row&&!chosen.some(x=>String(x[idCol]).trim()===select.value))chosen.push(row);}
@@ -5848,8 +5873,9 @@
           table.append(line);
         });
         result.append(table);
+        saveImage.style.display='block';
       });
-      body.append(playerBox,addButton,params,compare,result);panel.append(toggle,body);
+      body.append(playerBox,addButton,params,compare,saveImage,result);panel.append(toggle,body);
     }
         async function loadPlayerCard(targetId) {
       $('loadingState').style.display='block'; $('cardContent').style.display='none'; $('errorState').style.display='none';

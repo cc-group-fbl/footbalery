@@ -5766,77 +5766,92 @@
     }
     function renderAdminPlayerComparison(rows,headers,idCol,currentId){
       const existing=$('adminPlayerComparison');
-      if(currentProfile?.role!=='admin'){
-        existing?.remove();
-        return;
-      }
-      const card=$('cardContent');
-      if(!card)return;
+      if(currentProfile?.role!=='admin'){existing?.remove();return;}
+      const card=$('cardContent');if(!card)return;
       const panel=existing||document.createElement('section');
       panel.id='adminPlayerComparison';
-      panel.style.cssText='margin:0 0 18px;padding:14px;border:1px solid rgba(115,205,255,.3);border-radius:14px;background:rgba(5,25,60,.35)';
-      if(!existing){
-        const anchor=card.querySelector('.player-info');
-        if(anchor)card.insertBefore(panel,anchor);else card.prepend(panel);
-      }
+      panel.style.cssText='margin:0 0 18px;padding:14px;border:1px solid rgba(115,205,255,.3);border-radius:14px;background:rgba(5,25,60,.35);min-width:0';
+      if(!existing){const anchor=card.querySelector('.player-info');if(anchor)card.insertBefore(panel,anchor);else card.prepend(panel);}
       panel.replaceChildren();
-      const toggle=document.createElement('button');
-      toggle.type='button';toggle.className='small-btn';toggle.style.cssText='width:100%;padding:12px';
-      toggle.textContent='⚖️ СРАВНИТЬ ИГРОКОВ';
-      const body=document.createElement('div');body.style.cssText='display:none;margin-top:12px;gap:10px';
+      const toggle=document.createElement('button');toggle.type='button';toggle.className='small-btn';toggle.style.cssText='width:100%;padding:12px';toggle.textContent='⚖️ СРАВНИТЬ ИГРОКОВ';
+      const body=document.createElement('div');body.style.cssText='display:none;margin-top:12px;gap:12px;min-width:0';
       toggle.addEventListener('click',()=>{body.style.display=body.style.display==='none'?'grid':'none';});
       const nameOf=row=>{
-        const get=(...names)=>{
-          const wanted=names.map(normalizeHeader);
-          const idx=headers.findIndex(h=>wanted.includes(normalizeHeader(h)));
-          return idx>=0?String(row[idx]??'').trim():'';
-        };
-        // Не используем общий столбец «Игрок»: в исходной таблице он может содержать
-        // одно и то же служебное значение «Игрок» для всех записей.
+        const get=(...names)=>{const wanted=names.map(normalizeHeader);const idx=headers.findIndex(h=>wanted.includes(normalizeHeader(h)));return idx>=0?String(row[idx]??'').trim():'';};
         const full=get('full name','player name','name','фио','ф.и.о.','фамилия и имя','фамилия имя','имя и фамилия','имя фамилия','фамилия, имя','ф.и.о игрока');
         const first=get('first name','firstname','имя','имя игрока','имя участника','как зовут');
         const last=get('last name','lastname','фамилия','фамилия игрока','фамилия участника');
-        const nickname=get('player name','nickname','ник','никнейм','псевдоним');
-        const resolved=full||(first+' '+last).trim()||last||first||nickname;
-        return resolved||('Игрок #'+String(row[idCol]??'').trim());
+        const nickname=get('nickname','ник','никнейм','псевдоним');
+        return full||(first+' '+last).trim()||last||first||nickname||('Игрок #'+String(row[idCol]??'').trim());
       };
       const validRows=rows.slice(1).filter(row=>String(row[idCol]||'').trim());
-      const makeSelect=(labelText)=>{
-        const wrap=document.createElement('label');wrap.className='muted';wrap.style.cssText='display:grid;gap:5px;text-align:left';
-        const label=document.createElement('span');label.textContent=labelText;
-        const select=document.createElement('select');select.className='field';
+      const config=readStatConfig().filter(c=>c.enabled!==false).map(c=>({...c,index:headers.findIndex(h=>normalizeHeader(h)===normalizeHeader(c.column||c.label))})).filter(c=>c.index>=0);
+      if(!validRows.length){body.textContent='Нет игроков для сравнения.';panel.append(toggle,body);return;}
+      const playerBox=document.createElement('div');playerBox.style.cssText='display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:8px;min-width:0';
+      const playerSelects=[];
+      const addPlayer=(selectedId='')=>{
+        if(playerSelects.length>=5)return;
+        const wrap=document.createElement('div');wrap.style.cssText='display:grid;grid-template-columns:minmax(0,1fr) auto;gap:5px;align-items:center;min-width:0';
+        const select=document.createElement('select');select.className='field';select.style.minWidth='0';
+        const placeholder=document.createElement('option');placeholder.value='';placeholder.textContent='Выбери игрока';select.append(placeholder);
         validRows.forEach(row=>{const option=document.createElement('option');option.value=String(row[idCol]).trim();option.textContent=nameOf(row);select.append(option);});
-        wrap.append(label,select);body.append(wrap);return select;
+        select.value=selectedId;
+        const remove=document.createElement('button');remove.type='button';remove.className='small-btn';remove.textContent='×';remove.title='Убрать игрока';
+        remove.addEventListener('click',()=>{const at=playerSelects.indexOf(select);if(at>=0)playerSelects.splice(at,1);wrap.remove();addButton.disabled=playerSelects.length>=5;});
+        wrap.append(select,remove);playerBox.append(wrap);playerSelects.push(select);
       };
-      const first=makeSelect('Первый игрок');
-      const second=makeSelect('Второй игрок');
-      first.value=String(currentId||'');
+      addPlayer(String(currentId||''));
       const other=validRows.find(row=>String(row[idCol]).trim()!==String(currentId||'').trim());
-      if(other)second.value=String(other[idCol]).trim();
-      const result=document.createElement('div');result.style.cssText='display:grid;gap:7px;margin-top:4px';
-      const compare=document.createElement('button');compare.type='button';compare.className='action-btn';compare.textContent='СРАВНИТЬ';
-      compare.addEventListener('click',()=>{
-        const a=validRows.find(row=>String(row[idCol]).trim()===first.value);
-        const b=validRows.find(row=>String(row[idCol]).trim()===second.value);
-        if(!a||!b){result.textContent='Выбери двух игроков.';return;}
-        if(first.value===second.value){result.textContent='Выбери двух разных игроков.';return;}
-        result.replaceChildren();
-        const title=document.createElement('div');title.style.cssText='font-weight:900;text-align:center;margin:5px 0';title.textContent=nameOf(a)+'  VS  '+nameOf(b);result.append(title);
-        const config=readStatConfig().filter(c=>c.enabled!==false);
-        if(!config.length){result.append(document.createTextNode('Нет доступных для сравнения показателей.'));return;}
-        config.forEach(c=>{
-          const idx=headers.findIndex(h=>normalizeHeader(h)===normalizeHeader(c.column||c.label));
-          if(idx<0)return;
-          const line=document.createElement('div');line.style.cssText='display:grid;grid-template-columns:minmax(0,1fr) minmax(100px,1.3fr) minmax(0,1fr);gap:7px;align-items:center;padding:9px;border-radius:9px;background:rgba(255,255,255,.05)';
-          const av=document.createElement('div'),label=document.createElement('div'),bv=document.createElement('div');
-          av.style.cssText='text-align:left;overflow-wrap:anywhere;font-weight:800';label.style.cssText='text-align:center;font-size:11px;color:var(--muted-color,#9baec8);overflow-wrap:anywhere';bv.style.cssText='text-align:right;overflow-wrap:anywhere;font-weight:800';
-          av.textContent=String(a[idx]??'').trim()||'—';label.textContent=c.label||headers[idx];bv.textContent=String(b[idx]??'').trim()||'—';
-          line.append(av,label,bv);result.append(line);
-        });
+      addPlayer(other?String(other[idCol]).trim():'');
+      const addButton=document.createElement('button');addButton.type='button';addButton.className='small-btn';addButton.textContent='+ ДОБАВИТЬ ИГРОКА';addButton.addEventListener('click',()=>{addPlayer();addButton.disabled=playerSelects.length>=5;});
+      const params=document.createElement('div');params.style.cssText='display:grid;gap:7px;padding:10px;border:1px solid rgba(255,255,255,.12);border-radius:10px';
+      const paramsTitle=document.createElement('div');paramsTitle.style.cssText='font-weight:800';paramsTitle.textContent='Параметры для сравнения';params.append(paramsTitle);
+      const paramGrid=document.createElement('div');paramGrid.style.cssText='display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:6px';
+      const paramChecks=[];
+      config.forEach(c=>{
+        const label=document.createElement('label');label.style.cssText='display:flex;align-items:center;gap:7px;min-width:0;font-size:13px';
+        const check=document.createElement('input');check.type='checkbox';check.checked=true;check.dataset.statCompare=c.key;
+        const caption=document.createElement('span');caption.textContent=c.label||headers[c.index];caption.style.cssText='min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis';
+        label.append(check,caption);paramGrid.append(label);paramChecks.push({check,config:c});
       });
-      body.append(compare,result);panel.append(toggle,body);
+      params.append(paramGrid);
+      const compare=document.createElement('button');compare.type='button';compare.className='action-btn';compare.textContent='СРАВНИТЬ';
+      const result=document.createElement('div');result.style.cssText='display:none;min-width:0;max-width:100%;overflow-x:auto;overscroll-behavior-x:contain';
+      compare.addEventListener('click',()=>{
+        const chosen=[];
+        for(const select of playerSelects){if(!select.value)continue;const row=validRows.find(r=>String(r[idCol]).trim()===select.value);if(row&&!chosen.some(x=>String(x[idCol]).trim()===select.value))chosen.push(row);}
+        if(chosen.length<2){result.style.display='block';result.textContent='Выбери минимум двух разных игроков.';return;}
+        const selectedParams=paramChecks.filter(x=>x.check.checked).map(x=>x.config);
+        if(!selectedParams.length){result.style.display='block';result.textContent='Выбери хотя бы один параметр.';return;}
+        result.replaceChildren();result.style.display='block';
+        const table=document.createElement('div');table.style.cssText='display:grid;gap:6px;min-width:max-content;padding:2px 0';
+        const minWidth=Math.max(520,160+chosen.length*125);
+        table.style.minWidth=minWidth+'px';
+        const head=document.createElement('div');head.style.cssText='display:grid;grid-template-columns:150px repeat('+chosen.length+',minmax(105px,1fr));gap:5px;align-items:center;padding:8px 6px;font-weight:900';
+        const blank=document.createElement('div');blank.textContent='ПАРАМЕТР';head.append(blank);
+        chosen.forEach(row=>{const cell=document.createElement('div');cell.textContent=nameOf(row);cell.style.cssText='text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis';cell.title=nameOf(row);head.append(cell);});
+        table.append(head);
+        selectedParams.forEach(c=>{
+          const values=chosen.map(row=>String(row[c.index]??'').trim());
+          const numeric=values.map(v=>v===''?NaN:Number(v.replace(',','.').replace(/[^0-9+.-]/g,'')));
+          const isNumeric=numeric.every(Number.isFinite);
+          const lowerIsBetter=/(карточ|желт|красн|штраф|шб|наруш|фол|ошиб|пропуск|поражен|дисциплин)/i.test(String(c.label||headers[c.index]));
+          const validNums=numeric.filter(Number.isFinite);
+          const best=isNumeric&&validNums.length===values.length?(lowerIsBetter?Math.min(...numeric):Math.max(...numeric)):null;
+          const line=document.createElement('div');line.style.cssText='display:grid;grid-template-columns:150px repeat('+chosen.length+',minmax(105px,1fr));gap:5px;align-items:center;padding:9px 6px;border-radius:9px;background:rgba(255,255,255,.05)';
+          const label=document.createElement('div');label.textContent=c.label||headers[c.index];label.title=label.textContent;label.style.cssText='font-size:12px;color:var(--muted-color,#9baec8);white-space:nowrap;overflow:hidden;text-overflow:ellipsis';line.append(label);
+          values.forEach((value,index)=>{
+            const cell=document.createElement('div');cell.textContent=value||'—';cell.style.cssText='text-align:center;font-weight:800;white-space:nowrap;padding:7px 4px;border-radius:7px';
+            if(best!==null&&numeric[index]===best){cell.style.background='rgba(34,197,94,.20)';cell.style.color='#86efac';cell.style.outline='1px solid rgba(34,197,94,.45)';}
+            line.append(cell);
+          });
+          table.append(line);
+        });
+        result.append(table);
+      });
+      body.append(playerBox,addButton,params,compare,result);panel.append(toggle,body);
     }
-    async function loadPlayerCard(targetId) {
+        async function loadPlayerCard(targetId) {
       $('loadingState').style.display='block'; $('cardContent').style.display='none'; $('errorState').style.display='none';
       try {
         let csvText='';if(navigator.onLine){const response=await fetch(GOOGLE_SHEET_URL);if(!response.ok)throw new Error('sheet');csvText=await response.text();offlineWrite('player_csv',csvText);}else{csvText=offlineRead('player_csv')||'';if(!csvText)throw new Error('offline-cache-missing');}

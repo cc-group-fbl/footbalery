@@ -120,6 +120,9 @@
   body #teamGeneratorPanel .admin-section { background:#10345f !important; background-image:none !important; opacity:1 !important; backdrop-filter:none !important; -webkit-backdrop-filter:none !important; }
 
   .auth-box h2,.vote-box h2 { font-size: 16px; margin-bottom: 14px; text-align:center; }
+  .guest-entry-link{display:block;margin:16px auto 0;padding:12px 14px;border:1px solid rgba(245,197,24,.35);border-radius:11px;color:#f5d65b;text-align:center;text-decoration:none;font-size:12px;font-weight:800;letter-spacing:.35px;transition:background .2s,border-color .2s}.guest-entry-link:hover{background:rgba(245,197,24,.08);border-color:rgba(245,197,24,.7)}
+  .guest-topline{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:18px}.guest-kicker{font-size:11px;letter-spacing:1.2px;font-weight:900;color:var(--accent-text)}.guest-login-link{color:#dbeafe;font-size:11px;font-weight:800;text-decoration:none;border:1px solid var(--border-color);border-radius:9px;padding:9px 11px}.guest-page-title{font-size:clamp(22px,4vw,32px)!important;letter-spacing:.5px;margin:12px 0!important}.guest-page-lead{max-width:680px;margin:0 auto 18px;text-align:center;color:#b8c5d8;font-size:14px;line-height:1.6}.guest-information-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:18px}.guest-information-card{min-width:0;padding:18px;border:1px solid var(--border-color);border-radius:15px;background:rgba(8,15,27,.62);text-align:left}.guest-information-card h3{font-size:15px;color:#f5d65b;margin-bottom:10px}.guest-information-card .guest-information-body{font-size:13px;line-height:1.65;color:#e3eaf5;overflow-wrap:anywhere}.guest-information-card .guest-information-body p{margin:0 0 9px}.guest-information-card .guest-information-body ul,.guest-information-card .guest-information-body ol{padding-left:20px;margin:8px 0}.guest-file-link{display:inline-flex;align-items:center;margin:10px 8px 0 0;padding:8px 10px;border:1px solid rgba(115,177,255,.28);border-radius:9px;background:rgba(30,75,125,.18);color:#c6e2ff;font:700 11px 'Gilroy',sans-serif;cursor:pointer}.guest-mode .app-container{max-width:980px}.guest-mode .header{margin-bottom:18px}.guest-mode .header h1{font-size:28px;letter-spacing:2px}
+  @media(max-width:640px){.guest-information-grid{grid-template-columns:1fr}.guest-mode .app-container{max-width:100%}.guest-mode .auth-box{padding:20px 16px}.guest-topline{align-items:flex-start}.guest-login-link{white-space:nowrap}}
   .field { display:block; width:100%; margin:10px 0; padding:13px 14px; border-radius:10px; border:1px solid rgba(255,255,255,.16); background:#0d1118; color:#fff; font:inherit; outline:none; }
   .action-btn { width:100%; border:0; border-radius:10px; padding:13px 14px; margin-top:8px; color:#141414; background:linear-gradient(90deg,#ff5b00,#ffd21f); font:800 13px 'Gilroy',system-ui,sans-serif; cursor:pointer; }
   .action-btn:disabled { opacity:.45; cursor:not-allowed; }
@@ -432,6 +435,15 @@
       <button id="biometricLoginButton" class="action-btn hidden" type="button" style="background:linear-gradient(90deg,#147de0,#48c8ff);color:#fff">☝️ ВОЙТИ ПО ОТПЕЧАТКУ</button>
       <div class="muted">Вход по логину и паролю. После первого входа можно включить быстрый вход по отпечатку пальца.</div>
       <div id="loginMessage" class="message"></div>
+      <a class="guest-entry-link" href="/footbalery/guest/">О СООБЩЕСТВЕ · ИНФОРМАЦИЯ ДЛЯ ГОСТЕЙ</a>
+    </section>
+
+    <section id="guestPanel" class="auth-box hidden" aria-labelledby="guestPageTitle">
+      <div class="guest-topline"><span class="guest-kicker">СС «ФУТБОЛЁРЫ»</span><a href="/footbalery/" class="guest-login-link">ВОЙТИ В АККАУНТ →</a></div>
+      <h2 id="guestPageTitle" class="guest-page-title">О СООБЩЕСТВЕ</h2>
+      <p class="guest-page-lead">Всё, что нужно знать о «Футболёрах»: информация о сообществе, регламенты, контакты и порядок вступления.</p>
+      <div id="guestInfoStatus" class="muted" role="status">Загружаем открытую информацию…</div>
+      <div id="guestInformationSections" class="guest-information-grid"></div>
     </section>
 
     <section id="accountPanel" class="hidden">
@@ -3741,6 +3753,28 @@
       await loadTimers();
     }
 
+    async function loadGuestInformation(){
+      const root=$('guestInformationSections'),status=$('guestInfoStatus');if(!root||!sb)return;
+      status.textContent='Загружаем материалы сообщества…';root.replaceChildren();
+      try{
+        const {data:sections,error}=await sb.from('community_information_sections').select('id,title,body,sort_order').order('sort_order').order('created_at');
+        if(error)throw error;
+        if(!sections?.length){status.textContent='Пока в разделе «Информация» нет опубликованных материалов.';return;}
+        const {data:files,error:fileError}=await sb.from('community_information_files').select('id,section_id,file_name,file_path').in('section_id',sections.map(x=>x.id));
+        if(fileError)throw fileError;
+        const cleanInfoHtml=html=>{const template=document.createElement('template');template.innerHTML=String(html||'');template.content.querySelectorAll('script,style,iframe,object,embed,form,svg,math').forEach(el=>el.remove());template.content.querySelectorAll('*').forEach(el=>{if(!['B','STRONG','I','EM','U','BR','P','DIV','UL','OL','LI','A','H2','H3','H4','BLOCKQUOTE'].includes(el.tagName)){el.replaceWith(document.createTextNode(el.textContent||''));return;}const href=el.tagName==='A'?el.getAttribute('href'):null;[...el.attributes].forEach(a=>el.removeAttribute(a.name));if(el.tagName==='A'&&href){try{const url=new URL(href,window.location.origin);if(['http:','https:','mailto:','tel:'].includes(url.protocol)){el.setAttribute('href',url.href);if(url.protocol==='http:'||url.protocol==='https:'){el.setAttribute('target','_blank');el.setAttribute('rel','noopener noreferrer');}}}catch(_){}}});return template.innerHTML;};
+        for(const section of sections){
+          const card=document.createElement('article');card.className='guest-information-card';
+          const title=document.createElement('h3');title.textContent=section.title||'Информация';card.appendChild(title);
+          if(section.body){const body=document.createElement('div');body.className='guest-information-body';body.innerHTML=cleanInfoHtml(section.body);card.appendChild(body);}
+          const attached=(files||[]).filter(file=>String(file.section_id)===String(section.id));
+          for(const file of attached){const button=document.createElement('button');button.type='button';button.className='guest-file-link';button.textContent='📎 '+file.file_name;button.addEventListener('click',async()=>{button.disabled=true;try{const {data,error}=await sb.storage.from('community-information').createSignedUrl(file.file_path,3600);if(error||!data?.signedUrl)throw error||new Error('Ссылка не получена');const opened=window.open(data.signedUrl,'_blank','noopener');if(!opened)window.location.href=data.signedUrl;}catch(e){alert('Не удалось открыть файл: '+(e?.message||e));}finally{button.disabled=false;}});card.appendChild(button);}
+          root.appendChild(card);
+        }
+        status.textContent='Открытая информация сообщества';
+      }catch(error){console.error('Не удалось загрузить открытую информацию:',error);status.textContent='Не удалось загрузить материалы. Для публичного просмотра нужно включить доступ только на чтение к разделу «Информация» в Supabase.';}
+    }
+
     async function loadInformationSections(){
       const root=$('informationSectionsList');if(!root||!sb||!currentUser)return;$('informationAdminEditor')?.classList.toggle('hidden',currentProfile?.role!=='admin');root.textContent='Загружаем материалы…';
       const {data:sections,error}=await sb.from('community_information_sections').select('id,title,body,sort_order').order('sort_order').order('created_at');
@@ -6317,15 +6351,22 @@
       if(savedUser){currentUser=savedUser;showAccount();}
       else setMessage('loginMessage','Не загрузилась библиотека Supabase. Проверьте интернет и обновите страницу.',true);
     } else if (!sb) {
-      setMessage('loginMessage','Не удалось запустить подключение к Supabase. Обновите страницу.',true);
+      if((window.location.pathname.replace(/\/+$/,'/')||'/').endsWith('/guest/')){ $('loginPanel')?.classList.add('hidden');$('guestPanel')?.classList.remove('hidden');$('guestInfoStatus').textContent='Не удалось подключиться к серверу. Обновите страницу и попробуйте снова.'; }
+      else setMessage('loginMessage','Не удалось запустить подключение к Supabase. Обновите страницу.',true);
     } else {
       const isPublicTimerRoute=()=>{const path=window.location.pathname.replace(/\/+$/,'/')||'/';const normalized=APP_BASE_PATH&&path.startsWith(APP_BASE_PATH+'/')?path.slice(APP_BASE_PATH.length):path;return normalized==='/timer/'||/^\/timer\/[^/]+\/$/.test(normalized);};
+      const isPublicGuestRoute=()=>normalizedAppPath()==='/guest/';
+      if(isPublicGuestRoute()){
+        document.body.classList.add('guest-mode');$('loginPanel')?.classList.add('hidden');$('accountPanel')?.classList.add('hidden');$('guestPanel')?.classList.remove('hidden');
+        loadGuestInformation();
+      }
       if(isPublicTimerRoute()){
         $('loginPanel')?.classList.add('hidden');
         $('accountPanel')?.classList.remove('hidden');
         showSection('timerPanel',false);
       }
       sb.auth.getSession().then(async ({data,error:sessionError})=>{
+        if(isPublicGuestRoute())return;
         let rememberSession = true;
         let backupState = "не проверена";
         const isNativeApp=!!window.Capacitor?.isNativePlatform?.();
@@ -6391,7 +6432,7 @@
           showSection('timerPanel',false);
           await loadTimers();
         }
-      }).catch(err=>{if(isPublicTimerRoute()){ $('loginPanel')?.classList.add('hidden');$('accountPanel')?.classList.remove('hidden');showSection('timerPanel',false);loadTimers(); }else setMessage('loginMessage','Ошибка связи с сервером: '+(err?.message||'не удалось проверить сессию'),true);});
+      }).catch(err=>{if(isPublicGuestRoute())return;if(isPublicTimerRoute()){ $('loginPanel')?.classList.add('hidden');$('accountPanel')?.classList.remove('hidden');showSection('timerPanel',false);loadTimers(); }else setMessage('loginMessage','Ошибка связи с сервером: '+(err?.message||'не удалось проверить сессию'),true);});
     }
   
     // Каталог турниров/мероприятий и индивидуальные возможности каждой записи.

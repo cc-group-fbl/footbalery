@@ -5791,12 +5791,14 @@
           const idx=headers.findIndex(h=>wanted.includes(normalizeHeader(h)));
           return idx>=0?String(row[idx]??'').trim():'';
         };
-        const full=get('full name','player name','name','фио','ф.и.о.','фамилия и имя','фамилия имя','имя и фамилия','имя фамилия','фамилия, имя','фамилия и/или имя','фамилия и или имя','игрок','участник','ф.и.о игрока');
+        // Не используем общий столбец «Игрок»: в исходной таблице он может содержать
+        // одно и то же служебное значение «Игрок» для всех записей.
+        const full=get('full name','player name','name','фио','ф.и.о.','фамилия и имя','фамилия имя','имя и фамилия','имя фамилия','фамилия, имя','ф.и.о игрока');
         const first=get('first name','firstname','имя','имя игрока','имя участника','как зовут');
         const last=get('last name','lastname','фамилия','фамилия игрока','фамилия участника');
-        const nickname=get('player','ник','никнейм');
+        const nickname=get('player name','nickname','ник','никнейм','псевдоним');
         const resolved=full||(first+' '+last).trim()||last||first||nickname;
-        return resolved||('Игрок ID '+String(row[idCol]??'').trim());
+        return resolved||('Игрок #'+String(row[idCol]??'').trim());
       };
       const validRows=rows.slice(1).filter(row=>String(row[idCol]||'').trim());
       const makeSelect=(labelText)=>{

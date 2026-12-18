@@ -5809,7 +5809,8 @@
       try{savedCompare=JSON.parse(localStorage.getItem(compareStorageKey)||'null');}catch(_){}
       const persistCompare=(extra={})=>{
         try{
-          const state={playerIds:playerSelects.map(select=>select.value).filter(Boolean),params:paramChecks.filter(item=>item.check.checked).map(item=>item.config.key),...extra};
+          const state={playerIds:playerSelects.map(select=>select.value).filter(Boolean),params:paramChecks.filter(item=>item.check.checked).map(item=>item.config.key),lastCompared:extra.lastCompared??savedCompare?.lastCompared??false,...extra};
+          savedCompare=state;
           localStorage.setItem(compareStorageKey,JSON.stringify(state));
         }catch(error){console.warn('Не удалось сохранить настройки сравнения:',error);}
       };
@@ -5896,7 +5897,7 @@
           const values=chosen.map(row=>String(row[c.index]??'').trim());
           const numeric=values.map(value=>{
             if(!value||/^(—|-|–|нет|н\/д|н.д\.)$/i.test(value))return NaN;
-            const cleaned=value.replace(/\\s/g,'').replace(',','.').replace(/[^0-9+.-]/g,'');
+            const cleaned=value.replace(/[\\s\\u00a0]/g,'').replace(/[−–—]/g,'-').replace(',','.').replace(/[^0-9+.-]/g,'');
             return cleaned&&cleaned!=='-'&&cleaned!=='.'?Number(cleaned):NaN;
           });
           const metricName=String(c.label||headers[c.index]);

@@ -3760,10 +3760,12 @@
         const {data:sections,error}=await sb.from('community_information_sections').select('id,title,body,sort_order').order('sort_order').order('created_at');
         if(error)throw error;
         if(!sections?.length){status.textContent='Пока в разделе «Информация» нет опубликованных материалов.';return;}
-        const {data:files,error:fileError}=await sb.from('community_information_files').select('id,section_id,file_name,file_path').in('section_id',sections.map(x=>x.id));
+        const publicSections=sections.filter(section=>/(сообществ|регламент|правил|положен|контакт|глава|руководител|вступ|попасть|как стать|футбол[её]р)/i.test(String(section.title||'')));
+        if(!publicSections.length){status.textContent='В разделе «Информация» пока нет материалов для гостей. Добавь туда сведения о сообществе, регламенты, контакты Главы и порядок вступления.';return;}
+        const {data:files,error:fileError}=await sb.from('community_information_files').select('id,section_id,file_name,file_path').in('section_id',publicSections.map(x=>x.id));
         if(fileError)throw fileError;
         const cleanInfoHtml=html=>{const template=document.createElement('template');template.innerHTML=String(html||'');template.content.querySelectorAll('script,style,iframe,object,embed,form,svg,math').forEach(el=>el.remove());template.content.querySelectorAll('*').forEach(el=>{if(!['B','STRONG','I','EM','U','BR','P','DIV','UL','OL','LI','A','H2','H3','H4','BLOCKQUOTE'].includes(el.tagName)){el.replaceWith(document.createTextNode(el.textContent||''));return;}const href=el.tagName==='A'?el.getAttribute('href'):null;[...el.attributes].forEach(a=>el.removeAttribute(a.name));if(el.tagName==='A'&&href){try{const url=new URL(href,window.location.origin);if(['http:','https:','mailto:','tel:'].includes(url.protocol)){el.setAttribute('href',url.href);if(url.protocol==='http:'||url.protocol==='https:'){el.setAttribute('target','_blank');el.setAttribute('rel','noopener noreferrer');}}}catch(_){}}});return template.innerHTML;};
-        for(const section of sections){
+        for(const section of publicSections){
           const card=document.createElement('article');card.className='guest-information-card';
           const title=document.createElement('h3');title.textContent=section.title||'Информация';card.appendChild(title);
           if(section.body){const body=document.createElement('div');body.className='guest-information-body';body.innerHTML=cleanInfoHtml(section.body);card.appendChild(body);}

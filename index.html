@@ -5906,9 +5906,11 @@
             const cleaned=value.replace(/[\\s\\u00a0]/g,'').replace(/[−–—]/g,'-').replace(',','.').replace(/[^0-9+.-]/g,'');
             return cleaned&&cleaned!=='-'&&cleaned!=='.'?Number(cleaned):NaN;
           });
-          const metricName=String(c.label||headers[c.index]);
-          const metricIdentity=[metricName,c.column,c.key,headers[c.index]].filter(Boolean).join(' ').normalize('NFKC').toLocaleLowerCase('ru-RU').replace(/ё/g,'е');
-          const isTransferValue=/(трансфер|стоимост|transfer)/i.test(metricIdentity);
+          const metricName=String(c.label||headers[c.index]||'');
+          const metricIdentity=[metricName,c.column,c.key,c.aliases?.join(' '),headers[c.index]].filter(Boolean).join(' ').normalize('NFKC').toLocaleLowerCase('ru-RU').replace(/ё/g,'е');
+          // В конфигурации статистики transfer — стабильный ключ показателя.
+          // Не полагаемся только на отображаемое название столбца.
+          const isTransferValue=String(c.key||'').toLowerCase()==='transfer'||/(трансфер|стоимост|transfer)/i.test(metricIdentity);
           const lowerIsBetter=!isTransferValue&&/(карточ|желт|красн|штраф|шб|наруш|фол|ошиб|пропуск|поражен|дисциплин)/i.test(metricIdentity);
           // Выбираем индекс одного победителя, а не подсвечиваем все совпадения с best.
           // Это гарантирует максимум одну зелёную ячейку даже при равных значениях.

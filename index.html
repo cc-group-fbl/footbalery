@@ -5865,13 +5865,16 @@
         }
         const previous=saveImage.textContent;saveImage.disabled=true;saveImage.textContent='СОЗДАЁМ ИЗОБРАЖЕНИЕ…';
         const report=document.createElement('div');
-        const reportWidth=Math.max(850,source.scrollWidth+96);
-        report.style.cssText='position:fixed;left:-20000px;top:0;width:'+reportWidth+'px;padding:48px;background:#082653;color:#f4f7ff;font-family:Gilroy, sans-serif;box-sizing:border-box;z-index:-1';
-        const title=document.createElement('div');title.textContent='СРАВНЕНИЕ ИГРОКОВ';title.style.cssText='font-size:34px;font-weight:900;letter-spacing:.5px;margin:0 0 10px';
-        const subtitle=document.createElement('div');subtitle.textContent='СС «ФУТБОЛЁРЫ» · СТАТИСТИКА FOOTBALERY';subtitle.style.cssText='font-size:17px;font-weight:700;color:#9eb6d5;margin-bottom:28px';
-        const clone=source.cloneNode(true);clone.style.cssText='display:grid;gap:8px;min-width:'+Math.max(520,source.scrollWidth)+'px;width:max-content;padding:0';
-        const footer=document.createElement('div');footer.textContent='Лучшие числовые показатели выделены зелёным · Сформировано в Footbalery';footer.style.cssText='margin-top:26px;font-size:14px;color:#a9bdd8;text-align:right';
-        report.append(title,subtitle,clone,footer);document.body.appendChild(report);
+        const tableWidth=Math.max(520,source.scrollWidth);
+        const reportWidth=Math.max(850,tableWidth+96);
+        report.style.cssText='position:fixed;left:-20000px;top:0;width:'+reportWidth+'px;padding:48px;background:#082653;color:#f4f7ff;font-family:Gilroy, sans-serif;box-sizing:border-box;z-index:-1;display:flex;flex-direction:column;align-items:center';
+        const title=document.createElement('div');title.textContent='СРАВНЕНИЕ ИГРОКОВ';title.style.cssText='width:100%;font-size:34px;font-weight:900;letter-spacing:.5px;margin:0 0 10px;text-align:center';
+        const subtitle=document.createElement('div');subtitle.textContent='СС «ФУТБОЛЁРЫ»';subtitle.style.cssText='width:100%;font-size:17px;font-weight:700;color:#9eb6d5;margin-bottom:28px;text-align:center';
+        const tableWrap=document.createElement('div');tableWrap.style.cssText='width:100%;display:flex;justify-content:center;align-items:flex-start';
+        const clone=source.cloneNode(true);clone.style.cssText='display:grid;gap:8px;width:max-content;min-width:0;max-width:none;padding:0;margin:0';
+        const footer=document.createElement('div');footer.textContent='ИССД ФУТБОЛЁРЫ';footer.style.cssText='width:100%;margin-top:26px;font-size:14px;font-weight:700;color:#a9bdd8;text-align:center';
+        tableWrap.append(clone);
+        report.append(title,subtitle,tableWrap,footer);document.body.appendChild(report);
         try{
           if(document.fonts?.load){await document.fonts.load('700 34px Gilroy');await document.fonts.load('500 16px Gilroy');await document.fonts.ready;}
           const canvas=await window.html2canvas(report,{backgroundColor:'#082653',scale:2,useCORS:true,logging:false,width:reportWidth,windowWidth:reportWidth});

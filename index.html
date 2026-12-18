@@ -5865,16 +5865,16 @@
         }
         const previous=saveImage.textContent;saveImage.disabled=true;saveImage.textContent='СОЗДАЁМ ИЗОБРАЖЕНИЕ…';
         const clone=source.cloneNode(true);
-        clone.style.cssText='display:grid;gap:8px;width:max-content;min-width:0;max-width:none;padding:0;margin:0 auto';
-        const tableWidth=Math.max(520,clone.scrollWidth,source.scrollWidth);
+        const playerCount=clone.querySelectorAll(':scope > div:first-child > div').length||2;
+        const tableWidth=Math.max(520,160+playerCount*125);
         const reportWidth=tableWidth+96;
         const report=document.createElement('div');
-        report.dataset.exportLayout='centered-v2';
-        report.style.cssText='position:fixed;left:-30000px;top:0;width:'+reportWidth+'px;padding:48px;background:#082653;color:#f4f7ff;font-family:Gilroy, sans-serif;box-sizing:border-box;z-index:2147483647;display:block';
+        report.dataset.exportLayout='centered-v3';
+        report.style.cssText='position:fixed;left:-30000px;top:0;width:'+reportWidth+'px;padding:48px;background:#082653;color:#f4f7ff;font-family:Gilroy,sans-serif;box-sizing:border-box;z-index:2147483647;display:flex;flex-direction:column;align-items:stretch';
         const title=document.createElement('div');title.textContent='СРАВНЕНИЕ ИГРОКОВ';title.style.cssText='width:100%;box-sizing:border-box;font-size:34px;font-weight:900;letter-spacing:.5px;margin:0 0 10px;text-align:center';
         const subtitle=document.createElement('div');subtitle.textContent='СС «ФУТБОЛЁРЫ»';subtitle.style.cssText='width:100%;box-sizing:border-box;font-size:17px;font-weight:700;color:#9eb6d5;margin:0 0 28px;text-align:center';
-        const tableWrap=document.createElement('div');tableWrap.style.cssText='display:block;width:'+tableWidth+'px;max-width:100%;margin:0 auto;text-align:center;box-sizing:border-box';
-        clone.style.width=tableWidth+'px';
+        const tableWrap=document.createElement('div');tableWrap.style.cssText='width:100%;display:flex;justify-content:center;align-items:flex-start;box-sizing:border-box';
+        clone.style.cssText='display:grid;gap:8px;width:'+tableWidth+'px;min-width:0;max-width:100%;padding:0;margin:0 auto';
         const footer=document.createElement('div');footer.textContent='ИССД ФУТБОЛЁРЫ';footer.style.cssText='width:100%;box-sizing:border-box;margin-top:26px;font-size:14px;font-weight:700;color:#a9bdd8;text-align:center';
         tableWrap.append(clone);
         report.append(title,subtitle,tableWrap,footer);document.body.appendChild(report);
@@ -5907,8 +5907,10 @@
             return cleaned&&cleaned!=='-'&&cleaned!=='.'?Number(cleaned):NaN;
           });
           const metricName=String(c.label||headers[c.index]);
-          const lowerIsBetter=/(карточ|желт|красн|штраф|шб|наруш|фол|ошиб|пропуск|поражен|дисциплин)/i.test(metricName);
+          const isTransferValue=/(трансфер|стоимость)/i.test(metricName);
+          const lowerIsBetter=!isTransferValue&&/(карточ|желт|красн|штраф|шб|наруш|фол|ошиб|пропуск|поражен|дисциплин)/i.test(metricName);
           const comparable=numeric.filter(Number.isFinite);
+          // Трансферная стоимость — чем выше, тем лучше; дисциплинарные показатели — чем ниже, тем лучше.
           // Текстовые категории (позиция, команда, город и т.п.) не имеют «победителя».
           const best=comparable.length>=2?(lowerIsBetter?Math.min(...comparable):Math.max(...comparable)):null;
           const line=document.createElement('div');line.style.cssText='display:grid;grid-template-columns:150px repeat('+chosen.length+',minmax(105px,1fr));gap:5px;align-items:center;padding:9px 6px;border-radius:9px;background:rgba(255,255,255,.05)';

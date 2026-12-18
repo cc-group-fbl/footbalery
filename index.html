@@ -581,8 +581,8 @@
       <section id="tournamentsPanel" class="vote-box hidden">
         <h2 data-section-panel-title="tournaments">ТУРНИРЫ</h2>
         <div class="muted" style="margin:8px 0;text-align:left">Здесь отображаются только турниры, по которым уже отправлены электронные протоколы. Название берётся из поля «Мероприятие».</div>
-        <a id="openOneOnOneTablesButton" class="action-btn" href="${APP_ROUTE('/tournaments/1-na-1/results/autumn')}" style="display:block;text-align:center;width:100%;margin:10px 0 4px;text-decoration:none">🏆 ТУРНИРНЫЕ ТАБЛИЦЫ 1 НА 1</a>
-        <div id="eventTournamentTabs" class="tournament-switch" style="margin-top:8px"></div>
+        <a id="openOneOnOneTablesButton" class="action-btn" href="${APP_ROUTE('/tournaments/1-na-1/results/autumn')}" style="display:block;text-align:center;width:100%;margin:10px 0 12px;text-decoration:none">🏆 ТАБЛИЦЫ СЕЗОНОВ 1 НА 1</a>
+        <div id="eventTournamentTabs" class="tournament-list" style="display:grid;grid-template-columns:minmax(0,1fr);gap:8px;margin-top:8px"></div>
         <section id="protocolTournamentAdminSettings" class="admin-section hidden" style="margin-top:12px">
           <h3 style="font-size:14px;margin:0 0 8px">⚙️ НАСТРОЙКИ ЭТОГО ТУРНИРА</h3>
           <div class="muted" style="margin-bottom:10px">Настройки видны только администратору и применяются только к выбранному турниру.</div><div class="muted" style="padding:10px;border:1px solid var(--border-color);border-radius:10px;margin-bottom:10px">💡 <b>Подсказка:</b> сначала выбери нужный турнир и этап. Настройки здесь относятся только к выбранному турниру; после изменений нажми «Сохранить настройки».</div>
@@ -1502,13 +1502,17 @@
       if(error){root.textContent='Новости пока не настроены. Администратору нужно выполнить SQL из архива.';$('newsUnreadBadge').classList.add('hidden');return;}
       if(!news?.length){root.textContent='Новостей пока нет.';$('newsUnreadBadge').classList.add('hidden');return;}
       const ids=news.map(n=>n.id);
-      const [{data:profiles},{data:readRows},{data:files,error:filesError}]=await Promise.all([
+      const [{data:profiles},{data:readRows},{data:files,error:filesError},{data:likeRows,error:likesError}]=await Promise.all([
         sb.from('profiles').select('user_id,username'),
         sb.from('news_reads').select('news_id').eq('user_id',currentUser.id),
-        sb.from('news_attachments').select('id,news_id,file_name,file_path,file_size,mime_type').in('news_id',ids).order('created_at')
+        sb.from('news_attachments').select('id,news_id,file_name,file_path,file_size,mime_type').in('news_id',ids).order('created_at'),
+        sb.from('news_likes').select('news_id,user_id').in('news_id',ids)
       ]);
       const names=Object.fromEntries((profiles||[]).map(p=>[p.user_id,p.username]));
       const readSet=new Set((readRows||[]).map(x=>x.news_id));
+      const likesByNews=new Map();
+      (likeRows||[]).forEach(like=>{const key=String(like.news_id);const value=likesByNews.get(key)||{count:0,mine:false};value.count++;if(like.user_id===currentUser.id)value.mine=true;likesByNews.set(key,value);});
+      if(likesError)console.warn('Не удалось загрузить лайки новостей:',likesError.message);
       $('newsUnreadBadge').classList.toggle('hidden',!news.some(n=>!readSet.has(n.id)));
       const filesByNews=new Map();
       (files||[]).forEach(file=>{if(!filesByNews.has(file.news_id))filesByNews.set(file.news_id,[]);filesByNews.get(file.news_id).push(file);});
@@ -1545,6 +1549,26 @@
           else{const link=document.createElement('a');link.href=url;link.target='_blank';link.rel='noopener noreferrer';link.className='chat-file';link.textContent='Открыть файл: '+file.file_name;preview.appendChild(link);}
           item.appendChild(preview);
         }
+        const likeState=likesByNews.get(String(n.id))||{count:0,mine:false};
+        const likeRow=document.createElement('div');likeRow.style.cssText='display:flex;align-items:center;gap:10px;margin-top:14px;padding-top:10px;border-top:1px solid rgba(255,255,255,.10)';
+        const likeButton=document.createElement('button');likeButton.type='button';likeButton.className='small-btn';likeButton.style.cssText='display:inline-flex;align-items:center;gap:7px;min-height:38px;padding:7px 13px;border-radius:20px';
+        const paintLike=()=>{likeButton.textContent=(likeState.mine?'♥':'♡')+' Нравится · '+likeState.count;likeButton.setAttribute('aria-pressed',String(likeState.mine));likeButton.style.color=likeState.mine?'var(--accent-text)':'';};
+        paintLike();
+        likeButton.addEventListener('click',async()=>{
+          if(likeButton.disabled)return;likeButton.disabled=true;
+          try{
+            if(likeState.mine){
+              const {error}=await sb.from('news_likes').delete().eq('news_id',n.id).eq('user_id',currentUser.id);if(error)throw error;
+              likeState.mine=false;likeState.count=Math.max(0,likeState.count-1);
+            }else{
+              const {error}=await sb.from('news_likes').insert({news_id:n.id,user_id:currentUser.id});if(error&&error.code!=='23505')throw error;
+              if(!error){likeState.mine=true;likeState.count++;}
+            }
+            paintLike();
+          }catch(error){alert('Не удалось изменить лайк: '+(error.message||error));}
+          finally{likeButton.disabled=false;}
+        });
+        likeRow.appendChild(likeButton);item.appendChild(likeRow);
         fragment.appendChild(item);
       }
       root.appendChild(fragment);
@@ -2286,20 +2310,12 @@
       const dynamicRoot=$('eventTournamentTabs');
       if(dynamicRoot){
         dynamicRoot.replaceChildren();
-        const oneButton=document.createElement('button');
-        oneButton.type='button';oneButton.className='admin-tab';oneButton.dataset.oneOnOneTournament='1';
-        oneButton.textContent='ТУРНИР 1 НА 1';
-        oneButton.classList.toggle('active',activeTournamentKey==='one');
-        oneButton.addEventListener('click',async()=>{
-          activeTournamentKey='one';activeTournamentStage='autumn';activeTournamentPhase='qualification';activeOneOnOneView='matches';
-          renderTournamentSwitch();await loadTournamentBrackets();
-        });
-        dynamicRoot.appendChild(oneButton);
         (protocolTournamentItems||[]).forEach(item=>{
           const name=String(item.name||'').trim();
           if(!name)return;
           const key='event:'+item.key;
-          const button=document.createElement('button');button.type='button';button.className='admin-tab';button.dataset.catalogTournament=key;button.textContent=name;
+          const button=document.createElement('button');button.type='button';button.className='tournament-list-item';button.dataset.catalogTournament=key;button.textContent=name;
+          button.style.cssText='display:block;width:100%;padding:13px 15px;text-align:left;border:1px solid var(--border-color);border-radius:12px;background:var(--card-bg,rgba(255,255,255,.04));color:var(--text-color,inherit);font:inherit;font-weight:800;cursor:pointer;overflow-wrap:anywhere';
           button.classList.toggle('active',activeTournamentKey===key);
           button.addEventListener('click',()=>{activeTournamentKey=key;renderTournamentSwitch();loadProtocolTournamentStatistics(item);});
           dynamicRoot.appendChild(button);
@@ -5709,8 +5725,6 @@
       });
       groups.forEach((items,sectionName)=>{
         const block=document.createElement('section');block.dataset.statSection=sectionName;block.style.cssText='grid-column:1/-1;display:grid;grid-template-columns:minmax(0,1fr);gap:8px;margin-top:14px;width:100%;min-width:0';
-        const heading=document.createElement('h3');heading.className='dg-stats-section-title';heading.textContent=sectionName;heading.style.cssText='margin:0 0 3px;max-width:100%;overflow-wrap:anywhere';
-        block.appendChild(heading);
         const sectionList=document.createElement('div');sectionList.style.cssText='display:flex;flex-direction:column;gap:6px;width:100%;min-width:0';
         items.forEach(({config,index})=>{
           const el=document.createElement('div');el.className='stat-box';el.dataset.sheetStat=config.key;

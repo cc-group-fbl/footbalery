@@ -803,7 +803,20 @@
           <div id="protocolAssignmentMessage" class="message" aria-live="polite"></div>
           <h3 style="font-size:14px;margin:18px 0 8px">Назначения и отправленные протоколы</h3>
           <button type="button" id="refreshAdminProtocolsButton" class="small-btn">ОБНОВИТЬ СПИСОК</button>
-          <div id="adminProtocolsList" style="margin-top:10px"><div class="muted">Загрузка…</div></div><h3 style="font-size:14px;margin:18px 0 8px">СОСТАВЫ Д×Г ОТ КАПИТАНОВ</h3><div id="adminDxgCaptainProtocolsList" style="margin-top:10px"><div class="muted">Загрузка…</div></div>
+          <div id="adminProtocolsList" style="margin-top:10px"><div class="muted">Загрузка…</div></div><h3 style="font-size:14px;margin:18px 0 8px">СОСТАВЫ Д×Г ОТ КАПИТАНОВ</h3><div id="adminDxgManualEntry" style="padding:12px;border:1px solid var(--border-color);border-radius:11px;margin:10px 0">
+            <h4 style="margin:0 0 8px">Добавить игрока вручную</h4>
+            <div class="muted" style="margin-bottom:9px">Можно добавить участника, который не зарегистрирован в Сообществе. Выбери матч и команду.</div>
+            <form id="adminDxgManualForm" style="display:grid;gap:8px">
+              <label class="muted" for="adminDxgManualMatch">Матч Д×Г</label><select id="adminDxgManualMatch" class="field" required><option value="">Загрузка матчей…</option></select>
+              <label class="muted" for="adminDxgManualTeam">Команда</label><select id="adminDxgManualTeam" class="field" required><option value="ДЕРЕВЕНСКИЕ">ФК ДЕРЕВЕНСКИЕ</option><option value="ГОРОДСКИЕ">ФК ГОРОДСКИЕ</option></select>
+              <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px"><input id="adminDxgManualLastName" class="field" placeholder="Фамилия" required><input id="adminDxgManualFirstName" class="field" placeholder="Имя" required></div>
+              <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px"><input id="adminDxgManualNumber" class="field" type="number" min="0" max="99" step="1" placeholder="Игровой номер" required><input id="adminDxgManualPosition" class="field" placeholder="Позиция" required></div>
+              <label class="candidate" style="margin:2px 0"><input id="adminDxgManualMember" type="checkbox"><span style="font-size:13px">Игрок состоит в «Футболёрах»</span></label>
+              <input id="adminDxgManualPhone" class="field" type="tel" placeholder="Телефон игрока не из Сообщества">
+              <button type="submit" class="action-btn">ДОБАВИТЬ В СОСТАВ</button><div id="adminDxgManualMessage" class="message" aria-live="polite"></div>
+            </form>
+          </div>
+          <div id="adminDxgCaptainProtocolsList" style="margin-top:10px"><div class="muted">Загрузка…</div></div>
         </details></div><div class="admin-tab-panel" data-admin-panel="stats" hidden><details class="admin-section" open>
           <summary>📊 Настройка разделов статистики</summary>
           <p class="muted">Создавай разделы через одинаковое название группы у нужных показателей. Для каждого столбца можно задать своё название и отдельно включить или отключить его видимость. Настройки общие для всех участников; изменять их может только администратор.</p>
@@ -4448,25 +4461,78 @@
     async function loadAdminDxgCaptainProtocols(){
       const root=$('adminDxgCaptainProtocolsList');
       if(!root||!sb||currentProfile?.role!=='admin')return;
-      root.textContent='Загружаем составы капитанов…';
-      const {data:submissions,error}=await sb.from('dxg_captain_protocols').select('id,match_id,captain_user_id,team,players,status,updated_at').order('updated_at',{ascending:false}).limit(200);
-      if(error){root.textContent='Не удалось загрузить составы капитанов: '+error.message+' Проверь, что SQL-миграция DXG уже выполнена.';return;}
-      root.replaceChildren();
-      if(!submissions?.length){root.textContent='Капитаны ещё не отправляли составы.';return;}
+      root.textContent='Загружаем составы…';
+      const matchSelect=$('adminDxgManualMatch'),manualForm=$('adminDxgManualForm');
+      const [submissionResult,scheduleResult]=await Promise.all([
+        sb.from('dxg_captain_protocols').select('id,match_id,captain_user_id,team,players,status,updated_at').order('updated_at',{ascending:false}).limit(300),
+        getScheduleRows().then(rows=>({rows})).catch(error=>({error}))
+      ]);
+      if(submissionResult.error){root.textContent='Не удалось загрузить составы: '+submissionResult.error.message+' Проверь, что SQL-миграция DXG уже выполнена.';return;}
+      const submissions=submissionResult.data||[];
+      const scheduleRows=scheduleResult.rows||[];
+      const dxgMatches=scheduleRows.filter(row=>row.type==='match'&&row.match_id&&isDxgScheduleRow(row));
+      const matchById=new Map(dxgMatches.map(row=>[String(row.match_id),row]));
+      if(matchSelect){
+        const selected=matchSelect.value;
+        matchSelect.replaceChildren();
+        const placeholder=protocolNode('option',null,dxgMatches.length?'Выбери матч Д×Г':'Матчи Д×Г не найдены');
+        placeholder.value='';matchSelect.appendChild(placeholder);
+        dxgMatches.forEach(row=>{const option=protocolNode('option',null,[row.title||'Матч Д×Г',scheduleDateLabel(row.event_date),row.event_time?String(row.event_time).slice(0,5):''].filter(Boolean).join(' · '));option.value=String(row.match_id);matchSelect.appendChild(option);});
+        if(selected&&matchById.has(String(selected)))matchSelect.value=String(selected);
+      }
+      const manualMember=$('adminDxgManualMember'),manualPhone=$('adminDxgManualPhone');
+      if(manualMember&&manualPhone&&!manualMember.dataset.bound){
+        manualMember.dataset.bound='1';
+        const syncPhone=()=>{manualPhone.disabled=manualMember.checked;manualPhone.required=!manualMember.checked;if(manualMember.checked)manualPhone.value='';};
+        manualMember.addEventListener('change',syncPhone);syncPhone();
+      }
+      if(manualForm&&!manualForm.dataset.bound){
+        manualForm.dataset.bound='1';
+        manualForm.addEventListener('submit',async event=>{
+          event.preventDefault();
+          const message=$('adminDxgManualMessage'),button=manualForm.querySelector('button[type="submit"]');
+          const isMember=!!$('adminDxgManualMember')?.checked;
+          const player={
+            last_name:$('adminDxgManualLastName')?.value.trim(),
+            first_name:$('adminDxgManualFirstName')?.value.trim(),
+            number:Number($('adminDxgManualNumber')?.value),
+            position:$('adminDxgManualPosition')?.value.trim(),
+            is_member:isMember,
+            phone:isMember?null:$('adminDxgManualPhone')?.value.trim()
+          };
+          if(!player.last_name||!player.first_name||!player.position||!Number.isInteger(player.number)||player.number<0||player.number>99||(!isMember&&String(player.phone||'').replace(/\\D/g,'').length<7)){
+            if(message)message.textContent='Проверь фамилию, имя, номер, позицию и телефон (для игрока не из Сообщества).';return;
+          }
+          if(!matchSelect?.value){if(message)message.textContent='Сначала выбери матч Д×Г.';return;}
+          button.disabled=true;button.textContent='ДОБАВЛЯЕМ…';if(message)message.textContent='';
+          try{
+            const {error}=await sb.rpc('admin_add_dxg_protocol_player',{p_match_id:String(matchSelect.value),p_team:$('adminDxgManualTeam').value,p_player:player});
+            if(error)throw error;
+            manualForm.reset();
+            if(manualMember){manualMember.checked=false;manualMember.dispatchEvent(new Event('change'));}
+            if(message)message.textContent='Игрок добавлен в выбранную команду.';
+            await loadAdminDxgCaptainProtocols();
+          }catch(error){if(message)message.textContent='Не удалось добавить игрока: '+(error.message||error);}
+          finally{button.disabled=false;button.textContent='ДОБАВИТЬ В СОСТАВ';}
+        });
+      }
+      if(!submissions.length){root.textContent='Пока нет отправленных капитанами или добавленных администратором составов.';return;}
       const ids=[...new Set(submissions.map(x=>String(x.match_id)))];
       const userIds=[...new Set(submissions.map(x=>x.captain_user_id).filter(Boolean))];
       const [matchResult,profileResult]=await Promise.all([
         sb.from('matches').select('id,title,match_date').in('id',ids),
-        sb.from('profiles').select('user_id,first_name,last_name,username').in('user_id',userIds)
+        userIds.length?sb.from('profiles').select('user_id,first_name,last_name,username').in('user_id',userIds):Promise.resolve({data:[],error:null})
       ]);
       if(matchResult.error||profileResult.error){root.textContent='Не удалось загрузить названия матчей или капитанов: '+(matchResult.error?.message||profileResult.error?.message);return;}
       const matchMap=new Map((matchResult.data||[]).map(x=>[String(x.id),x]));
       const profileMap=new Map((profileResult.data||[]).map(x=>[x.user_id,x]));
+      root.replaceChildren();
       submissions.forEach(submission=>{
         const match=matchMap.get(String(submission.match_id)),profile=profileMap.get(submission.captain_user_id)||{};
         const card=document.createElement('article');card.style.cssText='padding:12px;margin:9px 0;border:1px solid var(--border-color);border-radius:11px';
         const title=document.createElement('div');title.style.fontWeight='900';title.textContent=(match?.title||'Матч Д×Г')+' · '+(submission.team||'Команда не указана');card.appendChild(title);
-        const captain=document.createElement('div');captain.className='muted';captain.style.margin='4px 0 8px';captain.textContent='Капитан: '+([profile.last_name,profile.first_name].filter(Boolean).join(' ')||profile.username||submission.captain_user_id)+' · '+(match?.match_date?scheduleDateLabel(match.match_date):'дата не указана')+' · обновлено '+new Date(submission.updated_at).toLocaleString('ru-RU');card.appendChild(captain);
+        const captain=document.createElement('div');captain.className='muted';captain.style.margin='4px 0 8px';
+        captain.textContent=(submission.captain_user_id?'Капитан: '+([profile.last_name,profile.first_name].filter(Boolean).join(' ')||profile.username||'участник'):'Добавлено администратором')+' · '+(match?.match_date?scheduleDateLabel(match.match_date):'дата не указана')+' · обновлено '+new Date(submission.updated_at).toLocaleString('ru-RU');card.appendChild(captain);
         const list=document.createElement('div');list.style.cssText='display:grid;gap:5px';
         (Array.isArray(submission.players)?submission.players:[]).forEach((player,index)=>{
           const line=document.createElement('div');line.className='muted';line.style.cssText='text-align:left;padding:6px 8px;background:rgba(255,255,255,.035);border-radius:7px';

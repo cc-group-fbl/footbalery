@@ -451,12 +451,12 @@
       <div id="birthdayGreeting" class="birthday-greeting" role="status" aria-live="polite"><strong>🎉 С Днём Рождения!</strong><span>Желаем крепкого здоровья, ярких побед и незабываемых матчей!</span></div>
       <section id="homeScreen" class="vote-box">
         <h2>ГЛАВНОЕ МЕНЮ</h2>
-        <div class="home-intro">Выбери нужный раздел личного кабинета</div>
+        <div class="home-intro">Выбери нужный раздел личного кабинета</div><div style="margin:12px 0 16px"><input id="siteSearchInput" class="field" type="search" placeholder="🔎 Поиск по сайту: игроки, турниры, новости…" autocomplete="off"><div id="siteSearchResults" class="hidden" style="margin-top:8px"></div></div>
         <div id="homeTimerCountdowns" style="margin:12px 0"></div>
         <div class="dashboard-grid">
           <button type="button" class="dashboard-card" id="openStatsButton"><span class="dashboard-icon">📊</span><span><span class="dashboard-title" data-section-title="stats">СТАТИСТИКА</span><span class="dashboard-description" data-section-desc="stats">Твои показатели, достижения и трансферная стоимость</span></span><span class="dashboard-arrow">›</span></button>
           <button type="button" class="dashboard-card" id="openChatsButton"><span class="dashboard-icon">💬</span><span><span class="dashboard-title" data-section-title="chats">ЧАТЫ <span id="chatUnreadBadge" class="notice-pill hidden">0</span></span><span class="dashboard-description" data-section-desc="chats">Личные сообщения и групповые переписки</span></span><span class="dashboard-arrow">›</span></button>
-          <button type="button" class="dashboard-card" id="openNewsButton"><span class="dashboard-icon">📰</span><span><span class="dashboard-title" data-section-title="news">НОВОСТИ <span id="newsUnreadBadge" class="notice-pill hidden">НОВОЕ</span></span><span class="dashboard-description" data-section-desc="news">Новости сообщества и информационные сообщения</span></span><span class="dashboard-arrow">›</span></button>
+          <button type="button" class="dashboard-card" id="openHallOfFameButton"><span class="dashboard-icon">🏅</span><span><span class="dashboard-title">ЗАЛ СЛАВЫ</span><span class="dashboard-description">Награждения, достижения и лучшие игроки сообщества</span></span><span class="dashboard-arrow">›</span></button><button type="button" class="dashboard-card" id="openNewsButton"><span class="dashboard-icon">📰</span><span><span class="dashboard-title" data-section-title="news">НОВОСТИ <span id="newsUnreadBadge" class="notice-pill hidden">НОВОЕ</span></span><span class="dashboard-description" data-section-desc="news">Новости сообщества и информационные сообщения</span></span><span class="dashboard-arrow">›</span></button>
           <button type="button" class="dashboard-card" id="openFinanceButton"><span class="dashboard-icon">💰</span><span><span class="dashboard-title" data-section-title="finance">ФИНАНСЫ</span><span class="dashboard-description" data-section-desc="finance">Общий баланс и цели сообщества</span></span><span class="dashboard-arrow">›</span></button>
           <button type="button" class="dashboard-card" id="openDisciplineButton"><span class="dashboard-icon">⚖️</span><span><span class="dashboard-title" data-section-title="discipline">ДИСЦИПЛИНАРНАЯ ИСТОРИЯ</span><span class="dashboard-description" data-section-desc="discipline">ШБ, дисквалификации и штрафы участников</span></span><span class="dashboard-arrow">›</span></button>
           <button type="button" class="dashboard-card" id="openInformationButton"><span class="dashboard-icon">📚</span><span><span class="dashboard-title">ИНФОРМАЦИЯ</span><span class="dashboard-description">О сообществе, турнирах и важных документах</span></span><span class="dashboard-arrow">›</span></button>
@@ -553,6 +553,7 @@
       <section id="informationPanel" class="vote-box hidden"><h2>ИНФОРМАЦИЯ</h2><div class="muted" style="text-align:left;margin-bottom:12px">Сведения о сообществе, положения турниров и другие важные материалы.</div>
         <div id="informationAdminEditor" class="admin-section hidden" style="margin:12px 0"><h3>УПРАВЛЕНИЕ ИНФОРМАЦИЕЙ</h3><input id="informationTitleInput" class="field" maxlength="120" placeholder="Название подраздела"><div class="muted" style="text-align:left;margin:8px 0 5px">Текст подраздела — можно выделить фрагмент и применить оформление:</div><div style="display:flex;gap:6px;flex-wrap:wrap;margin:6px 0"><button type="button" class="small-btn" data-info-format="bold"><b>Жирный</b></button><button type="button" class="small-btn" data-info-format="italic"><i>Курсив</i></button><button type="button" class="small-btn" data-info-format="underline"><u>Подчёркнутый</u></button></div><div id="informationBodyInput" class="field" contenteditable="true" role="textbox" aria-multiline="true" data-placeholder="Текст и описание" style="min-height:130px;text-align:left;white-space:normal;line-height:1.55;overflow-wrap:anywhere"></div><label class="muted">Прикрепить файлы<input id="informationFilesInput" class="field" type="file" multiple></label><button type="button" class="action-btn" id="saveInformationSection">СОЗДАТЬ ПОДРАЗДЕЛ</button><div id="informationAdminMessage" class="message"></div></div><div id="informationSectionsList"><div class="muted">Загрузка…</div></div></section>
       <button type="button" class="small-btn section-back hidden" id="informationBackButton">← На главный экран</button>
+      <button type="button" class="small-btn section-back hidden" id="hallOfFameBackButton">← На главный экран</button><section id="hallOfFamePanel" class="vote-box hidden"><h2>🏅 ЗАЛ СЛАВЫ</h2><div class="muted" style="text-align:left;margin:8px 0 14px">История награждений, достижений и лучших игроков «Футболёров».</div><div id="hallOfFameList">Загрузка награждений…</div><section id="hallOfFameAdmin" class="admin-section hidden" style="margin-top:18px"><h3>＋ ДОБАВИТЬ В ЗАЛ СЛАВЫ</h3><form id="hallOfFameForm"><input id="hallYear" class="field" maxlength="30" placeholder="Сезон / год" required><input id="hallCategory" class="field" maxlength="80" placeholder="Категория награды" required><input id="hallTitle" class="field" maxlength="140" placeholder="Название награды / достижения" required><input id="hallPlayer" class="field" maxlength="120" placeholder="ФИО игрока" required><textarea id="hallDescription" class="field" rows="3" maxlength="1500" placeholder="Описание и основание награждения"></textarea><label class="muted">Дата награждения<input id="hallAwardedAt" class="field" type="date"></label><input id="hallImageUrl" class="field" type="url" maxlength="1000" placeholder="Ссылка на фото (необязательно)"><button type="submit" class="action-btn">СОХРАНИТЬ НАГРАЖДЕНИЕ</button><div id="hallOfFameMessage" class="message"></div></form></section></section>
 
       <section id="financePanel" class="vote-box hidden">
         <h2 data-section-panel-title="finance">ФИНАНСЫ СООБЩЕСТВА</h2>
@@ -1246,7 +1247,8 @@
       votePanel:APP_ROUTE('/votes/'),
       adminPanel:APP_ROUTE('/admin/'),
       teamGeneratorPanel:APP_ROUTE('/admin/team-generator/'),
-      informationPanel:APP_ROUTE('/information/')
+      informationPanel:APP_ROUTE('/information/'),
+      hallOfFamePanel:APP_ROUTE('/hall-of-fame/')
     };
     const ROUTE_SECTIONS = Object.fromEntries(Object.entries(SECTION_ROUTES).map(([panel,path])=>[path,panel]));
     function normalizedAppPath(){
@@ -1288,10 +1290,10 @@
       }
       $('accountPanel')?.classList.toggle('main-menu-open',sectionId==='homeScreen');
       if(sectionId==='homeScreen'&&currentUser)loadTimers();
-      ['homeScreen','statsCard','votePanel','newsPanel','adminPanel','teamGeneratorPanel','matchesPanel','schedulePanel','captainPanel','chatsPanel','financePanel','disciplinePanel','timerPanel','tournamentsPanel','protocolsPanel','informationPanel'].forEach(id => {
+      ['homeScreen','statsCard','votePanel','newsPanel','adminPanel','teamGeneratorPanel','matchesPanel','schedulePanel','captainPanel','chatsPanel','financePanel','disciplinePanel','timerPanel','tournamentsPanel','protocolsPanel','informationPanel','hallOfFamePanel'].forEach(id => {
         const panel=$(id); if(panel) panel.classList.toggle('hidden', id !== sectionId);
       });
-      const backButtons={statsCard:'statsBackButton',votePanel:'voteBackButton',adminPanel:'adminBackButton',teamGeneratorPanel:'teamGeneratorBackButton',newsPanel:'newsBackButton',matchesPanel:'matchesBackButton',schedulePanel:'scheduleBackButton',captainPanel:'captainBackButton',chatsPanel:'chatsBackButton',financePanel:'financeBackButton',disciplinePanel:'disciplineBackButton',timerPanel:'timerBackButton',tournamentsPanel:'tournamentsBackButton',protocolsPanel:'protocolsBackButton',informationPanel:'informationBackButton'};
+      const backButtons={statsCard:'statsBackButton',votePanel:'voteBackButton',adminPanel:'adminBackButton',teamGeneratorPanel:'teamGeneratorBackButton',newsPanel:'newsBackButton',matchesPanel:'matchesBackButton',schedulePanel:'scheduleBackButton',captainPanel:'captainBackButton',chatsPanel:'chatsBackButton',financePanel:'financeBackButton',disciplinePanel:'disciplineBackButton',timerPanel:'timerBackButton',tournamentsPanel:'tournamentsBackButton',protocolsPanel:'protocolsBackButton',informationPanel:'informationBackButton',hallOfFamePanel:'hallOfFameBackButton'};
       Object.entries(backButtons).forEach(([panelId,buttonId])=>{const button=$(buttonId);if(button){button.classList.toggle('hidden',sectionId!==panelId);button.style.display=sectionId===panelId?'inline-flex':'none';}});
       window.scrollTo({top:0,behavior:'smooth'});
       if(sectionId==='timerPanel')loadTimers();
@@ -5898,7 +5900,7 @@
           value.style.cssText='flex:0 1 52%;min-width:0;max-width:52%;text-align:right;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;word-break:normal;overflow-wrap:normal;letter-spacing:0;font-size:clamp(13px,4.5vw,20px);line-height:1.25';
           el.append(label,value);sectionList.append(el);
         });
-        block.appendChild(sectionList);grid.appendChild(block);
+        const heading=document.createElement('h3');heading.textContent=sectionName.toLocaleUpperCase('ru');heading.style.cssText='display:block;width:100%;margin:0;padding:10px 12px;border-left:4px solid var(--accent-text);border-radius:8px;background:rgba(255,255,255,.065);color:var(--accent-text);font-size:14px;font-weight:900;letter-spacing:.04em;text-align:left;line-height:1.35';block.append(heading,sectionList);grid.appendChild(block);
       });
       $('playerCity').style.display='none';
       $('awardsList').parentElement.style.display='none';
@@ -6335,8 +6337,14 @@
     $('disciplineBackButton')?.addEventListener('click',()=>showSection('homeScreen'));
     $('openInformationButton')?.addEventListener('click',async()=>{showSection('informationPanel');await loadInformationSections();});
     $('informationBackButton')?.addEventListener('click',()=>showSection('homeScreen'));
+    $('openHallOfFameButton')?.addEventListener('click',async()=>{showSection('hallOfFamePanel');await loadHallOfFame();});
+    $('hallOfFameBackButton')?.addEventListener('click',()=>showSection('homeScreen'));
+    $('hallOfFameForm')?.addEventListener('submit',saveHallOfFameEntry);
+    $('hallOfFameList')?.addEventListener('click',async e=>{const b=e.target.closest('[data-hall-delete]');if(!b||currentProfile?.role!=='admin'||!confirm('Удалить запись?'))return;const {error}=await sb.from('hall_of_fame').delete().eq('id',b.dataset.hallDelete);if(error)alert(error.message);else await loadHallOfFame();});
+
     $('saveInformationSection')?.addEventListener('click',saveInformationSection);
     $('disciplineSearch')?.addEventListener('input',renderDisciplineHistory);
+    $('siteSearchInput')?.addEventListener('input',renderSiteSearchResults);
     $('disciplineTypeFilters')?.addEventListener('click',e=>{const btn=e.target.closest('[data-discipline-type]');if(!btn)return;document.querySelectorAll('[data-discipline-type]').forEach(x=>x.classList.toggle('active',x===btn));renderDisciplineHistory();});
     $('importDisciplineCsvButton')?.addEventListener('click',importDisciplineCsv);
     $('openScheduleButton')?.addEventListener('click',async()=>{showSection('schedulePanel');await loadSchedule();});
@@ -7021,6 +7029,25 @@
     });
     document.getElementById('refreshAdminUsers')?.addEventListener('click', loadAdminUsers);
     updateOfflineInterface();
+    function renderSiteSearchResults(){
+      const input=$('siteSearchInput'),root=$('siteSearchResults');if(!input||!root)return;const q=input.value.trim().toLocaleLowerCase('ru').replace(/ё/g,'е');root.replaceChildren();root.classList.toggle('hidden',!q);if(!q)return;
+      const sections=[['Статистика','statsCard'],['Новости','newsPanel'],['Финансы','financePanel'],['Дисциплинарная история','disciplinePanel'],['Информация','informationPanel'],['Расписание','schedulePanel'],['Заявка на матч','matchesPanel'],['Турниры','tournamentsPanel'],['Электронные протоколы','protocolsPanel'],['Зал Славы','hallOfFamePanel'],['Голосование','votePanel'],['Чаты','chatsPanel']];
+      const found=[];sections.forEach(([name,id])=>{const p=$(id);if(!p)return;const t=String(p.innerText||p.textContent||'').replace(/\\s+/g,' ').trim();if(t.toLocaleLowerCase('ru').replace(/ё/g,'е').includes(q))found.push({name,id,t:t.slice(0,170)});});
+      if(!found.length){root.textContent='Совпадений нет. Поиск работает по уже загруженным материалам разделов.';return;}
+      found.slice(0,12).forEach(x=>{const b=document.createElement('button');b.type='button';b.className='small-btn';b.style.cssText='display:block;width:100%;margin:5px 0;padding:10px;text-align:left';const h=document.createElement('b');h.textContent=x.name;const d=document.createElement('div');d.className='muted';d.style.cssText='font-size:11px;margin-top:4px';d.textContent=x.t;b.append(h,d);b.addEventListener('click',async()=>{input.value='';root.classList.add('hidden');showSection(x.id);if(x.id==='newsPanel')await loadNews();else if(x.id==='schedulePanel')await loadSchedule();else if(x.id==='financePanel')await loadFinance();else if(x.id==='disciplinePanel')await loadDisciplineHistory();else if(x.id==='informationPanel')await loadInformationSections();else if(x.id==='hallOfFamePanel')await loadHallOfFame();else if(x.id==='tournamentsPanel')await Promise.all([loadProtocolTournaments(),loadTournamentBrackets()]);else if(x.id==='protocolsPanel')await loadRefereeProtocols();});root.appendChild(b);});
+      const hint=document.createElement('div');hint.className='muted';hint.style.fontSize='10px';hint.textContent='Поиск проверяет тексты и материалы, уже загруженные в приложении.';root.appendChild(hint);
+    }
+    async function loadHallOfFame(){
+      const root=$('hallOfFameList');if(!root||!sb)return;root.textContent='Загружаем награждения…';$('hallOfFameAdmin')?.classList.toggle('hidden',currentProfile?.role!=='admin');
+      const {data,error}=await sb.from('hall_of_fame').select('id,season,category,title,player_name,description,awarded_at,image_url,created_at').order('awarded_at',{ascending:false}).order('created_at',{ascending:false});
+      if(error){root.textContent='Ошибка загрузки: '+error.message+'. Выполни SQL-миграцию hall_of_fame.';return;}root.replaceChildren();const rows=data||[];if(!rows.length){root.textContent='Записей пока нет.';return;}
+      rows.forEach(item=>{const card=document.createElement('article');card.style.cssText='padding:14px;margin:10px 0;border:1px solid var(--border-color);border-radius:14px;background:rgba(255,255,255,.035);display:grid;gap:7px';const meta=document.createElement('div');meta.className='muted';meta.style.cssText='font-size:11px;color:var(--accent-text);font-weight:800';meta.textContent=[item.season,item.category,item.awarded_at?new Date(item.awarded_at+'T00:00:00').toLocaleDateString('ru-RU'):''].filter(Boolean).join(' · ');const title=document.createElement('h3');title.style.cssText='font-size:17px;margin:0';title.textContent=item.title;const player=document.createElement('div');player.style.cssText='font-size:15px;font-weight:900';player.textContent='🏅 '+item.player_name;card.append(meta,title,player);if(item.description){const d=document.createElement('div');d.className='muted';d.style.cssText='white-space:pre-wrap;text-align:left;line-height:1.5';d.textContent=item.description;card.appendChild(d);}if(item.image_url){const img=document.createElement('img');img.src=item.image_url;img.alt='Награждение: '+item.player_name;img.loading='lazy';img.style.cssText='width:100%;max-height:300px;object-fit:contain;border-radius:10px';card.appendChild(img);}if(currentProfile?.role==='admin'){const del=document.createElement('button');del.type='button';del.className='small-btn';del.dataset.hallDelete=item.id;del.textContent='УДАЛИТЬ ЗАПИСЬ';card.appendChild(del);}root.appendChild(card);});
+    }
+    async function saveHallOfFameEntry(e){
+      e.preventDefault();if(currentProfile?.role!=='admin'||!currentUser)return;const b=e.submitter||$('hallOfFameForm')?.querySelector('[type=submit]');if(b)b.disabled=true;
+      try{const row={season:$('hallYear').value.trim(),category:$('hallCategory').value.trim(),title:$('hallTitle').value.trim(),player_name:$('hallPlayer').value.trim(),description:$('hallDescription').value.trim()||null,awarded_at:$('hallAwardedAt').value||null,image_url:$('hallImageUrl').value.trim()||null,created_by:currentUser.id};const {error}=await sb.from('hall_of_fame').insert(row);if(error)throw error;$('hallOfFameForm').reset();setMessage('hallOfFameMessage','Награждение добавлено.');await loadHallOfFame();}catch(err){setMessage('hallOfFameMessage','Не удалось сохранить: '+(err.message||err),true);}finally{if(b)b.disabled=false;}
+    }
+
 </script>
   <script type="module">
     // Загружаем Capacitor Push Notifications для Android-приложения.

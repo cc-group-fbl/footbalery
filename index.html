@@ -5608,14 +5608,45 @@
       $('captainTeamLabel').textContent=team?'Команда: ФК '+team:'Администратор должен назначить капитану команду в списке учётных записей.';
       await loadCaptainTeamBalance(team);
       root.replaceChildren();if(!team)return;
-      const {data:allApplications,error}=await sb.from('match_applications').select('id,user_id,team,player_number,ready_to_help,created_at,matches(title,match_date,match_time,location)').order('created_at');
-      if(error){root.textContent='Не удалось загрузить состав: '+error.message;return;}
-      const data=(allApplications||[]).filter(a=>normalizeTeamName(a.team)===normalizeTeamName(team)&&isMatchDateCurrentOrFuture(a.matches?.match_date));
+      const [applicationsResult,manualResult]=await Promise.all([
+        sb.from('match_applications').select('id,user_id,team,player_number,ready_to_help,created_at,matches(title,match_date,match_time,location)').order('created_at'),
+        sb.from('dxg_captain_protocols').select('id,match_id,team,players,updated_at').eq('team',team).is('captain_user_id',null)
+      ]);
+      if(applicationsResult.error){root.textContent='Не удалось загрузить состав: '+applicationsResult.error.message;return;}
+      if(manualResult.error){root.textContent='Не удалось загрузить игроков, добавленных администратором: '+manualResult.error.message;return;}
+      const data=(applicationsResult.data||[]).filter(a=>normalizeTeamName(a.team)===normalizeTeamName(team)&&isMatchDateCurrentOrFuture(a.matches?.match_date));
+      const manualRows=manualResult.data||[];
+      if(manualRows.length){
+        const manualMatchIds=[...new Set(manualRows.map(row=>String(row.match_id)))];
+        const {data:manualMatches,error:manualMatchesError}=await sb.from('matches').select('id,title,match_date,match_time,location').in('id',manualMatchIds);
+        if(manualMatchesError){root.textContent='Не удалось загрузить матчи для игроков, добавленных администратором: '+manualMatchesError.message;return;}
+        const matchMap=new Map((manualMatches||[]).map(match=>[String(match.id),match]));
+        manualRows.forEach(row=>{
+          const match=matchMap.get(String(row.match_id));
+          if(!match||!isMatchDateCurrentOrFuture(match.match_date))return;
+          (Array.isArray(row.players)?row.players:[]).forEach((player,index)=>{
+            data.push({
+              id:'admin-'+row.id+'-'+index,
+              user_id:null,
+              team:row.team,
+              player_number:player.number,
+              ready_to_help:false,
+              created_at:row.updated_at,
+              matches:match,
+              manual_player:player
+            });
+          });
+        });
+      }
       if(!data.length){root.textContent='Заявок на предстоящие матчи в вашу команду пока нет.';return;}
       const ids=[...new Set(data.map(a=>a.user_id).filter(Boolean))];
-      const {data:profiles,error:profileError}=await sb.rpc('get_captain_application_profiles',{p_user_ids:ids});
-      if(profileError){root.textContent='Не удалось загрузить имена игроков: '+profileError.message;return;}
-      const byUser=Object.fromEntries((profiles||[]).map(p=>[p.user_id,p]));
+      let profiles=[];
+      if(ids.length){
+        const {data:loadedProfiles,error:profileError}=await sb.rpc('get_captain_application_profiles',{p_user_ids:ids});
+        if(profileError){root.textContent='Не удалось загрузить имена игроков: '+profileError.message;return;}
+        profiles=loadedProfiles||[];
+      }
+      const byUser=Object.fromEntries(profiles.map(p=>[p.user_id,p]));
       data.forEach(a=>{a.profiles=byUser[a.user_id]||{};});
       let directory={};try{directory=await loadPlayerDirectory();}catch(e){}
       const groups=new Map();
@@ -5642,7 +5673,14 @@
         count.className='muted';count.style.cssText='display:block;font-size:11px;font-weight:500;margin-top:3px';
         count.textContent='Заявок: '+groups.get(day).length;
         heading.appendChild(count);section.appendChild(heading);
-        groups.get(day).forEach(a=>appendApplicationCard(section,a,directory,false));
+        groups.get(day).forEach(a=>{
+          if(a.manual_player){
+            const d=document.createElement('div');d.style.cssText='padding:10px 0;border-top:1px solid #ffffff22;font-size:12px;line-height:1.6';
+            const title=document.createElement('strong');title.textContent=(a.matches?.title||'Матч Д×Г')+' — '+[a.manual_player.last_name,a.manual_player.first_name].filter(Boolean).join(' ');d.appendChild(title);
+            const details=document.createElement('div');details.textContent='№: '+(a.manual_player.number??'не указан')+' · Позиция: '+(a.manual_player.position||'не указана')+' · Добавлен администратором'+(a.manual_player.is_member===false?' · не состоит в Футболёрах':'');d.appendChild(details);
+            section.appendChild(d);
+          }else appendApplicationCard(section,a,directory,false);
+        });
         root.appendChild(section);
       });
     }

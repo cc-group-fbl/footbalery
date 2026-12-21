@@ -5961,7 +5961,7 @@
       const playerBox=document.createElement('div');playerBox.style.cssText='display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:8px;min-width:0';
       const playerSelects=[];
       const addPlayer=(selectedId='')=>{
-        if(playerSelects.length>=5)return;
+        if(playerSelects.some(item=>selectedId&&item.value===selectedId))return;
         const wrap=document.createElement('div');wrap.style.cssText='display:grid;grid-template-columns:minmax(0,1fr) auto;gap:5px;align-items:center;min-width:0';
         const select=document.createElement('select');select.className='field';select.style.minWidth='0';
         const placeholder=document.createElement('option');placeholder.value='';placeholder.textContent='Выбери игрока';select.append(placeholder);
@@ -5969,18 +5969,19 @@
         select.value=selectedId;
         select.addEventListener('change',()=>persistCompare());
         const remove=document.createElement('button');remove.type='button';remove.className='small-btn';remove.textContent='×';remove.title='Убрать игрока';
-        remove.addEventListener('click',()=>{const at=playerSelects.indexOf(select);if(at>=0)playerSelects.splice(at,1);wrap.remove();addButton.disabled=playerSelects.length>=5;persistCompare();});
+        remove.addEventListener('click',()=>{const at=playerSelects.indexOf(select);if(at>=0)playerSelects.splice(at,1);wrap.remove();addButton.disabled=false;persistCompare();});
         wrap.append(select,remove);playerBox.append(wrap);playerSelects.push(select);
       };
       const availableIds=new Set(validRows.map(row=>String(row[idCol]).trim()));
-      const restoredIds=Array.isArray(savedCompare?.playerIds)?savedCompare.playerIds.map(String).filter((id,index,all)=>availableIds.has(id)&&all.indexOf(id)===index).slice(0,5):[];
+      const restoredIds=Array.isArray(savedCompare?.playerIds)?savedCompare.playerIds.map(String).filter((id,index,all)=>availableIds.has(id)&&all.indexOf(id)===index): [];
       if(restoredIds.length){restoredIds.forEach(id=>addPlayer(id));}
       else{
         addPlayer(String(currentId||''));
         const other=validRows.find(row=>String(row[idCol]).trim()!==String(currentId||'').trim());
         addPlayer(other?String(other[idCol]).trim():'');
       }
-      const addButton=document.createElement('button');addButton.type='button';addButton.className='small-btn';addButton.textContent='+ ДОБАВИТЬ ИГРОКА';addButton.addEventListener('click',()=>{addPlayer();addButton.disabled=playerSelects.length>=5;persistCompare();});
+      const addButton=document.createElement('button');addButton.type='button';addButton.className='small-btn';addButton.textContent='+ ДОБАВИТЬ ИГРОКА';addButton.addEventListener('click',()=>{addPlayer();persistCompare();});
+      const addAllButton=document.createElement('button');addAllButton.type='button';addAllButton.className='small-btn';addAllButton.textContent='＋ ДОБАВИТЬ ВСЕХ ИГРОКОВ';addAllButton.addEventListener('click',()=>{validRows.forEach(row=>addPlayer(String(row[idCol]).trim()));persistCompare();});
       const params=document.createElement('div');params.style.cssText='display:grid;gap:7px;padding:10px;border:1px solid rgba(255,255,255,.12);border-radius:10px';
       const paramsTitle=document.createElement('div');paramsTitle.style.cssText='font-weight:800';paramsTitle.textContent='Параметры для сравнения';params.append(paramsTitle);
       const paramGrid=document.createElement('div');paramGrid.style.cssText='display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:6px';
@@ -6080,8 +6081,7 @@
         saveImage.style.display='block';
         persistCompare({lastCompared:true});
       });
-      body.append(playerBox,addButton,params,compare,saveImage,result);panel.append(toggle,body);
-      addButton.disabled=playerSelects.length>=5;
+      body.append(playerBox,addButton,addAllButton,params,compare,saveImage,result);panel.append(toggle,body);
       if(savedCompare?.lastCompared&&restoredIds.length>=2){
         body.style.display='grid';
         requestAnimationFrame(()=>compare.click());

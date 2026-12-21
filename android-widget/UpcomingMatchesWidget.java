@@ -42,7 +42,7 @@ public class UpcomingMatchesWidget extends AppWidgetProvider {
             try {
                 lines = loadUpcomingMatches();
             } catch (Exception error) {
-                lines = new String[]{"Не удалось обновить расписание", "Нажмите ↻ для повтора"};
+                lines = new String[]{"Не удалось загрузить матчи", "Проверьте интернет и нажмите ↻"};
             }
             final String first = lines.length > 0 ? lines[0] : "Ближайших матчей пока нет";
             final String second = lines.length > 1 ? lines[1] : "";

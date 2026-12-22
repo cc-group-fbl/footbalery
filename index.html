@@ -600,7 +600,7 @@
         </div>
       </section>
       <button type="button" class="small-btn section-back hidden" id="adminDashboardBackButton">← На главный экран</button>
-      <section id="adminDashboardPanel" class="vote-box hidden"><h2>📈 ПОКАЗАТЕЛИ САЙТА</h2><div class="muted" style="text-align:left;margin:6px 0 14px">Ключевые цифры сообщества. Данные доступны только администраторам.</div><label for="adminDashboardPeriod" class="muted" style="display:block;text-align:left;margin:8px 0 6px">ПЕРИОД ДАННЫХ</label><select id="adminDashboardPeriod" class="field" style="width:100%;margin-bottom:12px"><option value="7">Последние 7 дней</option><option value="30" selected>Последние 30 дней</option><option value="90">Последние 90 дней</option><option value="180">Последние 180 дней</option><option value="365">Последний год</option><option value="all">Всё время</option></select><div id="adminDashboardUpdated" class="muted" style="margin-bottom:10px">Обновляем показатели…</div><div id="adminDashboardGrid" class="admin-kpi-grid"><div class="muted">Загрузка…</div></div><button type="button" id="refreshAdminDashboard" class="small-btn" style="width:100%;margin-top:12px">↻ ОБНОВИТЬ ПОКАЗАТЕЛИ</button><div id="adminDashboardError" class="muted" style="margin-top:8px"></div></section>
+      <section id="adminDashboardPanel" class="vote-box hidden"><h2>📈 ПОКАЗАТЕЛИ САЙТА</h2><div class="muted" style="text-align:left;margin:6px 0 14px">Ключевые цифры сообщества. Данные доступны только администраторам.</div><label for="adminDashboardPeriod" class="muted" style="display:block;text-align:left;margin:8px 0 6px">ПЕРИОД ДАННЫХ</label><select id="adminDashboardPeriod" class="field" style="width:100%;margin-bottom:12px"><option value="7">Последние 7 дней</option><option value="30" selected>Последние 30 дней</option><option value="90">Последние 90 дней</option><option value="180">Последние 180 дней</option><option value="365">Последний год</option><option value="custom">Своё количество дней</option><option value="all">Всё время</option></select><input id="adminDashboardCustomDays" class="field" type="number" min="1" max="3650" step="1" value="30" aria-label="Количество дней" style="display:none;margin:-4px 0 12px"><div id="adminDashboardUpdated" class="muted" style="margin-bottom:10px">Обновляем показатели…</div><div id="adminDashboardGrid" class="admin-kpi-grid"><div class="muted">Загрузка…</div></div><button type="button" id="refreshAdminDashboard" class="small-btn" style="width:100%;margin-top:12px">↻ ОБНОВИТЬ ПОКАЗАТЕЛИ</button><div id="adminDashboardError" class="muted" style="margin-top:8px"></div></section>
       <button type="button" class="small-btn section-back hidden" id="tournamentsBackButton">← На главный экран</button>
       <section id="tournamentsPanel" class="vote-box hidden">
         <h2 data-section-panel-title="tournaments">ТУРНИРЫ</h2>
@@ -4021,7 +4021,9 @@
       if(!grid||!sb||currentProfile?.role!=='admin'){if(grid)grid.textContent='Доступ только для администратора.';return;}
       grid.textContent='Загружаем…';if(errorNode)errorNode.textContent='';
       const period=$('adminDashboardPeriod')?.value||'30';
-      const since=period==='all'?null:new Date(Date.now()-Number(period)*86400000).toISOString();
+      const customDays=Math.max(1,Math.min(3650,Number($('adminDashboardCustomDays')?.value)||30));
+      const periodDays=period==='custom'?customDays:Number(period);
+      const since=period==='all'?null:new Date(Date.now()-periodDays*86400000).toISOString();
       const today=new Date().toISOString().slice(0,10);
       const applySince=(query,column)=>since?query.gte(column,since):query;
       const specs=[
@@ -4054,9 +4056,10 @@
       renderTile({label:'Баланс сообщества',icon:'💰',route:'financePanel'},balance.error?'—':financeMoney(balance.data?.amount||0));
       const failures=results.filter(x=>x.error).map(x=>x.label+': '+x.error.message);if(balance.error)failures.push('Баланс: '+balance.error.message);
       if(errorNode)errorNode.textContent=failures.length?'Часть показателей недоступна: '+failures.join(' · '):'';
-      if(updated)updated.textContent='Период: '+(period==='all'?'всё время':'последние '+period+' дн.')+' · Обновлено: '+new Date().toLocaleString('ru-RU');
+      if(updated)updated.textContent='Период: '+(period==='all'?'всё время':'последние '+periodDays+' дн.')+' · Обновлено: '+new Date().toLocaleString('ru-RU');
     }
-    $('adminDashboardPeriod')?.addEventListener('change',()=>loadAdminDashboard());
+    $('adminDashboardPeriod')?.addEventListener('change',()=>{const custom=$('adminDashboardCustomDays');if(custom)custom.style.display=$('adminDashboardPeriod').value==='custom'?'block':'none';loadAdminDashboard();});
+    $('adminDashboardCustomDays')?.addEventListener('change',()=>{if($('adminDashboardPeriod')?.value==='custom')loadAdminDashboard();});
     async function loadLoginHistory() {
       const root=$('loginHistoryList'),summary=$('loginHistorySummary');
       if(!root||!sb||currentProfile?.role!=='admin') return;

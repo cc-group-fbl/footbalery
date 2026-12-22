@@ -588,8 +588,8 @@
             <label class="muted" for="financeGoalDescription">Описание</label>
             <textarea id="financeGoalDescription" class="field" maxlength="1000" rows="3" placeholder="Для чего собираем средства?"></textarea>
             <label class="muted" for="financeGoalMatch">Связанные матчи и мероприятия (можно выбрать несколько)</label>
-            <select id="financeGoalMatch" class="field" multiple size="5"></select>
-            <div class="muted">Можно выбрать несколько пунктов в списке.</div>
+            <div id="financeGoalMatch" class="finance-event-picker" style="display:grid;gap:7px;max-height:240px;overflow:auto;padding:9px;border:1px solid var(--border-color);border-radius:10px"></div>
+            <div class="muted">Отметьте галочками все матчи и мероприятия, которые относятся к этой цели.</div>
             <label class="muted" for="financeGoalTarget">Необходимая сумма, ₽</label>
             <input id="financeGoalTarget" class="field" type="number" min="0.01" step="0.01" placeholder="10000" required>
             <label class="muted" for="financeGoalCurrent">Уже собрано, ₽</label>
@@ -3931,6 +3931,18 @@
 
     const financeMoney=value=>new Intl.NumberFormat('ru-RU',{style:'currency',currency:'RUB',maximumFractionDigits:2}).format(Number(value)||0);
     let activeFinanceGoalId=null;
+    function renderFinanceEventPicker(root,events,selectedIds=[]){
+      if(!root)return;
+      const selected=new Set((selectedIds||[]).map(String));root.replaceChildren();
+      if(!events.length){const empty=document.createElement('div');empty.className='muted';empty.textContent='Нет доступных матчей и мероприятий.';root.appendChild(empty);return;}
+      events.forEach(event=>{
+        const label=document.createElement('label');label.style.cssText='display:flex;align-items:flex-start;gap:9px;text-align:left;cursor:pointer;font:inherit;padding:5px 2px';
+        const checkbox=document.createElement('input');checkbox.type='checkbox';checkbox.value=String(event.id);checkbox.checked=selected.has(String(event.id));checkbox.style.cssText='margin-top:3px;flex:0 0 auto';
+        const caption=document.createElement('span');caption.textContent=[event.title||'Мероприятие',event.event_date?new Date(event.event_date+'T00:00:00').toLocaleDateString('ru-RU'):null,event.event_time?String(event.event_time).slice(0,5):null,event.location||null].filter(Boolean).join(' · ');
+        label.append(checkbox,caption);root.appendChild(label);
+      });
+    }
+    function getFinanceEventPickerValues(root){return [...(root?.querySelectorAll('input[type="checkbox"]:checked')||[])].map(x=>x.value);}
     async function loadFinance() {
       const balanceEl=$('financeBalanceValue'),goalsEl=$('financeGoalsList');
       if(!sb||!currentUser||!balanceEl||!goalsEl)return;
@@ -3945,7 +3957,7 @@
       ]);
       if(br.error){balanceEl.textContent='Не удалось загрузить';$('financeBalanceUpdated').textContent=br.error.message;}else{balanceEl.textContent=financeMoney(br.data?.amount||0);$('financeBalanceUpdated').textContent=br.data?.updated_at?'Обновлено: '+new Date(br.data.updated_at).toLocaleString('ru-RU'):'Баланс ещё не изменялся';if($('financeBalanceInput'))$('financeBalanceInput').value=Number(br.data?.amount||0);}
       const events=er.error?[]:(er.data||[]),label=row=>[row.title||'Мероприятие',row.event_date?new Date(row.event_date+'T00:00:00').toLocaleDateString('ru-RU'):null,row.event_time?String(row.event_time).slice(0,5):null,row.location||null].filter(Boolean).join(' · ');
-      const select=$('financeGoalMatch');if(select){const old=[...select.selectedOptions].map(x=>x.value);select.replaceChildren();events.forEach(row=>{const o=new Option(label(row),String(row.id));o.selected=old.includes(String(row.id));select.add(o);});}
+      const select=$('financeGoalMatch');if(select){const old=getFinanceEventPickerValues(select);renderFinanceEventPicker(select,events,old);}
       if(gr.error){goalsEl.textContent='Не удалось загрузить цели: '+gr.error.message;return;}if(lr.error){goalsEl.textContent='Не удалось загрузить мероприятия целей: '+lr.error.message;return;}
       goalsEl.replaceChildren();if(!gr.data?.length){goalsEl.textContent='Пока нет финансовых целей.';return;}
       const byGoal=new Map();(lr.data||[]).forEach(x=>{const k=String(x.goal_id);if(!byGoal.has(k))byGoal.set(k,[]);byGoal.get(k).push(String(x.event_id));});
@@ -3981,11 +3993,11 @@
           const editor=document.createElement('div');editor.style.cssText='display:grid;gap:7px;margin-top:14px;padding-top:12px;border-top:1px solid var(--border-color)';
           const name=document.createElement('input');name.className='field';name.maxLength=120;name.value=goal.title;name.placeholder='Название';
           const description=document.createElement('textarea');description.className='field';description.rows=2;description.maxLength=1000;description.value=goal.description||'';description.placeholder='Описание';
-          const eventSelect=document.createElement('select');eventSelect.className='field';eventSelect.multiple=true;eventSelect.size=5;events.forEach(row=>{const o=new Option(label(row),String(row.id));o.selected=ids.includes(String(row.id));eventSelect.add(o);});
+          const eventSelect=document.createElement('div');eventSelect.className='finance-event-picker';eventSelect.style.cssText='display:grid;gap:7px;max-height:220px;overflow:auto;padding:9px;border:1px solid var(--border-color);border-radius:10px';renderFinanceEventPicker(eventSelect,events,ids);
           const hint=document.createElement('div');hint.className='muted';hint.textContent='Можно выбрать несколько мероприятий.';
           const amounts=document.createElement('div');amounts.style.cssText='display:grid;grid-template-columns:1fr 1fr;gap:7px';const raised=document.createElement('input');raised.className='field';raised.type='number';raised.min='0';raised.step='.01';raised.value=current;const targetInput=document.createElement('input');targetInput.className='field';targetInput.type='number';targetInput.min='.01';targetInput.step='.01';targetInput.value=target;amounts.append(raised,targetInput);
           const actions=document.createElement('div');actions.style.cssText='display:flex;gap:8px';const save=document.createElement('button');save.type='button';save.className='small-btn';save.textContent='СОХРАНИТЬ';save.style.flex='1';
-          save.addEventListener('click',async()=>{const t=Number(targetInput.value),v=Number(raised.value),n=name.value.trim(),eventIds=[...eventSelect.selectedOptions].map(o=>o.value);if(!n||!Number.isFinite(t)||t<=0||!Number.isFinite(v)||v<0){alert('Проверь название и суммы цели.');return;}save.disabled=true;const upd=await sb.from('finance_goals').update({title:n,description:description.value.trim(),target_amount:t,current_amount:v,match_event_id:eventIds[0]||null,updated_at:new Date().toISOString()}).eq('id',goal.id);if(upd.error){save.disabled=false;alert('Не удалось сохранить цель: '+upd.error.message);return;}const del=await sb.from('finance_goal_events').delete().eq('goal_id',goal.id);if(del.error){save.disabled=false;alert('Цель сохранена, но связи не обновлены: '+del.error.message);return;}if(eventIds.length){const ins=await sb.from('finance_goal_events').insert(eventIds.map(event_id=>({goal_id:goal.id,event_id})));if(ins.error){save.disabled=false;alert('Цель сохранена, но мероприятия не привязаны: '+ins.error.message);return;}}await loadFinance();});
+          save.addEventListener('click',async()=>{const t=Number(targetInput.value),v=Number(raised.value),n=name.value.trim(),eventIds=getFinanceEventPickerValues(eventSelect);if(!n||!Number.isFinite(t)||t<=0||!Number.isFinite(v)||v<0){alert('Проверь название и суммы цели.');return;}save.disabled=true;const upd=await sb.from('finance_goals').update({title:n,description:description.value.trim(),target_amount:t,current_amount:v,match_event_id:eventIds[0]||null,updated_at:new Date().toISOString()}).eq('id',goal.id);if(upd.error){save.disabled=false;alert('Не удалось сохранить цель: '+upd.error.message);return;}const del=await sb.from('finance_goal_events').delete().eq('goal_id',goal.id);if(del.error){save.disabled=false;alert('Цель сохранена, но связи не обновлены: '+del.error.message);return;}if(eventIds.length){const ins=await sb.from('finance_goal_events').insert(eventIds.map(event_id=>({goal_id:goal.id,event_id})));if(ins.error){save.disabled=false;alert('Цель сохранена, но мероприятия не привязаны: '+ins.error.message);return;}}await loadFinance();});
           const remove=document.createElement('button');remove.type='button';remove.className='small-btn';remove.textContent='УДАЛИТЬ';remove.addEventListener('click',async()=>{if(!confirm('Удалить цель «'+goal.title+'»?'))return;const r=await sb.from('finance_goals').delete().eq('id',goal.id);if(r.error)alert('Не удалось удалить цель: '+r.error.message);else await loadFinance();});
           actions.append(save,remove);editor.append(name,description,eventSelect,hint,amounts,actions);details.appendChild(editor);
         }
@@ -4009,7 +4021,7 @@
       const target=Number($('financeGoalTarget').value),current=Number($('financeGoalCurrent').value||0);
       if(!title||!Number.isFinite(target)||target<=0||!Number.isFinite(current)||current<0)return setMessage('financeGoalMessage','Проверь название и суммы.',true);
       const button=$('financeGoalForm').querySelector('button[type="submit"]');button.disabled=true;
-      const eventIds=[...($('financeGoalMatch')?.selectedOptions||[])].map(o=>o.value);
+      const eventIds=getFinanceEventPickerValues($('financeGoalMatch'));
       const {data:createdGoal,error}=await sb.from('finance_goals').insert({title,description,match_event_id:eventIds[0]||null,target_amount:target,current_amount:current}).select('id').single();
       if(!error&&eventIds.length){const linked=await sb.from('finance_goal_events').insert(eventIds.map(event_id=>({goal_id:createdGoal.id,event_id})));if(linked.error){button.disabled=false;return setMessage('financeGoalMessage','Цель создана, но мероприятия не привязаны: '+linked.error.message,true);}}
       button.disabled=false;

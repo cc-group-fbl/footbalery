@@ -600,7 +600,7 @@
         </div>
       </section>
       <button type="button" class="small-btn section-back hidden" id="adminDashboardBackButton">← На главный экран</button>
-      <section id="adminDashboardPanel" class="vote-box hidden"><h2>📈 ПОКАЗАТЕЛИ САЙТА</h2><div class="muted" style="text-align:left;margin:6px 0 14px">Ключевые цифры сообщества. Данные доступны только администраторам.</div><div id="adminDashboardUpdated" class="muted" style="margin-bottom:10px">Обновляем показатели…</div><div id="adminDashboardGrid" class="admin-kpi-grid"><div class="muted">Загрузка…</div></div><button type="button" id="refreshAdminDashboard" class="small-btn" style="width:100%;margin-top:12px">↻ ОБНОВИТЬ ПОКАЗАТЕЛИ</button><div id="adminDashboardError" class="muted" style="margin-top:8px"></div></section>
+      <section id="adminDashboardPanel" class="vote-box hidden"><h2>📈 ПОКАЗАТЕЛИ САЙТА</h2><div class="muted" style="text-align:left;margin:6px 0 14px">Ключевые цифры сообщества. Данные доступны только администраторам.</div><label for="adminDashboardPeriod" class="muted" style="display:block;text-align:left;margin:8px 0 6px">ПЕРИОД ДАННЫХ</label><select id="adminDashboardPeriod" class="field" style="width:100%;margin-bottom:12px"><option value="7">Последние 7 дней</option><option value="30" selected>Последние 30 дней</option><option value="90">Последние 90 дней</option><option value="180">Последние 180 дней</option><option value="365">Последний год</option><option value="all">Всё время</option></select><div id="adminDashboardUpdated" class="muted" style="margin-bottom:10px">Обновляем показатели…</div><div id="adminDashboardGrid" class="admin-kpi-grid"><div class="muted">Загрузка…</div></div><button type="button" id="refreshAdminDashboard" class="small-btn" style="width:100%;margin-top:12px">↻ ОБНОВИТЬ ПОКАЗАТЕЛИ</button><div id="adminDashboardError" class="muted" style="margin-top:8px"></div></section>
       <button type="button" class="small-btn section-back hidden" id="tournamentsBackButton">← На главный экран</button>
       <section id="tournamentsPanel" class="vote-box hidden">
         <h2 data-section-panel-title="tournaments">ТУРНИРЫ</h2>
@@ -4020,14 +4020,43 @@
       const grid=$('adminDashboardGrid'),updated=$('adminDashboardUpdated'),errorNode=$('adminDashboardError');
       if(!grid||!sb||currentProfile?.role!=='admin'){if(grid)grid.textContent='Доступ только для администратора.';return;}
       grid.textContent='Загружаем…';if(errorNode)errorNode.textContent='';
-      const today=new Date().toISOString().slice(0,10),since=new Date(Date.now()-7*86400000).toISOString();
-      const specs=[['Участники','profiles',null,'👥'],['Матчи и мероприятия','schedule_events',null,'🗓️'],['Предстоящие события','schedule_events',q=>q.gte('event_date',today),'⏭️'],['Заявки на матчи','match_applications',null,'⚽'],['Голосования','polls',null,'🗳️'],['Голоса участников','votes',null,'📊'],['Входы за 7 дней','login_history',q=>q.gte('logged_in_at',since),'🔐'],['Финансовые цели','finance_goals',null,'🎯']];
-      const results=await Promise.all(specs.map(async([label,table,filter,icon])=>{let q=sb.from(table).select('*',{count:'exact',head:true});if(filter)q=filter(q);const r=await q;return {label,icon,count:r.count,error:r.error};}));
-      const balance=await sb.from('finance_balance').select('amount').eq('id',1).maybeSingle();grid.replaceChildren();
-      results.forEach(item=>{const tile=document.createElement('div');tile.className='admin-kpi-tile';const l=document.createElement('div');l.className='admin-kpi-label';l.textContent=item.icon+' '+item.label;const v=document.createElement('div');v.className='admin-kpi-value';v.textContent=item.error?'—':new Intl.NumberFormat('ru-RU').format(item.count||0);tile.append(l,v);grid.appendChild(tile);});
-      const tile=document.createElement('div');tile.className='admin-kpi-tile';const l=document.createElement('div');l.className='admin-kpi-label';l.textContent='💰 Баланс сообщества';const v=document.createElement('div');v.className='admin-kpi-value';v.textContent=balance.error?'—':financeMoney(balance.data?.amount||0);tile.append(l,v);grid.appendChild(tile);
-      const failures=results.filter(x=>x.error).map(x=>x.label+': '+x.error.message);if(balance.error)failures.push('Баланс: '+balance.error.message);if(errorNode)errorNode.textContent=failures.length?'Часть показателей недоступна: '+failures.join(' · '):'';if(updated)updated.textContent='Обновлено: '+new Date().toLocaleString('ru-RU');
+      const period=$('adminDashboardPeriod')?.value||'30';
+      const since=period==='all'?null:new Date(Date.now()-Number(period)*86400000).toISOString();
+      const today=new Date().toISOString().slice(0,10);
+      const applySince=(query,column)=>since?query.gte(column,since):query;
+      const specs=[
+        {label:'Участники',table:'profiles',icon:'👥',route:'statsCard',periodic:false},
+        {label:'Матчи и мероприятия',table:'schedule_events',icon:'🗓️',route:'schedulePanel',column:'event_date'},
+        {label:'Предстоящие события',table:'schedule_events',icon:'⏭️',route:'schedulePanel',filter:q=>q.gte('event_date',today),periodic:false},
+        {label:'Заявки на матчи',table:'match_applications',icon:'⚽',route:'matchesPanel',column:'created_at'},
+        {label:'Голосования',table:'polls',icon:'🗳️',route:'votePanel',column:'created_at'},
+        {label:'Голоса участников',table:'votes',icon:'📊',route:'votePanel',column:'created_at'},
+        {label:'Входы за период',table:'login_history',icon:'🔐',route:'adminPanel',column:'logged_in_at'},
+        {label:'Финансовые цели',table:'finance_goals',icon:'🎯',route:'financePanel',periodic:false}
+      ];
+      const results=await Promise.all(specs.map(async item=>{
+        let q=sb.from(item.table).select('*',{count:'exact',head:true});
+        if(item.filter)q=item.filter(q);
+        if(item.column&&since)q=q.gte(item.column,item.column==='event_date'?since.slice(0,10):since);
+        const r=await q;return {...item,count:r.count,error:r.error};
+      }));
+      const balance=await sb.from('finance_balance').select('amount').eq('id',1).maybeSingle();
+      grid.replaceChildren();
+      const renderTile=(item,value)=>{
+        const tile=document.createElement('button');tile.type='button';tile.className='admin-kpi-tile admin-kpi-clickable';tile.style.cssText="width:100%;text-align:left;color:inherit;font:inherit;cursor:pointer;transition:transform .15s,border-color .15s";
+        tile.setAttribute('aria-label','Открыть раздел: '+item.label);
+        const l=document.createElement('div');l.className='admin-kpi-label';l.textContent=item.icon+' '+item.label;
+        const v=document.createElement('div');v.className='admin-kpi-value';v.textContent=value;
+        const hint=document.createElement('div');hint.className='muted';hint.style.cssText='font-size:10px;text-align:left;margin-top:5px';hint.textContent='Перейти в раздел →';
+        tile.append(l,v,hint);tile.addEventListener('click',()=>showSection(item.route));grid.appendChild(tile);
+      };
+      results.forEach(item=>renderTile(item,item.error?'—':new Intl.NumberFormat('ru-RU').format(item.count||0)));
+      renderTile({label:'Баланс сообщества',icon:'💰',route:'financePanel'},balance.error?'—':financeMoney(balance.data?.amount||0));
+      const failures=results.filter(x=>x.error).map(x=>x.label+': '+x.error.message);if(balance.error)failures.push('Баланс: '+balance.error.message);
+      if(errorNode)errorNode.textContent=failures.length?'Часть показателей недоступна: '+failures.join(' · '):'';
+      if(updated)updated.textContent='Период: '+(period==='all'?'всё время':'последние '+period+' дн.')+' · Обновлено: '+new Date().toLocaleString('ru-RU');
     }
+    $('adminDashboardPeriod')?.addEventListener('change',()=>loadAdminDashboard());
     async function loadLoginHistory() {
       const root=$('loginHistoryList'),summary=$('loginHistorySummary');
       if(!root||!sb||currentProfile?.role!=='admin') return;

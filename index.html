@@ -3963,6 +3963,21 @@
         const track=document.createElement('div');track.style.cssText='height:10px;background:rgba(255,255,255,.12);border-radius:20px;overflow:hidden';const trackFill=document.createElement('div');trackFill.style.cssText='height:100%;width:'+pct+'%;background:linear-gradient(90deg,#ff8c00,#ffd21f)';track.appendChild(trackFill);
         details.append(desc,eventTitle,eventList,amountLine,track);
         if(isAdmin){
+          const exportButton=document.createElement('button');exportButton.type='button';exportButton.className='small-btn';exportButton.textContent='СОХРАНИТЬ ШКАЛУ КАРТИНКОЙ';exportButton.style.cssText='width:100%;margin-top:12px;padding:10px';
+          exportButton.addEventListener('click',()=>{
+            const canvas=document.createElement('canvas');canvas.width=1200;canvas.height=650;const ctx=canvas.getContext('2d');
+            const bg=ctx.createLinearGradient(0,0,1200,650);bg.addColorStop(0,'#082b60');bg.addColorStop(1,'#06172f');ctx.fillStyle=bg;ctx.fillRect(0,0,1200,650);
+            ctx.fillStyle='#78eaff';ctx.font='800 30px Arial';ctx.fillText('СС «ФУТБОЛЁРЫ» · ФИНАНСОВАЯ ЦЕЛЬ',72,82);
+            ctx.fillStyle='#fff';ctx.font='900 54px Arial';let heading=String(goal.title||'Финансовая цель');while(ctx.measureText(heading).width>1050&&heading.length>4)heading=heading.slice(0,-2)+'…';ctx.fillText(heading,72,178);
+            ctx.fillStyle='#c8d9ef';ctx.font='26px Arial';ctx.fillText(String(goal.description||'Поддержи нашу общую цель!').replace(/\\s+/g,' ').slice(0,150),72,232);
+            ctx.fillStyle='#fff';ctx.font='800 38px Arial';ctx.fillText(financeMoney(current),72,330);
+            ctx.fillStyle='#a9c1df';ctx.font='26px Arial';ctx.fillText('СОБРАНО ИЗ '+financeMoney(target),72,374);
+            const x=72,y=425,w=1056,h=42;ctx.fillStyle='rgba(255,255,255,.18)';ctx.beginPath();ctx.roundRect(x,y,w,h,21);ctx.fill();
+            const fw=Math.max(0,Math.min(w,w*pct/100));if(fw>0){const fg=ctx.createLinearGradient(x,y,x+w,y);fg.addColorStop(0,'#16c9f4');fg.addColorStop(1,'#8df4ff');ctx.fillStyle=fg;ctx.beginPath();ctx.roundRect(x,y,Math.max(42,fw),h,21);ctx.fill();}
+            ctx.fillStyle='#fff';ctx.font='900 48px Arial';ctx.fillText(pct+'%',72,545);ctx.fillStyle='#9bb6d5';ctx.font='22px Arial';ctx.fillText('Вместе мы сможем больше!',72,595);
+            canvas.toBlob(blob=>{if(!blob){alert('Не удалось создать изображение.');return;}const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='ЦЕЛЬ_'+String(goal.title||'ФУТБОЛЁРЫ').replace(/[^a-zа-яё0-9_-]+/gi,'_').slice(0,50)+'.png';a.click();setTimeout(()=>URL.revokeObjectURL(url),1500);},'image/png');
+          });details.appendChild(exportButton);
+
           const editor=document.createElement('div');editor.style.cssText='display:grid;gap:7px;margin-top:14px;padding-top:12px;border-top:1px solid var(--border-color)';
           const name=document.createElement('input');name.className='field';name.maxLength=120;name.value=goal.title;name.placeholder='Название';
           const description=document.createElement('textarea');description.className='field';description.rows=2;description.maxLength=1000;description.value=goal.description||'';description.placeholder='Описание';

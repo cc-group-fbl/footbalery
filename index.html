@@ -137,6 +137,13 @@
   .dashboard-grid { display:grid; grid-template-columns:1fr; gap:12px; margin-bottom:16px; }
   .dashboard-card { display:flex; align-items:center; gap:14px; width:100%; padding:17px; text-align:left; border:1px solid rgba(255,255,255,.14); border-radius:16px; color:#f0f4fc; background:linear-gradient(135deg,rgba(25,31,43,.97),rgba(12,16,24,.96)); cursor:pointer; font-family:'Gilroy',system-ui,sans-serif; box-shadow:0 10px 26px rgba(0,0,0,.25); }
   .dashboard-card:active { transform:scale(.99); }
+  .finance-goals-grid,.admin-kpi-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+  .finance-goal-tile,.admin-kpi-tile{min-width:0;border:1px solid var(--border-color);border-radius:15px;background:rgba(255,255,255,.035);overflow:hidden}
+  .finance-goal-toggle{width:100%;height:100%;min-height:132px;padding:13px;border:0;background:transparent;color:inherit;text-align:left;display:flex;flex-direction:column;gap:8px;cursor:pointer}
+  .finance-goal-toggle strong{font-size:13px;line-height:1.35}.finance-goal-summary{font-size:12px;color:#9aa8bb}
+  .finance-goal-mini-track{height:7px;background:rgba(255,255,255,.12);border-radius:20px;overflow:hidden;width:100%}.finance-goal-mini-track span{display:block;height:100%;background:linear-gradient(90deg,#ff8c00,#ffd21f)}
+  .finance-goal-details{padding:0 13px 13px;border-top:1px solid var(--border-color)}.admin-kpi-tile{padding:14px}.admin-kpi-label{font-size:11px;color:#9aa8bb;line-height:1.4}.admin-kpi-value{font-size:25px;font-weight:900;margin-top:6px;overflow-wrap:anywhere}
+  @media(max-width:390px){.finance-goals-grid,.admin-kpi-grid{grid-template-columns:1fr}}
   .dashboard-icon { width:48px; height:48px; flex:0 0 48px; display:grid; place-items:center; border-radius:13px; font-size:25px; background:rgba(255,145,0,.13); border:1px solid rgba(255,145,0,.32); }
   .dashboard-title { display:block; font-size:14px; font-weight:900; margin-bottom:5px; }
   .dashboard-description { display:block; color:#8b99ad; font-size:11px; line-height:1.5; }
@@ -469,6 +476,7 @@
           <button type="button" class="dashboard-card" id="openProtocolsButton"><span class="dashboard-icon">📋</span><span><span class="dashboard-title" data-section-title="protocols">ЭЛЕКТРОННЫЕ ПРОТОКОЛЫ</span><span class="dashboard-description" data-section-desc="protocols">Назначенные матчи и заполнение протоколов</span></span><span class="dashboard-arrow">›</span></button>
           <button type="button" class="dashboard-card hidden" id="openTeamGeneratorButton"><span class="dashboard-icon">🎲</span><span><span class="dashboard-title" data-section-title="generator">ГЕНЕРАТОР КОМАНД</span><span class="dashboard-description" data-section-desc="generator">Создание сбалансированных составов для игровых дней</span></span><span class="dashboard-arrow">›</span></button>
           <button type="button" class="dashboard-card hidden" id="openAdminButton"><span class="dashboard-icon">⚙️</span><span><span class="dashboard-title">АДМИНИСТРИРОВАНИЕ</span><span class="dashboard-description">Управление опросами, участниками и результатами</span></span><span class="dashboard-arrow">›</span></button>
+          <button type="button" class="dashboard-card hidden" id="openAdminDashboardButton"><span class="dashboard-icon">📈</span><span><span class="dashboard-title">ДАННЫЕ САЙТА</span><span class="dashboard-description">Ключевые показатели сообщества</span></span><span class="dashboard-arrow">›</span></button>
         </div>
       <div class="account-logout-row" style="flex-direction:column;align-items:center;gap:9px">
         <div id="biometricSettingsRow" class="hidden" style="width:100%;text-align:center">
@@ -579,8 +587,9 @@
             <input id="financeGoalTitle" class="field" maxlength="120" placeholder="Например, новая форма" required>
             <label class="muted" for="financeGoalDescription">Описание</label>
             <textarea id="financeGoalDescription" class="field" maxlength="1000" rows="3" placeholder="Для чего собираем средства?"></textarea>
-            <label class="muted" for="financeGoalMatch">Привязать к матчу</label>
-            <select id="financeGoalMatch" class="field"><option value="">Без привязки к матчу</option></select>
+            <label class="muted" for="financeGoalMatch">Связанные матчи и мероприятия (можно выбрать несколько)</label>
+            <select id="financeGoalMatch" class="field" multiple size="5"></select>
+            <div class="muted">Можно выбрать несколько пунктов в списке.</div>
             <label class="muted" for="financeGoalTarget">Необходимая сумма, ₽</label>
             <input id="financeGoalTarget" class="field" type="number" min="0.01" step="0.01" placeholder="10000" required>
             <label class="muted" for="financeGoalCurrent">Уже собрано, ₽</label>
@@ -590,6 +599,8 @@
           <div id="financeGoalMessage" class="message"></div>
         </div>
       </section>
+      <button type="button" class="small-btn section-back hidden" id="adminDashboardBackButton">← На главный экран</button>
+      <section id="adminDashboardPanel" class="vote-box hidden"><h2>📈 ПОКАЗАТЕЛИ САЙТА</h2><div class="muted" style="text-align:left;margin:6px 0 14px">Ключевые цифры сообщества. Данные доступны только администраторам.</div><div id="adminDashboardUpdated" class="muted" style="margin-bottom:10px">Обновляем показатели…</div><div id="adminDashboardGrid" class="admin-kpi-grid"><div class="muted">Загрузка…</div></div><button type="button" id="refreshAdminDashboard" class="small-btn" style="width:100%;margin-top:12px">↻ ОБНОВИТЬ ПОКАЗАТЕЛИ</button><div id="adminDashboardError" class="muted" style="margin-top:8px"></div></section>
       <button type="button" class="small-btn section-back hidden" id="tournamentsBackButton">← На главный экран</button>
       <section id="tournamentsPanel" class="vote-box hidden">
         <h2 data-section-panel-title="tournaments">ТУРНИРЫ</h2>
@@ -1028,7 +1039,7 @@
     const $ = id => document.getElementById(id);
     // Переносим кнопку возврата внутрь раздела, в его верхнюю часть.
     function moveSectionBackButtons(){
-      const pairs={statsCard:'statsBackButton',matchesPanel:'matchesBackButton',protocolsPanel:'protocolsBackButton',timerPanel:'timerBackButton',financePanel:'financeBackButton',disciplinePanel:'disciplineBackButton',tournamentsPanel:'tournamentsBackButton',schedulePanel:'scheduleBackButton',captainPanel:'captainBackButton',votePanel:'voteBackButton',newsPanel:'newsBackButton',adminPanel:'adminBackButton',teamGeneratorPanel:'teamGeneratorBackButton',chatsPanel:'chatsBackButton',informationPanel:'informationBackButton'};
+      const pairs={statsCard:'statsBackButton',adminDashboardPanel:'adminDashboardBackButton',matchesPanel:'matchesBackButton',protocolsPanel:'protocolsBackButton',timerPanel:'timerBackButton',financePanel:'financeBackButton',disciplinePanel:'disciplineBackButton',tournamentsPanel:'tournamentsBackButton',schedulePanel:'scheduleBackButton',captainPanel:'captainBackButton',votePanel:'voteBackButton',newsPanel:'newsBackButton',adminPanel:'adminBackButton',teamGeneratorPanel:'teamGeneratorBackButton',chatsPanel:'chatsBackButton',informationPanel:'informationBackButton'};
       Object.entries(pairs).forEach(([p,b])=>{const panel=document.getElementById(p),button=document.getElementById(b);if(panel&&button){if(button.parentElement!==panel)panel.insertBefore(button,panel.firstChild);button.addEventListener('click',()=>showSection('homeScreen'));}});
     }
     moveSectionBackButtons();
@@ -1237,6 +1248,7 @@
       chatsPanel:APP_ROUTE('/chats/'),
       newsPanel:APP_ROUTE('/news/'),
       financePanel:APP_ROUTE('/finance/'),
+      adminDashboardPanel:APP_ROUTE('/admin-dashboard/'),
       timerPanel:APP_ROUTE('/timer/'),
       disciplinePanel:APP_ROUTE('/discipline/'),
       schedulePanel:APP_ROUTE('/schedule/'),
@@ -1290,14 +1302,14 @@
       }
       $('accountPanel')?.classList.toggle('main-menu-open',sectionId==='homeScreen');
       if(sectionId==='homeScreen'&&currentUser)loadTimers();
-      ['homeScreen','statsCard','votePanel','newsPanel','adminPanel','teamGeneratorPanel','matchesPanel','schedulePanel','captainPanel','chatsPanel','financePanel','disciplinePanel','timerPanel','tournamentsPanel','protocolsPanel','informationPanel','hallOfFamePanel'].forEach(id => {
+      ['homeScreen','statsCard','votePanel','newsPanel','adminPanel','adminDashboardPanel','teamGeneratorPanel','matchesPanel','schedulePanel','captainPanel','chatsPanel','financePanel','disciplinePanel','timerPanel','tournamentsPanel','protocolsPanel','informationPanel','hallOfFamePanel'].forEach(id => {
         const panel=$(id); if(panel) panel.classList.toggle('hidden', id !== sectionId);
       });
-      const backButtons={statsCard:'statsBackButton',votePanel:'voteBackButton',adminPanel:'adminBackButton',teamGeneratorPanel:'teamGeneratorBackButton',newsPanel:'newsBackButton',matchesPanel:'matchesBackButton',schedulePanel:'scheduleBackButton',captainPanel:'captainBackButton',chatsPanel:'chatsBackButton',financePanel:'financeBackButton',disciplinePanel:'disciplineBackButton',timerPanel:'timerBackButton',tournamentsPanel:'tournamentsBackButton',protocolsPanel:'protocolsBackButton',informationPanel:'informationBackButton',hallOfFamePanel:'hallOfFameBackButton'};
+      const backButtons={statsCard:'statsBackButton',votePanel:'voteBackButton',adminPanel:'adminBackButton',adminDashboardPanel:'adminDashboardBackButton',teamGeneratorPanel:'teamGeneratorBackButton',newsPanel:'newsBackButton',matchesPanel:'matchesBackButton',schedulePanel:'scheduleBackButton',captainPanel:'captainBackButton',chatsPanel:'chatsBackButton',financePanel:'financeBackButton',disciplinePanel:'disciplineBackButton',timerPanel:'timerBackButton',tournamentsPanel:'tournamentsBackButton',protocolsPanel:'protocolsBackButton',informationPanel:'informationBackButton',hallOfFamePanel:'hallOfFameBackButton'};
       Object.entries(backButtons).forEach(([panelId,buttonId])=>{const button=$(buttonId);if(button){button.classList.toggle('hidden',sectionId!==panelId);button.style.display=sectionId===panelId?'inline-flex':'none';}});
       window.scrollTo({top:0,behavior:'smooth'});
       if(sectionId==='timerPanel')loadTimers();
-      if(sectionId==='teamGeneratorPanel'&&currentProfile?.role!=='admin'){showSection('homeScreen',false);return;}
+      if((sectionId==='teamGeneratorPanel'||sectionId==='adminDashboardPanel')&&currentProfile?.role!=='admin'){showSection('homeScreen',false);return;}
       if(sectionId==='teamGeneratorPanel'){
         const panel=document.getElementById('teamGeneratorPanel');
         panel?.style.setProperty('background','#0b2d55 linear-gradient(155deg,#103d70 0%,#0b2d55 55%,#082344 100%)','important');panel?.style.setProperty('background-color','#0b2d55','important');
@@ -1308,6 +1320,7 @@
         panel?.querySelectorAll('.admin-section').forEach(box=>{box.style.setProperty('background-color','#10345f','important');box.style.setProperty('background-image','none','important');box.style.setProperty('backdrop-filter','none','important');box.style.setProperty('opacity','1','important');});
       }
       if(sectionId==='teamGeneratorPanel'&&currentProfile?.role==='admin')loadTeamGenerator();
+      if(sectionId==='adminDashboardPanel'&&currentProfile?.role==='admin')loadAdminDashboard();
       if(sectionId==='adminPanel'&&currentProfile?.role==='admin'){
         Promise.resolve().then(()=>loadAdminActivity()).catch(error=>console.warn('Не удалось обновить обзор событий:',error));
       }
@@ -1317,7 +1330,7 @@
       if(!currentUser)return;
       const panel=panelFromCurrentPath();showSection(panel,false);
       try{const stage=tournamentResultsRouteStage();if(stage){await openTournamentResultsRoute(stage);return;}
-        if(panel==='newsPanel')await loadNews();else if(panel==='chatsPanel')await loadChats();else if(panel==='schedulePanel')await loadSchedule();else if(panel==='financePanel')await loadFinance();else if(panel==='disciplinePanel')await loadDisciplineHistory();else if(panel==='tournamentsPanel'){await Promise.all([loadProtocolTournaments(),loadTournamentBrackets()]);}else if(panel==='protocolsPanel')await loadRefereeProtocols();
+        if(panel==='newsPanel')await loadNews();else if(panel==='chatsPanel')await loadChats();else if(panel==='schedulePanel')await loadSchedule();else if(panel==='financePanel')await loadFinance();else if(panel==='adminDashboardPanel')await loadAdminDashboard();else if(panel==='disciplinePanel')await loadDisciplineHistory();else if(panel==='tournamentsPanel'){await Promise.all([loadProtocolTournaments(),loadTournamentBrackets()]);}else if(panel==='protocolsPanel')await loadRefereeProtocols();
       }catch(error){console.error('Не удалось открыть раздел по ссылке:',error);}
     });
 
@@ -3922,106 +3935,49 @@
       const balanceEl=$('financeBalanceValue'),goalsEl=$('financeGoalsList');
       if(!sb||!currentUser||!balanceEl||!goalsEl)return;
       const isAdmin=currentProfile?.role==='admin';
-      $('financeAdminControls')?.classList.toggle('hidden',!isAdmin);
-      $('financeGoalAdminControls')?.classList.toggle('hidden',!isAdmin);
+      $('financeAdminControls')?.classList.toggle('hidden',!isAdmin);$('financeGoalAdminControls')?.classList.toggle('hidden',!isAdmin);
       balanceEl.textContent='Загрузка…';goalsEl.textContent='Загружаем цели…';
-      const [{data:balance,error:balanceError},{data:goals,error:goalsError},{data:matchEvents,error:matchEventsError}]=await Promise.all([
+      const [br,gr,er,lr]=await Promise.all([
         sb.from('finance_balance').select('amount,updated_at').eq('id',1).maybeSingle(),
         sb.from('finance_goals').select('id,title,description,target_amount,current_amount,match_event_id,created_at,updated_at').order('created_at',{ascending:false}),
-        sb.from('schedule_events').select('id,title,event_date,event_time,location').eq('type','match').not('match_id','is',null).order('event_date',{ascending:true}).order('event_time',{ascending:true})
+        sb.from('schedule_events').select('id,title,event_date,event_time,location,type').in('type',['match','event']).order('event_date',{ascending:true}).order('event_time',{ascending:true}),
+        sb.from('finance_goal_events').select('goal_id,event_id')
       ]);
-      if(balanceError){balanceEl.textContent='Не удалось загрузить';$('financeBalanceUpdated').textContent=balanceError.message;}
-      else {
-        const amount=Number(balance?.amount||0);balanceEl.textContent=financeMoney(amount);
-        $('financeBalanceUpdated').textContent=balance?.updated_at?'Обновлено: '+new Date(balance.updated_at).toLocaleString('ru-RU'):'Баланс ещё не изменялся';
-        if($('financeBalanceInput'))$('financeBalanceInput').value=amount;
-      }
-      const matchSelect=$('financeGoalMatch');
-      const matchRows=matchEventsError?[]:(matchEvents||[]);
-      const financeMatchLabel=row=>[row.title||'Матч',row.event_date?new Date(row.event_date+'T00:00:00').toLocaleDateString('ru-RU'):null,row.event_time?String(row.event_time).slice(0,5):null,row.location||null].filter(Boolean).join(' · ');
-      const matchLabelById=new Map(matchRows.map(row=>[String(row.id),financeMatchLabel(row)]));
-      if(matchSelect){
-        const selected=matchSelect.value;
-        matchSelect.replaceChildren(new Option('Без привязки к матчу',''));
-        matchRows.forEach(row=>matchSelect.add(new Option(financeMatchLabel(row),String(row.id))));
-        if(selected&&matchRows.some(row=>String(row.id)===selected))matchSelect.value=selected;
-      }
-      if(goalsError){goalsEl.textContent='Не удалось загрузить цели: '+goalsError.message;return;}
-      goalsEl.replaceChildren();
-      if(matchEventsError){const warning=document.createElement('div');warning.className='muted';warning.textContent='Не удалось загрузить список матчей для привязки целей: '+matchEventsError.message;goalsEl.appendChild(warning);}
-      if(!goals?.length){goalsEl.textContent='Пока нет финансовых целей.';return;}
-      const hashGoalId=decodeURIComponent(window.location.hash.slice(1));
-      const initialGoal=goals.find(goal=>String(goal.id)===hashGoalId);
-      activeFinanceGoalId=String(initialGoal?.id??goals[0].id);
-      let goalCards=[];
-      goals.forEach((goal,goalIndex)=>{
-        const target=Math.max(0,Number(goal.target_amount)||0),current=Math.max(0,Number(goal.current_amount)||0);
-        const percent=target>0?Math.min(100,Math.round(current/target*100)):0;
-        const card=document.createElement('div');card.dataset.financeGoalId=String(goal.id);card.hidden=String(goal.id)!==activeFinanceGoalId;card.style.cssText='padding:14px;margin:10px 0;border:1px solid var(--border-color);border-radius:14px;background:rgba(255,255,255,.025)';
-        const title=document.createElement('div');title.style.cssText='font-weight:900;font-size:15px';title.textContent=goal.title;
-        const linkedMatch=document.createElement('div');linkedMatch.className='muted';linkedMatch.style.cssText='margin-top:5px;font-size:12px';linkedMatch.textContent=goal.match_event_id?(matchLabelById.get(String(goal.match_event_id))||'Матч из расписания'):'Общий сбор, без привязки к матчу';
-        const desc=document.createElement('div');desc.className='muted';desc.style.cssText='text-align:left;margin-top:6px;white-space:pre-wrap';desc.textContent=goal.description||'Описание не добавлено';
-        const stats=document.createElement('div');stats.style.cssText='display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;font-size:12px;margin:12px 0 7px;font-weight:800';
-        const collected=document.createElement('span');collected.textContent=financeMoney(current);
-        const total=document.createElement('span');total.className='muted';total.textContent='из '+financeMoney(target);
-        stats.append(collected,total);
-        const track=document.createElement('div');track.style.cssText='height:12px;background:rgba(255,255,255,.12);border-radius:20px;overflow:hidden';
-        const fill=document.createElement('div');fill.style.cssText='height:100%;width:'+percent+'%;background:linear-gradient(90deg,#ff8c00,#ffd21f);border-radius:20px;transition:width .25s';track.appendChild(fill);
-        const pct=document.createElement('div');pct.className='muted';pct.style.cssText='text-align:right;margin-top:5px;font-weight:800';pct.textContent=percent+'%';
-        const goalLink=document.createElement('a');goalLink.href=SECTION_ROUTES.financePanel+'#'+encodeURIComponent(goal.id);goalLink.textContent='ОТКРЫТЬ ЦЕЛЬ ↗';goalLink.style.cssText='display:inline-block;margin-top:12px;color:var(--accent-text);font-size:11px;font-weight:900;text-decoration:none';
-        const exportGoal=currentProfile?.role==='admin'?document.createElement('button'):null;if(exportGoal){exportGoal.type='button';exportGoal.className='small-btn';exportGoal.textContent='СОХРАНИТЬ ШКАЛУ КАРТИНКОЙ';exportGoal.style.cssText='display:block;width:100%;margin-top:10px;padding:11px';}
-        if(exportGoal)exportGoal.addEventListener('click',()=>{
-          const canvas=document.createElement('canvas');canvas.width=1200;canvas.height=650;const ctx=canvas.getContext('2d');
-          const bg=ctx.createLinearGradient(0,0,1200,650);bg.addColorStop(0,'#082b60');bg.addColorStop(1,'#06172f');ctx.fillStyle=bg;ctx.fillRect(0,0,1200,650);
-          ctx.fillStyle='#78eaff';ctx.font='800 30px Arial';ctx.fillText('СС «ФУТБОЛЁРЫ» · ФИНАНСОВАЯ ЦЕЛЬ',72,82);
-          ctx.fillStyle='#ffffff';ctx.font='900 54px Arial';let heading=String(goal.title||'Финансовая цель');while(ctx.measureText(heading).width>1050&&heading.length>4)heading=heading.slice(0,-2)+'…';ctx.fillText(heading,72,178);
-          ctx.fillStyle='#c8d9ef';ctx.font='26px Arial';const descriptionText=String(goal.description||'Поддержи нашу общую цель!').replace(/\s+/g,' ').slice(0,150);ctx.fillText(descriptionText,72,232);
-          ctx.fillStyle='#ffffff';ctx.font='800 38px Arial';ctx.fillText(financeMoney(current),72,330);
-          ctx.fillStyle='#a9c1df';ctx.font='26px Arial';ctx.fillText('СОБРАНО ИЗ '+financeMoney(target),72,374);
-          const x=72,y=425,w=1056,h=42;ctx.fillStyle='rgba(255,255,255,.18)';ctx.beginPath();ctx.roundRect(x,y,w,h,21);ctx.fill();
-          const fw=Math.max(0,Math.min(w,w*percent/100));if(fw>0){const fg=ctx.createLinearGradient(x,y,x+w,y);fg.addColorStop(0,'#16c9f4');fg.addColorStop(1,'#8df4ff');ctx.fillStyle=fg;ctx.beginPath();ctx.roundRect(x,y,Math.max(42,fw),h,21);ctx.fill();}
-          ctx.fillStyle='#ffffff';ctx.font='900 48px Arial';ctx.fillText(percent+'%',72,545);
-          ctx.fillStyle='#9bb6d5';ctx.font='22px Arial';ctx.fillText('Вместе мы сможем больше!',72,595);
-          canvas.toBlob(blob=>{if(!blob){alert('Не удалось создать изображение.');return;}const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='ЦЕЛЬ_'+String(goal.title||'ФУТБОЛЁРЫ').replace(/[^a-zа-яё0-9_-]+/gi,'_').slice(0,50)+'.png';a.click();setTimeout(()=>URL.revokeObjectURL(url),1500);},'image/png');
-        });
-        card.append(title,linkedMatch,desc,stats,track,pct,goalLink);if(exportGoal)card.appendChild(exportGoal);
+      if(br.error){balanceEl.textContent='Не удалось загрузить';$('financeBalanceUpdated').textContent=br.error.message;}else{balanceEl.textContent=financeMoney(br.data?.amount||0);$('financeBalanceUpdated').textContent=br.data?.updated_at?'Обновлено: '+new Date(br.data.updated_at).toLocaleString('ru-RU'):'Баланс ещё не изменялся';if($('financeBalanceInput'))$('financeBalanceInput').value=Number(br.data?.amount||0);}
+      const events=er.error?[]:(er.data||[]),label=row=>[row.title||'Мероприятие',row.event_date?new Date(row.event_date+'T00:00:00').toLocaleDateString('ru-RU'):null,row.event_time?String(row.event_time).slice(0,5):null,row.location||null].filter(Boolean).join(' · ');
+      const select=$('financeGoalMatch');if(select){const old=[...select.selectedOptions].map(x=>x.value);select.replaceChildren();events.forEach(row=>{const o=new Option(label(row),String(row.id));o.selected=old.includes(String(row.id));select.add(o);});}
+      if(gr.error){goalsEl.textContent='Не удалось загрузить цели: '+gr.error.message;return;}if(lr.error){goalsEl.textContent='Не удалось загрузить мероприятия целей: '+lr.error.message;return;}
+      goalsEl.replaceChildren();if(!gr.data?.length){goalsEl.textContent='Пока нет финансовых целей.';return;}
+      const byGoal=new Map();(lr.data||[]).forEach(x=>{const k=String(x.goal_id);if(!byGoal.has(k))byGoal.set(k,[]);byGoal.get(k).push(String(x.event_id));});
+      (gr.data||[]).forEach(g=>{if(g.match_event_id){const k=String(g.id),a=byGoal.get(k)||[];if(!a.includes(String(g.match_event_id)))a.push(String(g.match_event_id));byGoal.set(k,a);}});
+      const hash=decodeURIComponent(location.hash.slice(1)),grid=document.createElement('div');grid.className='finance-goals-grid';
+      gr.data.forEach(goal=>{
+        const target=Math.max(0,Number(goal.target_amount)||0),current=Math.max(0,Number(goal.current_amount)||0),pct=target?Math.min(100,Math.round(current/target*100)):0,ids=byGoal.get(String(goal.id))||[],rows=ids.map(id=>events.find(x=>String(x.id)===id)).filter(Boolean);
+        const tile=document.createElement('article');tile.className='finance-goal-tile';tile.dataset.financeGoalId=String(goal.id);
+        const button=document.createElement('button');button.type='button';button.className='finance-goal-toggle';const title=document.createElement('strong');title.textContent=goal.title;const sums=document.createElement('div');sums.className='finance-goal-summary';sums.textContent=financeMoney(current)+' из '+financeMoney(target);const bar=document.createElement('div');bar.className='finance-goal-mini-track';const fill=document.createElement('span');fill.style.width=pct+'%';bar.appendChild(fill);const meta=document.createElement('div');meta.className='finance-goal-summary';meta.textContent=pct+'% собрано · мероприятий: '+ids.length;button.append(title,sums,bar,meta);
+        const details=document.createElement('div');details.className='finance-goal-details';details.hidden=String(goal.id)!==hash;button.setAttribute('aria-expanded',String(!details.hidden));button.addEventListener('click',()=>{details.hidden=!details.hidden;button.setAttribute('aria-expanded',String(!details.hidden));if(!details.hidden)history.replaceState(history.state,'',SECTION_ROUTES.financePanel+'#'+encodeURIComponent(goal.id));else if(decodeURIComponent(location.hash.slice(1))===String(goal.id))history.replaceState(history.state,'',SECTION_ROUTES.financePanel);});
+        const desc=document.createElement('div');desc.className='muted';desc.style.cssText='text-align:left;white-space:pre-wrap;margin:12px 0';desc.textContent=goal.description||'Описание не добавлено';
+        const eventTitle=document.createElement('div');eventTitle.style.cssText='font-size:12px;font-weight:900;margin:10px 0 5px';eventTitle.textContent='СВЯЗАННЫЕ МЕРОПРИЯТИЯ';
+        const eventList=document.createElement('div');eventList.className='muted';eventList.style.cssText='text-align:left;font-size:12px;line-height:1.6;white-space:pre-line';eventList.textContent=rows.length?rows.map(x=>'• '+label(x)).join('\n'):(ids.length?'Связанные мероприятия не найдены в расписании.':'Нет привязанных мероприятий.');
+        const amountLine=document.createElement('div');amountLine.style.cssText='display:flex;justify-content:space-between;gap:8px;margin:12px 0 7px;font-size:12px;font-weight:900';const a=document.createElement('span');a.textContent=financeMoney(current);const b=document.createElement('span');b.className='muted';b.textContent='из '+financeMoney(target);amountLine.append(a,b);
+        const track=document.createElement('div');track.style.cssText='height:10px;background:rgba(255,255,255,.12);border-radius:20px;overflow:hidden';const trackFill=document.createElement('div');trackFill.style.cssText='height:100%;width:'+pct+'%;background:linear-gradient(90deg,#ff8c00,#ffd21f)';track.appendChild(trackFill);
+        details.append(desc,eventTitle,eventList,amountLine,track);
         if(isAdmin){
-          const editor=document.createElement('div');editor.style.cssText='display:grid;gap:7px;margin-top:12px;padding-top:12px;border-top:1px solid var(--border-color)';
+          const editor=document.createElement('div');editor.style.cssText='display:grid;gap:7px;margin-top:14px;padding-top:12px;border-top:1px solid var(--border-color)';
           const name=document.createElement('input');name.className='field';name.maxLength=120;name.value=goal.title;name.placeholder='Название';
           const description=document.createElement('textarea');description.className='field';description.rows=2;description.maxLength=1000;description.value=goal.description||'';description.placeholder='Описание';
-          const matchEditor=document.createElement('select');matchEditor.className='field';matchEditor.add(new Option('Без привязки к матчу',''));matchRows.forEach(row=>matchEditor.add(new Option(financeMatchLabel(row),String(row.id))));matchEditor.value=goal.match_event_id?String(goal.match_event_id):'';
-          const amounts=document.createElement('div');amounts.style.cssText='display:grid;grid-template-columns:1fr 1fr;gap:7px';
-          const raised=document.createElement('input');raised.className='field';raised.type='number';raised.min='0';raised.step='0.01';raised.value=current;raised.placeholder='Собрано';
-          const goalAmount=document.createElement('input');goalAmount.className='field';goalAmount.type='number';goalAmount.min='0.01';goalAmount.step='0.01';goalAmount.value=target;goalAmount.placeholder='Цель';
-          amounts.append(raised,goalAmount);
-          const actions=document.createElement('div');actions.style.cssText='display:flex;gap:8px';
-          const save=document.createElement('button');save.type='button';save.className='small-btn';save.textContent='СОХРАНИТЬ ИЗМЕНЕНИЯ';save.style.flex='1';
-          save.addEventListener('click',async()=>{
-            const t=Number(goalAmount.value),v=Number(raised.value),n=name.value.trim();
-            if(!n||!Number.isFinite(t)||t<=0||!Number.isFinite(v)||v<0){alert('Проверь название и суммы цели.');return;}
-            save.disabled=true;
-            const {error}=await sb.from('finance_goals').update({title:n,description:description.value.trim(),match_event_id:matchEditor.value||null,target_amount:t,current_amount:v,updated_at:new Date().toISOString()}).eq('id',goal.id);
-            save.disabled=false;if(error){alert('Не удалось сохранить цель: '+error.message);return;}await loadFinance();
-          });
-          const remove=document.createElement('button');remove.type='button';remove.className='small-btn';remove.textContent='УДАЛИТЬ';remove.addEventListener('click',async()=>{
-            if(!confirm('Удалить цель «'+goal.title+'»?'))return;
-            const {error}=await sb.from('finance_goals').delete().eq('id',goal.id);
-            if(error)alert('Не удалось удалить цель: '+error.message);else await loadFinance();
-          });
-          actions.append(save,remove);editor.append(name,description,matchEditor,amounts,actions);card.appendChild(editor);
+          const eventSelect=document.createElement('select');eventSelect.className='field';eventSelect.multiple=true;eventSelect.size=5;events.forEach(row=>{const o=new Option(label(row),String(row.id));o.selected=ids.includes(String(row.id));eventSelect.add(o);});
+          const hint=document.createElement('div');hint.className='muted';hint.textContent='Можно выбрать несколько мероприятий.';
+          const amounts=document.createElement('div');amounts.style.cssText='display:grid;grid-template-columns:1fr 1fr;gap:7px';const raised=document.createElement('input');raised.className='field';raised.type='number';raised.min='0';raised.step='.01';raised.value=current;const targetInput=document.createElement('input');targetInput.className='field';targetInput.type='number';targetInput.min='.01';targetInput.step='.01';targetInput.value=target;amounts.append(raised,targetInput);
+          const actions=document.createElement('div');actions.style.cssText='display:flex;gap:8px';const save=document.createElement('button');save.type='button';save.className='small-btn';save.textContent='СОХРАНИТЬ';save.style.flex='1';
+          save.addEventListener('click',async()=>{const t=Number(targetInput.value),v=Number(raised.value),n=name.value.trim(),eventIds=[...eventSelect.selectedOptions].map(o=>o.value);if(!n||!Number.isFinite(t)||t<=0||!Number.isFinite(v)||v<0){alert('Проверь название и суммы цели.');return;}save.disabled=true;const upd=await sb.from('finance_goals').update({title:n,description:description.value.trim(),target_amount:t,current_amount:v,match_event_id:eventIds[0]||null,updated_at:new Date().toISOString()}).eq('id',goal.id);if(upd.error){save.disabled=false;alert('Не удалось сохранить цель: '+upd.error.message);return;}const del=await sb.from('finance_goal_events').delete().eq('goal_id',goal.id);if(del.error){save.disabled=false;alert('Цель сохранена, но связи не обновлены: '+del.error.message);return;}if(eventIds.length){const ins=await sb.from('finance_goal_events').insert(eventIds.map(event_id=>({goal_id:goal.id,event_id})));if(ins.error){save.disabled=false;alert('Цель сохранена, но мероприятия не привязаны: '+ins.error.message);return;}}await loadFinance();});
+          const remove=document.createElement('button');remove.type='button';remove.className='small-btn';remove.textContent='УДАЛИТЬ';remove.addEventListener('click',async()=>{if(!confirm('Удалить цель «'+goal.title+'»?'))return;const r=await sb.from('finance_goals').delete().eq('id',goal.id);if(r.error)alert('Не удалось удалить цель: '+r.error.message);else await loadFinance();});
+          actions.append(save,remove);editor.append(name,description,eventSelect,hint,amounts,actions);details.appendChild(editor);
         }
-        goalsEl.appendChild(card);goalCards.push(card);
-      });
-      const nav=document.createElement('div');nav.style.cssText='display:grid;grid-template-columns:42px minmax(0,1fr) 42px;gap:9px;align-items:center;margin:10px 0';
-      const previous=document.createElement('button');previous.type='button';previous.className='small-btn';previous.textContent='←';previous.setAttribute('aria-label','Предыдущая цель');
-      const counter=document.createElement('div');counter.style.cssText='text-align:center;font-size:12px;font-weight:900;color:var(--accent-text)';counter.setAttribute('aria-live','polite');
-      const next=document.createElement('button');next.type='button';next.className='small-btn';next.textContent='→';next.setAttribute('aria-label','Следующая цель');
-      const selectGoal=index=>{const safeIndex=(index+goalCards.length)%goalCards.length;activeFinanceGoalId=String(goals[safeIndex].id);goalCards.forEach((card,i)=>card.hidden=i!==safeIndex);counter.textContent=(safeIndex+1)+' / '+goals.length+' · '+(goals[safeIndex].title||'Цель');history.replaceState(history.state,'',SECTION_ROUTES.financePanel+'#'+encodeURIComponent(activeFinanceGoalId));};
-      previous.addEventListener('click',()=>selectGoal(goals.findIndex(goal=>String(goal.id)===activeFinanceGoalId)-1));
-      next.addEventListener('click',()=>selectGoal(goals.findIndex(goal=>String(goal.id)===activeFinanceGoalId)+1));
-      nav.append(previous,counter,next);goalsEl.prepend(nav);selectGoal(goals.findIndex(goal=>String(goal.id)===activeFinanceGoalId));
+        tile.append(button,details);grid.appendChild(tile);
+      });goalsEl.appendChild(grid);
     }
-    window.addEventListener('hashchange',()=>{if(!currentUser)return;const panel=panelFromCurrentPath();if(panel==='financePanel')loadFinance();else if(panel==='newsPanel')loadNews();});
+    window.addEventListener('hashchange',()=>{if(!currentUser)return;const panel=panelFromCurrentPath();if(panel==='financePanel')loadFinance();else if(panel==='adminDashboardPanel')loadAdminDashboard();else if(panel==='newsPanel')loadNews();});
     $('saveFinanceBalance')?.addEventListener('click',async()=>{
       if(currentProfile?.role!=='admin')return;
       const amount=Number($('financeBalanceInput')?.value);
@@ -4038,11 +3994,25 @@
       const target=Number($('financeGoalTarget').value),current=Number($('financeGoalCurrent').value||0);
       if(!title||!Number.isFinite(target)||target<=0||!Number.isFinite(current)||current<0)return setMessage('financeGoalMessage','Проверь название и суммы.',true);
       const button=$('financeGoalForm').querySelector('button[type="submit"]');button.disabled=true;
-      const {error}=await sb.from('finance_goals').insert({title,description,match_event_id:$('financeGoalMatch')?.value||null,target_amount:target,current_amount:current});
+      const eventIds=[...($('financeGoalMatch')?.selectedOptions||[])].map(o=>o.value);
+      const {data:createdGoal,error}=await sb.from('finance_goals').insert({title,description,match_event_id:eventIds[0]||null,target_amount:target,current_amount:current}).select('id').single();
+      if(!error&&eventIds.length){const linked=await sb.from('finance_goal_events').insert(eventIds.map(event_id=>({goal_id:createdGoal.id,event_id})));if(linked.error){button.disabled=false;return setMessage('financeGoalMessage','Цель создана, но мероприятия не привязаны: '+linked.error.message,true);}}
       button.disabled=false;
       if(error)return setMessage('financeGoalMessage','Не удалось создать цель: '+error.message,true);
       $('financeGoalForm').reset();$('financeGoalCurrent').value='0';setMessage('financeGoalMessage','Цель создана.');await loadFinance();
     });
+    async function loadAdminDashboard(){
+      const grid=$('adminDashboardGrid'),updated=$('adminDashboardUpdated'),errorNode=$('adminDashboardError');
+      if(!grid||!sb||currentProfile?.role!=='admin'){if(grid)grid.textContent='Доступ только для администратора.';return;}
+      grid.textContent='Загружаем…';if(errorNode)errorNode.textContent='';
+      const today=new Date().toISOString().slice(0,10),since=new Date(Date.now()-7*86400000).toISOString();
+      const specs=[['Участники','profiles',null,'👥'],['Матчи и мероприятия','schedule_events',null,'🗓️'],['Предстоящие события','schedule_events',q=>q.gte('event_date',today),'⏭️'],['Заявки на матчи','match_applications',null,'⚽'],['Голосования','polls',null,'🗳️'],['Голоса участников','votes',null,'📊'],['Входы за 7 дней','login_history',q=>q.gte('logged_in_at',since),'🔐'],['Финансовые цели','finance_goals',null,'🎯']];
+      const results=await Promise.all(specs.map(async([label,table,filter,icon])=>{let q=sb.from(table).select('*',{count:'exact',head:true});if(filter)q=filter(q);const r=await q;return {label,icon,count:r.count,error:r.error};}));
+      const balance=await sb.from('finance_balance').select('amount').eq('id',1).maybeSingle();grid.replaceChildren();
+      results.forEach(item=>{const tile=document.createElement('div');tile.className='admin-kpi-tile';const l=document.createElement('div');l.className='admin-kpi-label';l.textContent=item.icon+' '+item.label;const v=document.createElement('div');v.className='admin-kpi-value';v.textContent=item.error?'—':new Intl.NumberFormat('ru-RU').format(item.count||0);tile.append(l,v);grid.appendChild(tile);});
+      const tile=document.createElement('div');tile.className='admin-kpi-tile';const l=document.createElement('div');l.className='admin-kpi-label';l.textContent='💰 Баланс сообщества';const v=document.createElement('div');v.className='admin-kpi-value';v.textContent=balance.error?'—':financeMoney(balance.data?.amount||0);tile.append(l,v);grid.appendChild(tile);
+      const failures=results.filter(x=>x.error).map(x=>x.label+': '+x.error.message);if(balance.error)failures.push('Баланс: '+balance.error.message);if(errorNode)errorNode.textContent=failures.length?'Часть показателей недоступна: '+failures.join(' · '):'';if(updated)updated.textContent='Обновлено: '+new Date().toLocaleString('ru-RU');
+    }
     async function loadLoginHistory() {
       const root=$('loginHistoryList'),summary=$('loginHistorySummary');
       if(!root||!sb||currentProfile?.role!=='admin') return;
@@ -4153,6 +4123,7 @@
         // фоновой проверки профиля не лишал пользователя кнопки админки.
         // Реальные права на операции по-прежнему контролируются RLS в Supabase.
         $('openAdminButton')?.classList.toggle('hidden',p.role!=='admin');
+        $('openAdminDashboardButton')?.classList.toggle('hidden',p.role!=='admin');
         $('openTeamGeneratorButton')?.classList.toggle('hidden',p.role!=='admin');
         $('openCaptainButton')?.classList.toggle('hidden',p.role!=='captain');
       };
@@ -6450,6 +6421,9 @@
     $('openTeamGeneratorButton')?.addEventListener('click',()=>{if(currentProfile?.role==='admin')showSection('teamGeneratorPanel');});
      $('teamGeneratorBackButton')?.addEventListener('click',()=>showSection('homeScreen'));
      $('openStatsButton').addEventListener('click',()=>showSection('statsCard'));$('openNewsButton').addEventListener('click',async()=>{showSection('newsPanel');const isAdmin=currentProfile?.role==='admin';$('newsAdminEditor')?.classList.toggle('hidden',!isAdmin);await loadNews();if(isAdmin){await Promise.all([loadNewsRecipients(),loadAdminNews(),loadScheduledNews()]);}});$('createNewsForm')?.addEventListener('submit',createNews);$('cancelNewsEdit')?.addEventListener('click',resetNewsEditor);document.querySelectorAll('input[name="newsDelivery"]').forEach(r=>r.addEventListener('change',()=> $('newsScheduleWrap')?.classList.toggle('hidden',document.querySelector('input[name="newsDelivery"]:checked')?.value!=='scheduled')));$('loginHistoryPeriod')?.addEventListener('change',loadLoginHistory);$('loginHistorySearch')?.addEventListener('input',()=>{clearTimeout(window._loginHistorySearchTimer);window._loginHistorySearchTimer=setTimeout(loadLoginHistory,250);});document.querySelectorAll('input[name="newsAudience"]').forEach(r=>r.addEventListener('change',()=> $('newsRecipientsWrap')?.classList.toggle('hidden',document.querySelector('input[name="newsAudience"]:checked')?.value!=='selected')));$('selectAllNewsRecipients')?.addEventListener('click',()=>document.querySelectorAll('input[name="newsRecipient"]').forEach(x=>x.checked=true));$('clearNewsRecipients')?.addEventListener('click',()=>document.querySelectorAll('input[name="newsRecipient"]').forEach(x=>x.checked=false));$('openVoteButton').addEventListener('click',()=>showSection('votePanel'));$('openAdminButton').addEventListener('click',async()=>{if(currentProfile?.role!=='admin')return;showSection('adminPanel');await loadAdminPanelData();await loadAdminImportTimestamps();await loadAdminActivity();});
+    $('openAdminDashboardButton')?.addEventListener('click',()=>{if(currentProfile?.role!=='admin')return;showSection('adminDashboardPanel');});
+    $('adminDashboardBackButton')?.addEventListener('click',()=>showSection('homeScreen'));
+    $('refreshAdminDashboard')?.addEventListener('click',loadAdminDashboard);
     $('openProtocolsButton')?.addEventListener('click',async()=>{showSection('protocolsPanel');await loadRefereeProtocols();});
     $('protocolsBackButton')?.addEventListener('click',()=>showSection('homeScreen'));
     $('assignProtocolRefereeButton')?.addEventListener('click',assignProtocolReferee);

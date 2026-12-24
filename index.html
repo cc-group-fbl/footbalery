@@ -774,6 +774,7 @@
             <label class="muted" for="newMatchDeadline">Дедлайн регистрации (необязательно)</label>
             <input id="newMatchDeadline" class="field" type="datetime-local" />
             <label class="candidate"><input id="newMatchOpen" type="checkbox" checked><span style="font-size:13px">Сразу открыть регистрацию</span></label>
+            <label class="candidate"><input id="newMatchGuestOpen" type="checkbox"><span style="font-size:13px">Разрешить регистрацию гостевых команд по ссылке</span></label>
             <button id="createMatchButton" class="action-btn" type="submit">СОЗДАТЬ МАТЧ</button>
           </form>
           <div id="createMatchMessage" class="message"></div>
@@ -3781,6 +3782,63 @@
       await loadTimers();
     }
 
+
+    async function loadGuestTeamsAdmin(matchId,button){
+      if(!sb||currentProfile?.role!=='admin')return;
+      button.disabled=true;const row=button.closest('div[style]');let box=row?.querySelector('[data-guest-team-list]');
+      if(!box){box=document.createElement('div');box.dataset.guestTeamList='1';box.style.cssText='flex:1 1 100%;padding:10px;border:1px solid var(--border-color);border-radius:10px;margin-top:8px';row?.appendChild(box);}
+      box.textContent='Загружаем заявки…';
+      try{
+        const {data:teams,error}=await sb.from('guest_match_teams').select('id,team_name,captain_name,captain_contact,status,created_at').eq('match_id',matchId).order('created_at',{ascending:false});
+        if(error)throw error;box.replaceChildren();
+        if(!teams?.length){box.textContent='Заявок пока нет.';return;}
+        for(const team of teams){
+          const card=document.createElement('div');card.style.cssText='padding:10px 0;border-bottom:1px solid var(--border-color)';
+          const heading=document.createElement('strong');heading.textContent=team.team_name+' · '+({pending:'На рассмотрении',approved:'Одобрена',rejected:'Отклонена'}[team.status]||team.status);
+          const captain=document.createElement('div');captain.className='muted';captain.style.textAlign='left';captain.textContent='Капитан: '+team.captain_name+' · '+team.captain_contact;card.append(heading,captain);
+          const {data:players,error:pe}=await sb.from('guest_match_players').select('first_name,last_name,phone,player_number,position,created_at').eq('team_id',team.id).order('created_at');
+          if(pe)throw pe;
+          const list=document.createElement('div');list.style.cssText='font-size:12px;line-height:1.7;margin-top:8px';
+          (players||[]).forEach(p=>{const line=document.createElement('div');line.textContent='#'+p.player_number+' '+p.last_name+' '+p.first_name+' · '+p.position+' · '+p.phone;list.appendChild(line);});
+          if(!players?.length)list.textContent='Игроки ещё не подали индивидуальные заявки.';
+          const controls=document.createElement('div');controls.style.cssText='display:flex;gap:6px;flex-wrap:wrap;margin-top:8px';
+          for(const [status,label] of [['approved','Одобрить'],['rejected','Отклонить'],['pending','Вернуть на рассмотрение']]){
+            const b=document.createElement('button');b.type='button';b.className='small-btn';b.textContent=label;b.addEventListener('click',async()=>{b.disabled=true;const {error:e}=await sb.from('guest_match_teams').update({status}).eq('id',team.id);if(e){alert('Не удалось изменить статус: '+e.message);b.disabled=false;}else await loadGuestTeamsAdmin(matchId,button);});controls.appendChild(b);
+          }
+          card.append(list,controls);box.appendChild(card);
+        }
+      }catch(e){box.textContent='Ошибка загрузки заявок: '+(e.message||e);}
+      finally{button.disabled=false;}
+    }
+
+    async function loadGuestRegistrationPage(){
+      const params=new URLSearchParams(location.search),invite=params.get('invite'),matchId=params.get('guest_match');
+      const root=$('guestInformationSections'),status=$('guestInfoStatus');if(!root||!sb)return;
+      if(!invite&&!matchId)return;
+      root.replaceChildren();status.textContent='Регистрация гостевой команды';
+      const wrap=document.createElement('section');wrap.className='guest-information-card';wrap.style.gridColumn='1/-1';root.appendChild(wrap);
+      const addField=(form,label,type,name,required=true)=>{const l=document.createElement('label');l.className='muted';l.style.textAlign='left';l.textContent=label;const input=document.createElement('input');input.className='field';input.type=type;input.name=name;input.required=required;form.append(l,input);return input;};
+      const message=document.createElement('div');message.className='message';
+      if(matchId){
+        const title=document.createElement('h3');title.textContent='Заявка капитана гостевой команды';wrap.appendChild(title);
+        const desc=document.createElement('p');desc.className='guest-information-body';desc.textContent='Укажи название команды и контактные данные. После отправки появится персональная ссылка для игроков.';wrap.appendChild(desc);
+        const form=document.createElement('form');form.style.marginTop='12px';
+        addField(form,'Название команды','text','team_name');addField(form,'Имя капитана','text','captain_name');addField(form,'Телефон или другой контакт капитана','text','captain_contact');
+        const submit=document.createElement('button');submit.className='action-btn';submit.textContent='ОТПРАВИТЬ ЗАЯВКУ';form.appendChild(submit);wrap.appendChild(form);wrap.appendChild(message);
+        form.addEventListener('submit',async e=>{e.preventDefault();submit.disabled=true;message.textContent='Отправляем…';try{const {data,error}=await sb.rpc('create_guest_match_team',{p_match_id:Number(matchId),p_team_name:form.team_name.value.trim(),p_captain_name:form.captain_name.value.trim(),p_captain_contact:form.captain_contact.value.trim()});if(error)throw error;const result=typeof data==='string'?JSON.parse(data):data;const token=result.invite_token||result.inviteToken;if(!token)throw new Error('Сервер не вернул пригласительный токен. Примените обновлённую SQL-миграцию.');const link=location.origin+APP_ROUTE('/guest/')+'?invite='+encodeURIComponent(token);wrap.replaceChildren();const h=document.createElement('h3');h.textContent='Заявка отправлена';const p=document.createElement('p');p.className='guest-information-body';p.textContent='Передай эту персональную ссылку каждому игроку команды. Каждый участник заполняет свою форму отдельно.';const a=document.createElement('input');a.className='field';a.readOnly=true;a.value=link;const copy=document.createElement('button');copy.className='action-btn';copy.type='button';copy.textContent='КОПИРОВАТЬ ССЫЛКУ';copy.onclick=async()=>{try{await navigator.clipboard.writeText(link);copy.textContent='СКОПИРОВАНО';}catch(_){a.select();document.execCommand('copy');copy.textContent='СКОПИРОВАНО';}};wrap.append(h,p,a,copy);}catch(err){message.textContent=err.message||String(err);}finally{submit.disabled=false;}});
+      }else{
+        const {data,error}=await sb.rpc('get_guest_team_public_info',{p_invite_token:invite});
+        if(error||!data?.length){wrap.textContent='Ссылка недействительна или регистрация закрыта.';return;}
+        const info=data[0],title=document.createElement('h3');title.textContent='Заявка игрока · '+info.team_name;wrap.appendChild(title);
+        const desc=document.createElement('p');desc.className='guest-information-body';desc.textContent=[info.match_title,info.match_date,info.match_time,info.match_location].filter(Boolean).join(' · ');wrap.appendChild(desc);
+        const form=document.createElement('form');form.style.marginTop='12px';
+        addField(form,'Имя','text','first_name');addField(form,'Фамилия','text','last_name');addField(form,'Телефон','tel','phone');const num=addField(form,'Игровой номер (0–99)','number','player_number');num.min='0';num.max='99';num.step='1';
+        const l=document.createElement('label');l.className='muted';l.style.textAlign='left';l.textContent='Позиция';const pos=document.createElement('select');pos.className='field';pos.name='position';pos.required=true;['Вратарь','Защитник','Полузащитник','Нападающий','Универсал'].forEach(x=>{const o=document.createElement('option');o.value=x;o.textContent=x;pos.appendChild(o);});form.append(l,pos);
+        const submit=document.createElement('button');submit.className='action-btn';submit.textContent='ПОДАТЬ ЗАЯВКУ ИГРОКА';form.appendChild(submit);wrap.appendChild(form);wrap.appendChild(message);
+        form.addEventListener('submit',async e=>{e.preventDefault();submit.disabled=true;try{const {error:e2}=await sb.rpc('submit_guest_match_player',{p_invite_token:invite,p_first_name:form.first_name.value.trim(),p_last_name:form.last_name.value.trim(),p_phone:form.phone.value.trim(),p_player_number:Number(form.player_number.value),p_position:form.position.value});if(e2)throw e2;form.reset();message.textContent='Заявка игрока отправлена организаторам. Спасибо!';}catch(err){message.textContent=err.message||String(err);}finally{submit.disabled=false;}});
+      }
+    }
+
     async function loadGuestInformation(){
       const root=$('guestInformationSections'),status=$('guestInfoStatus');if(!root||!sb)return;
       status.textContent='Загружаем материалы сообщества…';root.replaceChildren();
@@ -4289,7 +4347,7 @@
       const root=$('adminMatchesList');
       if(!root||!sb||currentProfile?.role!=='admin')return;
       root.textContent='Загрузка матчей…';
-      const {data,error}=await sb.from('matches').select('id,title,match_date,match_time,location,registration_deadline,is_open').order('match_date',{ascending:false});
+      const {data,error}=await sb.from('matches').select('id,title,match_date,match_time,location,registration_deadline,is_open,guest_registration_open').order('match_date',{ascending:false});
       root.replaceChildren();
       if(error){root.textContent='Не удалось загрузить матчи: '+error.message;return;}
       if(!data?.length){root.textContent='Матчей пока нет.';return;}
@@ -4300,7 +4358,8 @@
         const title=document.createElement('strong');title.textContent=m.title||'Матч';
         const meta=document.createElement('div');meta.className='muted';meta.textContent=[m.match_date,m.match_time,m.location].filter(Boolean).join(' · ');
         const status=document.createElement('div');status.className='muted';status.textContent=m.is_open?'Регистрация открыта':'Регистрация закрыта';
-        info.append(title,meta,status);
+        const guestStatus=document.createElement('div');guestStatus.className='muted';guestStatus.textContent=m.guest_registration_open?'Гостевые команды: приём заявок включён':'Гостевые команды: выключено';
+        info.append(title,meta,status,guestStatus);
         const actions=document.createElement('div');actions.style.cssText='display:flex;gap:6px;flex-wrap:wrap';
         const edit=document.createElement('button');edit.type='button';edit.className='small-btn';edit.textContent='Редактировать';
         edit.addEventListener('click',()=>{
@@ -4320,7 +4379,9 @@
         });
         const toggle=document.createElement('button');toggle.type='button';toggle.className='small-btn';toggle.textContent=m.is_open?'Закрыть регистрацию':'Открыть регистрацию';
         toggle.addEventListener('click',async()=>{toggle.disabled=true;const {error:updateError}=await sb.from('matches').update({is_open:!m.is_open}).eq('id',m.id);if(updateError){setMessage('createMatchMessage','Не удалось изменить статус: '+updateError.message,true);toggle.disabled=false;return;}await loadAdminMatches();await loadMatchOptions();});
-        actions.append(edit,toggle);row.append(info,actions);root.appendChild(row);
+        const guestToggle=document.createElement('button');guestToggle.type='button';guestToggle.className='small-btn';guestToggle.textContent=m.guest_registration_open?'Отключить гостевые команды':'Включить гостевые команды';guestToggle.addEventListener('click',async()=>{guestToggle.disabled=true;const {error:e}=await sb.from('matches').update({guest_registration_open:!m.guest_registration_open}).eq('id',m.id);if(e){setMessage('createMatchMessage','Не удалось изменить гостевую регистрацию: '+e.message,true);guestToggle.disabled=false;return;}await loadAdminMatches();});
+        const applications=document.createElement('button');applications.type='button';applications.className='small-btn';applications.textContent='Заявки гостевых команд';applications.addEventListener('click',()=>loadGuestTeamsAdmin(m.id,applications));
+        actions.append(edit,toggle,guestToggle,applications);row.append(info,actions);root.appendChild(row);
       });
     }
     async function createMatch(e){
@@ -4334,7 +4395,8 @@
         match_time:$('newMatchTime')?.value||'',
         location:$('newMatchLocation')?.value.trim()||'',
         registration_deadline:deadline?new Date(deadline).toISOString():null,
-        is_open:$('newMatchOpen')?.checked??true
+        is_open:$('newMatchOpen')?.checked??true,
+        guest_registration_open:$('newMatchGuestOpen')?.checked??false
       };
       try{
         const {error}=await sb.from('matches').insert(payload);
@@ -6505,6 +6567,7 @@
       if(isPublicGuestRoute()){
         document.body.classList.add('guest-mode');$('loginPanel')?.classList.add('hidden');$('accountPanel')?.classList.add('hidden');$('guestPanel')?.classList.remove('hidden');
         loadGuestInformation();
+        loadGuestRegistrationPage();
       }
       if(isPublicTimerRoute()){
         $('loginPanel')?.classList.add('hidden');

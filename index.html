@@ -3855,7 +3855,7 @@
             const result=typeof resultCall.data==='string'?JSON.parse(resultCall.data):resultCall.data;
             const token=result.invite_token||result.inviteToken;
             if(!token)throw new Error('Сервер не вернул пригласительный токен. Проверь применение миграций гостевой регистрации.');
-            const link=location.origin+APP_ROUTE('/guest/')+'?invite='+encodeURIComponent(token);
+            const link=location.origin+APP_ROUTE('/guest-registration/')+'?invite='+encodeURIComponent(token);
             wrap.replaceChildren();
             const h=document.createElement('h3');h.textContent='Данные команды сохранены';
             const p=document.createElement('p');p.className='guest-information-body';p.textContent='Это общая ссылка для всех игроков команды. Каждый участник должен заполнить свою анкету отдельно.';
@@ -6618,7 +6618,7 @@
       if(savedUser){currentUser=savedUser;showAccount();}
       else setMessage('loginMessage','Не загрузилась библиотека Supabase. Проверьте интернет и обновите страницу.',true);
     } else if (!sb) {
-      if([' /guest/',' /guest-registration/'].some(route=>normalizedAppPath()===route.trim())){ $('loginPanel')?.classList.add('hidden');$('accountPanel')?.classList.add('hidden');if(normalizedAppPath()==='/guest-registration/'){$('guestRegistrationPanel')?.classList.remove('hidden');$('guestRegistrationStatus').textContent='Не удалось подключиться к серверу. Обновите страницу и попробуйте снова.';}else{$('guestPanel')?.classList.remove('hidden');$('guestInfoStatus').textContent='Не удалось подключиться к серверу. Обновите страницу и попробуйте снова.';} }
+      if(['/guest/','/guest-registration/'].includes(normalizedAppPath())){ $('loginPanel')?.classList.add('hidden');$('accountPanel')?.classList.add('hidden');if(normalizedAppPath()==='/guest-registration/'){$('guestRegistrationPanel')?.classList.remove('hidden');$('guestRegistrationStatus').textContent='Не удалось подключиться к серверу. Обновите страницу и попробуйте снова.';}else{$('guestPanel')?.classList.remove('hidden');$('guestInfoStatus').textContent='Не удалось подключиться к серверу. Обновите страницу и попробуйте снова.';} }
       else setMessage('loginMessage','Не удалось запустить подключение к Supabase. Обновите страницу.',true);
     } else {
       const isPublicTimerRoute=()=>{const path=window.location.pathname.replace(/\/+$/,'/')||'/';const normalized=APP_BASE_PATH&&path.startsWith(APP_BASE_PATH+'/')?path.slice(APP_BASE_PATH.length):path;return normalized==='/timer/'||/^\/timer\/[^/]+\/$/.test(normalized);};

@@ -3789,7 +3789,7 @@
       if(!box){box=document.createElement('div');box.dataset.guestTeamList='1';box.style.cssText='flex:1 1 100%;padding:10px;border:1px solid var(--border-color);border-radius:10px;margin-top:8px';row?.appendChild(box);}
       box.textContent='Загружаем заявки…';
       try{
-        const {data:teams,error}=await sb.from('guest_match_teams').select('id,team_name,captain_name,captain_contact,status,created_at').eq('match_id',matchId).order('created_at',{ascending:false});
+        const {data:teams,error}=await sb.from('guest_match_teams').select('id,team_name,captain_name,captain_contact,status,invite_token,created_at').eq('match_id',matchId).order('created_at',{ascending:false});
         if(error)throw error;box.replaceChildren();
         if(!teams?.length){box.textContent='Заявок пока нет.';return;}
         for(const team of teams){
@@ -3802,6 +3802,7 @@
           (players||[]).forEach(p=>{const line=document.createElement('div');line.textContent='#'+p.player_number+' '+p.last_name+' '+p.first_name+' · '+p.position+' · '+p.phone;list.appendChild(line);});
           if(!players?.length)list.textContent='Игроки ещё не подали индивидуальные заявки.';
           const controls=document.createElement('div');controls.style.cssText='display:flex;gap:6px;flex-wrap:wrap;margin-top:8px';
+          if(team.invite_token&&team.status!=='rejected'){const playerLink=location.origin+APP_ROUTE('/guest/')+'?invite='+encodeURIComponent(team.invite_token);const copyLink=document.createElement('button');copyLink.type='button';copyLink.className='small-btn';copyLink.textContent='Ссылка на общую регистрацию игроков';copyLink.addEventListener('click',async()=>{try{await navigator.clipboard.writeText(playerLink);copyLink.textContent='Ссылка скопирована';setTimeout(()=>{copyLink.textContent='Ссылка на общую регистрацию игроков';},1800);}catch(_){prompt('Скопируй общую ссылку для игроков:',playerLink);}});controls.appendChild(copyLink);}
           for(const [status,label] of [['approved','Одобрить'],['rejected','Отклонить'],['pending','Вернуть на рассмотрение']]){
             const b=document.createElement('button');b.type='button';b.className='small-btn';b.textContent=label;b.addEventListener('click',async()=>{b.disabled=true;const {error:e}=await sb.from('guest_match_teams').update({status}).eq('id',team.id);if(e){alert('Не удалось изменить статус: '+e.message);b.disabled=false;}else await loadGuestTeamsAdmin(matchId,button);});controls.appendChild(b);
           }

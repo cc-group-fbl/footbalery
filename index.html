@@ -3843,11 +3843,16 @@
         const desc=document.createElement('p');desc.className='guest-information-body';desc.textContent='Укажи название команды и контактные данные. После отправки появится общая ссылка для индивидуальной регистрации игроков.';wrap.appendChild(desc);
         const form=document.createElement('form');form.style.marginTop='12px';
         addField(form,'Название команды','text','team_name');addField(form,'Имя капитана','text','captain_name');addField(form,'Телефон или другой контакт капитана','text','captain_contact');
+        const consentLabel=document.createElement('label');consentLabel.style.cssText='display:flex;align-items:flex-start;gap:9px;text-align:left;font-size:13px;line-height:1.5;margin:10px 0;cursor:pointer';
+        const consentCheck=document.createElement('input');consentCheck.type='checkbox';consentCheck.name='personal_data_consent';consentCheck.required=true;consentCheck.style.cssText='width:18px;height:18px;flex:0 0 18px;margin-top:2px';
+        const consentText=document.createElement('span');consentText.append('Я даю согласие на обработку моих персональных данных в спортивных целях и подтверждаю, что ознакомлен(а) и согласен(на) с ');
+        const regulationsLink=document.createElement('a');regulationsLink.href=APP_ROUTE('/guest/');regulationsLink.target='_blank';regulationsLink.rel='noopener noreferrer';regulationsLink.textContent='Регламентами СС «ФУТБОЛЁРЫ»';regulationsLink.style.textDecoration='underline';consentText.appendChild(regulationsLink);consentText.append('.');
+        consentLabel.append(consentCheck,consentText);form.appendChild(consentLabel);
         const submit=document.createElement('button');submit.className='action-btn';submit.textContent='СОХРАНИТЬ ДАННЫЕ КОМАНДЫ';form.appendChild(submit);wrap.appendChild(form);wrap.appendChild(message);
         form.addEventListener('submit',async e=>{
           e.preventDefault();submit.disabled=true;message.textContent='Отправляем…';
           try{
-            const args={p_team_name:form.team_name.value.trim(),p_captain_name:form.captain_name.value.trim(),p_captain_contact:form.captain_contact.value.trim()};
+            const args={p_team_name:form.team_name.value.trim(),p_captain_name:form.captain_name.value.trim(),p_captain_contact:form.captain_contact.value.trim(),p_consent:consentCheck.checked};
             const resultCall=captainInvite
               ?await sb.rpc('complete_guest_match_team',{p_invite_token:captainInvite,...args})
               :await sb.rpc('create_guest_match_team',{p_match_id:Number(matchId),...args});
@@ -3874,8 +3879,13 @@
         const form=document.createElement('form');form.style.marginTop='12px';
         addField(form,'Имя','text','first_name');addField(form,'Фамилия','text','last_name');addField(form,'Телефон','tel','phone');const num=addField(form,'Игровой номер (0–99)','number','player_number');num.min='0';num.max='99';num.step='1';
         const l=document.createElement('label');l.className='muted';l.style.textAlign='left';l.textContent='Позиция';const pos=document.createElement('select');pos.className='field';pos.name='position';pos.required=true;['Вратарь','Защитник','Полузащитник','Нападающий','Универсал'].forEach(x=>{const o=document.createElement('option');o.value=x;o.textContent=x;pos.appendChild(o);});form.append(l,pos);
+        const consentLabel=document.createElement('label');consentLabel.style.cssText='display:flex;align-items:flex-start;gap:9px;text-align:left;font-size:13px;line-height:1.5;margin:10px 0;cursor:pointer';
+        const consentCheck=document.createElement('input');consentCheck.type='checkbox';consentCheck.name='personal_data_consent';consentCheck.required=true;consentCheck.style.cssText='width:18px;height:18px;flex:0 0 18px;margin-top:2px';
+        const consentText=document.createElement('span');consentText.append('Я даю согласие на обработку моих персональных данных в спортивных целях и подтверждаю, что ознакомлен(а) и согласен(на) с ');
+        const regulationsLink=document.createElement('a');regulationsLink.href=APP_ROUTE('/guest/');regulationsLink.target='_blank';regulationsLink.rel='noopener noreferrer';regulationsLink.textContent='Регламентами СС «ФУТБОЛЁРЫ»';regulationsLink.style.textDecoration='underline';consentText.appendChild(regulationsLink);consentText.append('.');
+        consentLabel.append(consentCheck,consentText);form.appendChild(consentLabel);
         const submit=document.createElement('button');submit.className='action-btn';submit.textContent='ПОДАТЬ ЗАЯВКУ ИГРОКА';form.appendChild(submit);wrap.appendChild(form);wrap.appendChild(message);
-        form.addEventListener('submit',async e=>{e.preventDefault();submit.disabled=true;try{const {error:e2}=await sb.rpc('submit_guest_match_player',{p_invite_token:invite,p_first_name:form.first_name.value.trim(),p_last_name:form.last_name.value.trim(),p_phone:form.phone.value.trim(),p_player_number:Number(form.player_number.value),p_position:form.position.value});if(e2)throw e2;form.reset();message.textContent='Заявка игрока отправлена организаторам. Спасибо!';}catch(err){message.textContent=err.message||String(err);}finally{submit.disabled=false;}});
+        form.addEventListener('submit',async e=>{e.preventDefault();submit.disabled=true;try{const {error:e2}=await sb.rpc('submit_guest_match_player',{p_invite_token:invite,p_first_name:form.first_name.value.trim(),p_last_name:form.last_name.value.trim(),p_phone:form.phone.value.trim(),p_player_number:Number(form.player_number.value),p_position:form.position.value,p_consent:consentCheck.checked});if(e2)throw e2;form.reset();message.textContent='Заявка игрока отправлена организаторам. Спасибо!';}catch(err){message.textContent=err.message||String(err);}finally{submit.disabled=false;}});
       }
     }
 

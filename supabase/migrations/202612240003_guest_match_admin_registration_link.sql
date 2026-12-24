@@ -3,6 +3,9 @@
 
 begin;
 
+-- Старый публичный RPC больше не используется: команды создаёт только администратор заранее.
+drop function if exists public.create_guest_match_team(bigint,text,text,text);
+
 alter table public.guest_match_teams
   add column if not exists info_completed boolean not null default true;
 
@@ -122,7 +125,7 @@ create or replace function public.submit_guest_match_player(
 ) returns uuid
 language plpgsql security definer
 set search_path=public,auth
-as $
+as $$
 declare v_id uuid; v_team public.guest_match_teams%rowtype;
 begin
   select t.* into v_team
@@ -144,7 +147,7 @@ begin
 exception when unique_violation then
   raise exception 'Этот игровой номер или телефон уже использован в заявке команды';
 end;
-$;
+$$;
 
 revoke all on function public.admin_create_guest_match_registration_slot(bigint) from public;
 revoke all on function public.complete_guest_match_team(uuid,text,text,text) from public;

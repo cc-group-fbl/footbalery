@@ -454,6 +454,13 @@
       <div id="guestInformationSections" class="guest-information-grid"></div>
     </section>
 
+    <section id="guestRegistrationPanel" class="auth-box hidden" aria-labelledby="guestRegistrationTitle">
+      <div class="guest-topline"><span class="guest-kicker">СС «ФУТБОЛЁРЫ»</span><a href="/footbalery/guest/" class="guest-login-link">ИНФОРМАЦИЯ ДЛЯ ГОСТЕЙ →</a></div>
+      <h2 id="guestRegistrationTitle" class="guest-page-title">РЕГИСТРАЦИЯ ГОСТЕВОЙ КОМАНДЫ</h2>
+      <div id="guestRegistrationStatus" class="muted" role="status">Загружаем форму…</div>
+      <div id="guestRegistrationContent" class="guest-information-grid"></div>
+    </section>
+
     <section id="accountPanel" class="hidden">
       <div class="topline"><span id="welcomeText" style="font-size:12px;color:#f5c518;font-weight:800"></span></div>
       <div id="birthdayGreeting" class="birthday-greeting" role="status" aria-live="polite"><strong>🎉 С Днём Рождения!</strong><span>Желаем крепкого здоровья, ярких побед и незабываемых матчей!</span></div>
@@ -3801,7 +3808,7 @@
           card.append(heading,captain);
           const controls=document.createElement('div');controls.style.cssText='display:flex;gap:6px;flex-wrap:wrap;margin-top:8px';
           if(team.invite_token){
-            const playerLink=location.origin+APP_ROUTE('/guest/')+'?invite='+encodeURIComponent(team.invite_token);
+            const playerLink=location.origin+APP_ROUTE('/guest-registration/')+'?invite='+encodeURIComponent(team.invite_token);
             const copyLink=document.createElement('button');copyLink.type='button';copyLink.className='small-btn';copyLink.textContent='Ссылка на общую регистрацию игроков';
             copyLink.addEventListener('click',async()=>{try{await navigator.clipboard.writeText(playerLink);copyLink.textContent='Ссылка скопирована';setTimeout(()=>{copyLink.textContent='Ссылка на общую регистрацию игроков';},1800);}catch(_){prompt('Скопируй общую ссылку для игроков:',playerLink);}});
             controls.appendChild(copyLink);
@@ -3825,7 +3832,7 @@
 
     async function loadGuestRegistrationPage(){
       const params=new URLSearchParams(location.search),invite=params.get('invite'),matchId=params.get('guest_match'),captainInvite=params.get('captain_invite');
-      const root=$('guestInformationSections'),status=$('guestInfoStatus');if(!root||!sb)return;
+      const root=$('guestRegistrationContent'),status=$('guestRegistrationStatus');if(!root||!sb)return;
       if(!invite&&!matchId&&!captainInvite)return;
       root.replaceChildren();status.textContent='Регистрация гостевой команды';
       const wrap=document.createElement('section');wrap.className='guest-information-card';wrap.style.gridColumn='1/-1';root.appendChild(wrap);
@@ -4425,7 +4432,7 @@
           const title=document.createElement('h3');title.textContent='Ссылки гостевой регистрации';title.style.margin='0';
           const close=document.createElement('button');close.type='button';close.className='small-btn';close.textContent='Закрыть';close.addEventListener('click',()=>overlay.remove());head.append(title,close);modal.appendChild(head);
           const hint=document.createElement('p');hint.className='muted';hint.style.textAlign='left';hint.textContent='Ссылку капитану отправь для заполнения данных команды. Ссылка игрокам станет доступна для отправки после заполнения капитаном информации.';modal.appendChild(hint);
-          const addLink=(label,token,param,active=true)=>{const group=document.createElement('div');group.style.cssText='display:grid;gap:7px;margin:12px 0;padding:11px;border:1px solid var(--border-color,#ffffff33);border-radius:12px';const name=document.createElement('strong');name.textContent=label;const input=document.createElement('input');input.className='field';input.readOnly=true;input.value=location.origin+APP_ROUTE('/guest/')+'?'+param+'='+encodeURIComponent(token);const copy=document.createElement('button');copy.type='button';copy.className='small-btn';copy.textContent='Копировать';copy.addEventListener('click',async()=>{try{await navigator.clipboard.writeText(input.value);copy.textContent='Скопировано';}catch(_){input.focus();input.select();document.execCommand('copy');copy.textContent='Скопировано';}});if(!active){copy.disabled=true;copy.textContent='Сначала заполнить данные команды';}group.append(name,input,copy);modal.appendChild(group);};
+          const addLink=(label,token,param,active=true)=>{const group=document.createElement('div');group.style.cssText='display:grid;gap:7px;margin:12px 0;padding:11px;border:1px solid var(--border-color,#ffffff33);border-radius:12px';const name=document.createElement('strong');name.textContent=label;const input=document.createElement('input');input.className='field';input.readOnly=true;input.value=location.origin+APP_ROUTE('/guest-registration/')+'?'+param+'='+encodeURIComponent(token);const copy=document.createElement('button');copy.type='button';copy.className='small-btn';copy.textContent='Копировать';copy.addEventListener('click',async()=>{try{await navigator.clipboard.writeText(input.value);copy.textContent='Скопировано';}catch(_){input.focus();input.select();document.execCommand('copy');copy.textContent='Скопировано';}});if(!active){copy.disabled=true;copy.textContent='Сначала заполнить данные команды';}group.append(name,input,copy);modal.appendChild(group);};
           addLink('Ссылка капитану',pending.invite_token,'captain_invite');
           addLink('Общая ссылка игрокам',pending.invite_token,'invite',true);
           const completed=(teams||[]).filter(t=>t.info_completed&&t.status!=='rejected');
@@ -6611,14 +6618,18 @@
       if(savedUser){currentUser=savedUser;showAccount();}
       else setMessage('loginMessage','Не загрузилась библиотека Supabase. Проверьте интернет и обновите страницу.',true);
     } else if (!sb) {
-      if((window.location.pathname.replace(/\/+$/,'/')||'/').endsWith('/guest/')){ $('loginPanel')?.classList.add('hidden');$('guestPanel')?.classList.remove('hidden');$('guestInfoStatus').textContent='Не удалось подключиться к серверу. Обновите страницу и попробуйте снова.'; }
+      if([' /guest/',' /guest-registration/'].some(route=>normalizedAppPath()===route.trim())){ $('loginPanel')?.classList.add('hidden');$('accountPanel')?.classList.add('hidden');if(normalizedAppPath()==='/guest-registration/'){$('guestRegistrationPanel')?.classList.remove('hidden');$('guestRegistrationStatus').textContent='Не удалось подключиться к серверу. Обновите страницу и попробуйте снова.';}else{$('guestPanel')?.classList.remove('hidden');$('guestInfoStatus').textContent='Не удалось подключиться к серверу. Обновите страницу и попробуйте снова.';} }
       else setMessage('loginMessage','Не удалось запустить подключение к Supabase. Обновите страницу.',true);
     } else {
       const isPublicTimerRoute=()=>{const path=window.location.pathname.replace(/\/+$/,'/')||'/';const normalized=APP_BASE_PATH&&path.startsWith(APP_BASE_PATH+'/')?path.slice(APP_BASE_PATH.length):path;return normalized==='/timer/'||/^\/timer\/[^/]+\/$/.test(normalized);};
       const isPublicGuestRoute=()=>normalizedAppPath()==='/guest/';
+      const isPublicGuestRegistrationRoute=()=>normalizedAppPath()==='/guest-registration/';
       if(isPublicGuestRoute()){
-        document.body.classList.add('guest-mode');$('loginPanel')?.classList.add('hidden');$('accountPanel')?.classList.add('hidden');$('guestPanel')?.classList.remove('hidden');
+        document.body.classList.add('guest-mode');$('loginPanel')?.classList.add('hidden');$('accountPanel')?.classList.add('hidden');$('guestRegistrationPanel')?.classList.add('hidden');$('guestPanel')?.classList.remove('hidden');
         loadGuestInformation();
+      }
+      if(isPublicGuestRegistrationRoute()){
+        document.body.classList.add('guest-mode');$('loginPanel')?.classList.add('hidden');$('accountPanel')?.classList.add('hidden');$('guestPanel')?.classList.add('hidden');$('guestRegistrationPanel')?.classList.remove('hidden');
         loadGuestRegistrationPage();
       }
       if(isPublicTimerRoute()){
@@ -6627,7 +6638,7 @@
         showSection('timerPanel',false);
       }
       sb.auth.getSession().then(async ({data,error:sessionError})=>{
-        if(isPublicGuestRoute())return;
+        if(isPublicGuestRoute()||isPublicGuestRegistrationRoute())return;
         let rememberSession = true;
         let backupState = "не проверена";
         const isNativeApp=!!window.Capacitor?.isNativePlatform?.();

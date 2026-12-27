@@ -5755,24 +5755,6 @@
         });
       }catch(error){root.textContent='Не удалось загрузить электронные протоколы: '+(error.message||error);}
     }
-    async function loadCaptainTeamBalance(team){
-      const value=$('captainTeamBalanceValue'),date=$('captainTeamBalanceDate');
-      if(value)value.textContent='— FC';
-      if(date)date.textContent='По данным последней загруженной выгрузки CSV';
-      if(!team||!sb)return;
-      const {data,error}=await sb.from('site_settings').select('value,updated_at').eq('key','team_balances_csv').maybeSingle();
-      if(error){if(date)date.textContent='Не удалось загрузить баланс: '+error.message;return;}
-      if(!data?.value){if(date)date.textContent='Баланс ещё не загружен администратором';return;}
-      try{
-        const payload=typeof data.value==='string'?JSON.parse(data.value):data.value;
-        const match=(payload?.teams||[]).find(item=>normalizeTeamName(item.name)===normalizeTeamName(team));
-        if(!match){if(date)date.textContent='Для этой команды нет баланса в последней выгрузке';return;}
-        const amount=Number(match.balance);
-        if(!Number.isFinite(amount)){if(date)date.textContent='В CSV указано некорректное значение баланса';return;}
-        if(value)value.textContent=new Intl.NumberFormat('ru-RU',{maximumFractionDigits:2}).format(amount)+' FC';
-        if(date)date.textContent='На момент выгрузки CSV · '+(payload.exported_at?new Date(payload.exported_at).toLocaleString('ru-RU',{dateStyle:'medium',timeStyle:'short'}):'дата не указана');
-      }catch(parseError){if(date)date.textContent='Не удалось прочитать сохранённую выгрузку CSV';}
-    }
     async function importFinanceLedgerCSV(){
       if(currentProfile?.role!=='admin')return setMessage('financeLedgerImportMessage','Импорт доступен только администратору.',true);
       const file=$('financeLedgerCsvFile')?.files?.[0];

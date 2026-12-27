@@ -4044,20 +4044,78 @@
       });
     }
     function getFinanceEventPickerValues(root){return [...(root?.querySelectorAll('input[type="checkbox"]:checked')||[])].map(x=>x.value);}
+    function financeLedgerAmount(value,currency){
+      const amount=Number(value)||0;
+      const formatted=new Intl.NumberFormat('ru-RU',{minimumFractionDigits:2,maximumFractionDigits:2}).format(Math.abs(amount));
+      return (amount<0?'−':'')+formatted+(currency==='FC'?' FC':' ₽');
+    }
+    function renderFinanceLedger(accounts,operations){
+      const accountsRoot=$('financeAccountsList'),opsRoot=$('financeOperationsList');
+      if(accountsRoot){
+        accountsRoot.replaceChildren();
+        const order=['community','village','city'];
+        const sorted=[...(accounts||[])].sort((a,b)=>order.indexOf(a.account_key)-order.indexOf(b.account_key));
+        sorted.forEach(account=>{
+          const tile=document.createElement('article');tile.className='finance-goal-tile';tile.style.padding='14px';
+          const name=document.createElement('div');name.className='finance-goal-summary';name.textContent=account.account_name;
+          const amount=document.createElement('div');amount.style.cssText='font-size:25px;font-weight:900;margin-top:7px';amount.textContent=financeLedgerAmount(account.balance,account.currency);
+          const meta=document.createElement('div');meta.className='finance-goal-summary';meta.style.marginTop='5px';meta.textContent=Number(account.operations_count||0)+' операций';
+          tile.append(name,amount,meta);accountsRoot.appendChild(tile);
+        });
+        if(!sorted.length)accountsRoot.textContent='Счета пока не рассчитаны.';
+      }
+      if(!opsRoot)return;
+      opsRoot.replaceChildren();
+      if(!operations?.length){opsRoot.textContent='Операций пока нет. Администратор может загрузить CSV в этом разделе.';return;}
+      const groups=[
+        {key:'community',label:'СС «ФУТБОЛЁРЫ» · общий счёт'},
+        {key:'village',label:'ФК «ДЕРЕВЕНСКИЕ»'},
+        {key:'city',label:'ФК «ГОРОДСКИЕ»'}
+      ];
+      groups.forEach(group=>{
+        const rows=operations.filter(row=>row.account_key===group.key);
+        if(!rows.length)return;
+        const details=document.createElement('details');details.className='admin-section';details.style.margin='9px 0';
+        const summary=document.createElement('summary');summary.textContent=group.label+' · '+rows.length+' операций';
+        details.appendChild(summary);
+        rows.forEach(row=>{
+          const item=document.createElement('article');item.style.cssText='padding:10px 0;border-top:1px solid var(--border-color);text-align:left';
+          const top=document.createElement('div');top.style.cssText='display:flex;justify-content:space-between;align-items:flex-start;gap:8px';
+          const heading=document.createElement('div');heading.style.cssText='font-size:12px;font-weight:800;min-width:0';heading.textContent=[row.category||row.operation_type,row.payment_method].filter(Boolean).join(' · ');
+          const amount=document.createElement('div');amount.style.cssText='font-size:13px;font-weight:900;white-space:nowrap';amount.textContent=(Number(row.amount_signed)>0?'+':'')+financeLedgerAmount(row.amount_signed,row.currency);
+          top.append(heading,amount);
+          const date=document.createElement('div');date.className='muted';date.style.cssText='font-size:11px;margin-top:4px';date.textContent=row.occurred_at?new Date(row.occurred_at).toLocaleString('ru-RU'):'Дата не указана';
+          item.append(top,date);
+          const parties=[row.from_person||row.from_team||row.from_party,row.to_person||row.to_team||row.to_party].filter(Boolean);
+          if(parties.length){const p=document.createElement('div');p.className='muted';p.style.cssText='font-size:11px;margin-top:4px';p.textContent=parties.join(' → ');item.appendChild(p);}
+          if(row.linked_event){const e=document.createElement('div');e.className='muted';e.style.cssText='font-size:11px;margin-top:4px';e.textContent='Событие: '+row.linked_event;item.appendChild(e);}
+          if(row.note){const n=document.createElement('div');n.className='muted';n.style.cssText='font-size:11px;margin-top:4px;white-space:pre-wrap';n.textContent=row.note;item.appendChild(n);}
+          details.appendChild(item);
+        });
+        opsRoot.appendChild(details);
+      });
+    }
     async function loadFinance() {
-      const balanceEl=$('financeBalanceValue'),goalsEl=$('financeGoalsList');
-      if(!sb||!currentUser||!balanceEl||!goalsEl)return;
+      const goalsEl=$('financeGoalsList');
+      if(!sb||!currentUser||!goalsEl)return;
       const isAdmin=currentProfile?.role==='admin';
-      $('financeAdminControls')?.classList.toggle('hidden',!isAdmin);$('financeGoalAdminControls')?.classList.toggle('hidden',!isAdmin);
-      balanceEl.textContent='Загрузка…';goalsEl.textContent='Загружаем цели…';
-      const [br,gr,er,lr]=await Promise.all([
-        sb.from('finance_balance').select('amount,updated_at').eq('id',1).maybeSingle(),
+      $('financeLedgerAdminControls')?.classList.toggle('hidden',!isAdmin);
+      $('financeGoalAdminControls')?.classList.toggle('hidden',!isAdmin);
+      if($('financeAccountsList'))$('financeAccountsList').textContent='Загружаем счета…';
+      if(goalsEl)goalsEl.textContent='Загружаем цели…';
+      if($('financeOperationsList'))$('financeOperationsList').textContent='Загружаем операции…';
+      const [ar,or,gr,er,lr]=await Promise.all([
+        sb.from('finance_account_balances').select('account_key,account_name,currency,balance,imported_at,operations_count'),
+        sb.from('finance_ledger_transactions').select('id,account_key,currency,amount_signed,occurred_at,operation_type,payment_method,category,linked_event,note,from_party,from_person,from_team,to_party,to_person,to_team').order('occurred_at',{ascending:false}).limit(10000),
         sb.from('finance_goals').select('id,title,description,target_amount,current_amount,match_event_id,created_at,updated_at').order('created_at',{ascending:false}),
         sb.from('schedule_events').select('id,title,event_date,event_time,location,type').in('type',['match','event']).order('event_date',{ascending:true}).order('event_time',{ascending:true}),
         sb.from('finance_goal_events').select('goal_id,event_id')
       ]);
-      if(br.error){balanceEl.textContent='Не удалось загрузить';$('financeBalanceUpdated').textContent=br.error.message;}else{balanceEl.textContent=financeMoney(br.data?.amount||0);$('financeBalanceUpdated').textContent=br.data?.updated_at?'Обновлено: '+new Date(br.data.updated_at).toLocaleString('ru-RU'):'Баланс ещё не изменялся';if($('financeBalanceInput'))$('financeBalanceInput').value=Number(br.data?.amount||0);}
-      const events=er.error?[]:(er.data||[]),label=row=>[row.title||'Мероприятие',row.event_date?new Date(row.event_date+'T00:00:00').toLocaleDateString('ru-RU'):null,row.event_time?String(row.event_time).slice(0,5):null,row.location||null].filter(Boolean).join(' · ');
+      if(ar.error||or.error){
+        const message='Не удалось загрузить финансовый реестр: '+(ar.error?.message||or.error?.message)+'. Выполни миграцию finance_ledger_accounts.';
+        if($('financeAccountsList'))$('financeAccountsList').textContent=message;
+        if($('financeOperationsList'))$('financeOperationsList').textContent=message;
+      }else renderFinanceLedger(ar.data||[],or.data||[]);
       const select=$('financeGoalMatch');if(select){const old=getFinanceEventPickerValues(select);renderFinanceEventPicker(select,events,old);}
       if(gr.error){goalsEl.textContent='Не удалось загрузить цели: '+gr.error.message;return;}if(lr.error){goalsEl.textContent='Не удалось загрузить мероприятия целей: '+lr.error.message;return;}
       goalsEl.replaceChildren();if(!gr.data?.length){goalsEl.textContent='Пока нет финансовых целей.';return;}
@@ -4106,6 +4164,7 @@
       });goalsEl.appendChild(grid);
     }
     window.addEventListener('hashchange',()=>{if(!currentUser)return;const panel=panelFromCurrentPath();if(panel==='financePanel')loadFinance();else if(panel==='adminDashboardPanel')loadAdminDashboard();else if(panel==='newsPanel')loadNews();});
+    $('importFinanceLedgerCsvButton')?.addEventListener('click',importFinanceLedgerCSV);
     $('financeGoalForm')?.addEventListener('submit',async e=>{
       e.preventDefault();if(currentProfile?.role!=='admin')return;
       const title=$('financeGoalTitle').value.trim(),description=$('financeGoalDescription').value.trim();
@@ -5716,37 +5775,91 @@
         if(date)date.textContent='На момент выгрузки CSV · '+(payload.exported_at?new Date(payload.exported_at).toLocaleString('ru-RU',{dateStyle:'medium',timeStyle:'short'}):'дата не указана');
       }catch(parseError){if(date)date.textContent='Не удалось прочитать сохранённую выгрузку CSV';}
     }
-    async function importTeamBalancesCSV(){
-      if(currentProfile?.role!=='admin')return setMessage('teamBalancesImportMessage','Импорт доступен только администратору.',true);
-      const file=$('teamBalancesCsvFile')?.files?.[0];if(!file)return setMessage('teamBalancesImportMessage','Сначала выбери CSV-файл.',true);
-      const button=$('importTeamBalancesCsvButton');if(button)button.disabled=true;
-      setMessage('teamBalancesImportMessage','Проверяем CSV…');
+    async function importFinanceLedgerCSV(){
+      if(currentProfile?.role!=='admin')return setMessage('financeLedgerImportMessage','Импорт доступен только администратору.',true);
+      const file=$('financeLedgerCsvFile')?.files?.[0];
+      if(!file)return setMessage('financeLedgerImportMessage','Сначала выбери CSV-файл «ФИНАНСЫ».',true);
+      const button=$('importFinanceLedgerCsvButton');if(button)button.disabled=true;
+      setMessage('financeLedgerImportMessage','Читаем и проверяем операции…');
       try{
         const rows=parseCSV(await file.text());
-        if(rows.length<2)throw new Error('В CSV нет строк с командами.');
+        if(rows.length<2)throw new Error('В CSV нет операций.');
         const headers=rows[0].map(normalizeHeader);
-        const nameIndex=headers.findIndex(h=>['название команды','команда','team','team name'].includes(h));
-        const balanceIndex=headers.findIndex(h=>['баланс fc','fc','футкоины','баланс футкоинов'].includes(h));
-        if(nameIndex<0||balanceIndex<0)throw new Error('Не найдены обязательные столбцы «Название команды» и «Баланс FC».');
-        const teams=[];
-        rows.slice(1).forEach((row,index)=>{
-          const name=String(row[nameIndex]||'').trim(),raw=String(row[balanceIndex]??'').trim().replace(/\s/g,'').replace(',','.');
-          if(!name&&!raw)return;
-          if(!name)throw new Error('Строка '+(index+2)+': не указано название команды.');
-          if(!raw||!Number.isFinite(Number(raw))||Number(raw)<0)throw new Error('Строка '+(index+2)+': баланс FC должен быть неотрицательным числом.');
-          teams.push({name,balance:Number(raw)});
+        const indexOf=(...names)=>headers.findIndex(h=>names.includes(h));
+        const ix={
+          account:indexOf('счет операции','счёт операции'),
+          date:indexOf('дата и время операции'),
+          type:indexOf('тип операции'),
+          payment:indexOf('форма оплаты'),
+          category:indexOf('категория операции'),
+          rub:indexOf('сумма (₽)','сумма (руб)','сумма руб'),
+          fc:indexOf('сумма (fc)'),
+          event:indexOf('связанное событие'),
+          note:indexOf('примечание'),
+          from:indexOf('от кого'),
+          fromPerson:indexOf('от кого (если физ лицо)'),
+          fromTeam:indexOf('от кого (если от команды)'),
+          to:indexOf('кому'),
+          toPerson:indexOf('кому (если физ лицо)'),
+          toTeam:indexOf('кому (если команда)')
+        };
+        for(const key of ['date','type','rub','fc'])if(ix[key]<0)throw new Error('Не найден обязательный столбец CSV: '+key);
+        const clean=v=>String(v??'').trim();
+        const amount=v=>{const raw=clean(v).replace(/\s/g,'').replace(',','.');if(!raw)return 0;const n=Number(raw);if(!Number.isFinite(n))throw new Error('Некорректная сумма: '+raw);return n;};
+        const teamKey=v=>{
+          const name=normalizeTeamName(v);
+          if(name.includes('ДЕРЕВЕНСКИЕ'))return 'village';
+          if(name.includes('ГОРОДСКИЕ'))return 'city';
+          return null;
+        };
+        const operations=[];
+        rows.slice(1).forEach((row,i)=>{
+          const rub=amount(row[ix.rub]),fc=amount(row[ix.fc]);
+          if(!rub&&!fc)return;
+          if(rub&&fc)throw new Error('Строка '+(i+2)+': одновременно заполнены рубли и FC — проверь исходный файл.');
+          const type=clean(row[ix.type]);
+          if(!['Доход','Расход'].includes(type))throw new Error('Строка '+(i+2)+': неизвестный тип операции «'+type+'».');
+          const rawDate=clean(row[ix.date]),m=rawDate.match(/^(\d{2})\.(\d{2})\.(\d{4})\s+(\d{2}):(\d{2}):(\d{2})$/);
+          if(!m)throw new Error('Строка '+(i+2)+': дата должна быть в формате ДД.ММ.ГГГГ ЧЧ:ММ:СС.');
+          const occurred_at=m[3]+'-'+m[2]+'-'+m[1]+'T'+m[4]+':'+m[5]+':'+m[6]+ '+03:00';
+          const fromTeam=clean(row[ix.fromTeam]),toTeam=clean(row[ix.toTeam]),sourceAccount=clean(row[ix.account]);
+          const currency=fc?'FC':'RUB';
+          let account_key='community';
+          if(currency==='FC'){
+            account_key=type==='Расход'?(teamKey(fromTeam)||teamKey(sourceAccount)):(teamKey(toTeam)||teamKey(sourceAccount));
+            if(!account_key)throw new Error('Строка '+(i+2)+': не удалось определить командный счёт для операции в FC.');
+          }
+          const value=Math.abs(fc||rub)*(type==='Расход'?-1:1);
+          const get=(key)=>ix[key]>=0?clean(row[ix[key]])||null:null;
+          operations.push({
+            account_key,currency,amount_signed:value,occurred_at,operation_type:type,
+            payment_method:get('payment'),category:get('category'),linked_event:get('event'),note:get('note'),
+            from_party:get('from'),from_person:get('fromPerson'),from_team:fromTeam||null,
+            to_party:get('to'),to_person:get('toPerson'),to_team:toTeam||null,
+            source_account:sourceAccount||null,source_row:i+2
+          });
         });
-        if(!teams.length)throw new Error('В CSV не найдено ни одной команды.');
-        const unique=new Set(teams.map(t=>normalizeTeamName(t.name)));
-        if(unique.size!==teams.length)throw new Error('В CSV есть повторяющиеся названия команд.');
-        const payload={teams,exported_at:new Date().toISOString(),file_name:file.name};
-        const {error}=await sb.from('site_settings').upsert({key:'team_balances_csv',value:JSON.stringify(payload),updated_by:currentUser.id,updated_at:new Date().toISOString()},{onConflict:'key'});
-        if(error)throw new Error('Не удалось сохранить балансы: '+error.message);
-        setMessage('teamBalancesImportMessage','Готово: сохранены балансы '+teams.map(t=>t.name+' — '+new Intl.NumberFormat('ru-RU',{maximumFractionDigits:2}).format(t.balance)+' FC').join('; ')+'.');
-        $('teamBalancesCsvFile').value='';await loadAdminImportTimestamps();
-        if(currentProfile?.role==='captain')await loadCaptainTeamBalance(currentProfile.captain_team);
-      }catch(error){setMessage('teamBalancesImportMessage','Импорт остановлен: '+error.message,true);}
+        if(!operations.length)throw new Error('В файле не найдено ни одной операции с суммой.');
+        const {data,error}=await sb.rpc('admin_replace_finance_ledger',{p_rows:operations,p_source_file:file.name});
+        if(error)throw error;
+        $('financeLedgerCsvFile').value='';
+        setMessage('financeLedgerImportMessage','Загружено операций: '+(data?.imported_count||operations.length)+'. Балансы пересчитаны по трём счетам.');
+        await loadFinance();
+      }catch(error){setMessage('financeLedgerImportMessage','Импорт остановлен: '+(error.message||String(error)),true);}
       finally{if(button)button.disabled=false;}
+    }
+    async function loadCaptainTeamBalance(team){
+      const value=$('captainTeamBalanceValue'),date=$('captainTeamBalanceDate');
+      if(value)value.textContent='— FC';
+      if(date)date.textContent='Автоматический расчёт по операциям раздела «Финансы»';
+      if(!team||!sb)return;
+      const key=normalizeTeamName(team).includes('ДЕРЕВЕНСКИЕ')?'village':normalizeTeamName(team).includes('ГОРОДСКИЕ')?'city':null;
+      if(!key){if(date)date.textContent='Не удалось определить командный счёт';return;}
+      const {data,error}=await sb.from('finance_account_balances').select('balance,imported_at,operations_count').eq('account_key',key).maybeSingle();
+      if(error){if(date)date.textContent='Не удалось загрузить баланс: '+error.message;return;}
+      if(!data){if(date)date.textContent='Счёт команды ещё не создан';return;}
+      if(value)value.textContent=new Intl.NumberFormat('ru-RU',{minimumFractionDigits:2,maximumFractionDigits:2}).format(Number(data.balance)||0)+' FC';
+      if(date)date.textContent=Number(data.operations_count||0)+' операций в финансовом реестре'+(data.imported_at?' · обновлено '+new Date(data.imported_at).toLocaleString('ru-RU',{dateStyle:'medium',timeStyle:'short'}):' · ожидается первая загрузка CSV');
     }
     async function loadCaptainApplications(){
       const root=$('captainApplications');if(!root||!sb||currentProfile?.role!=='captain')return;

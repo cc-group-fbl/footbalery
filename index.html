@@ -6140,28 +6140,51 @@
       $('playerCity').style.display='none';
       $('awardsList').parentElement.style.display='none';
     }
-    async function renderAdminPlayerPrintCard(row,headers,idCol,playerId,playerName){
+    async function renderAdminPlayerPrintCard(row,headers,idCol,playerId,playerName,allRows){
       if(currentProfile?.role!=='admin')return;
       const card=$('cardContent');if(!card)return;
       let panel=$('adminPlayerPrintCard');
-      if(!panel){panel=document.createElement('section');panel.id='adminPlayerPrintCard';panel.style.cssText='margin:14px 0;padding:14px;border:1px solid var(--border-color);border-radius:14px';const comparison=$('adminPlayerComparison');if(comparison?.parentElement)comparison.parentElement.insertBefore(panel,comparison);else card.appendChild(panel);}
+      if(!panel){panel=document.createElement('section');panel.id='adminPlayerPrintCard';panel.style.cssText='margin:14px 0;padding:14px;border:1px solid var(--border-color);border-radius:14px;background:rgba(255,255,255,.025)';const comparison=$('adminPlayerComparison');if(comparison?.parentElement)comparison.parentElement.insertBefore(panel,comparison);else card.appendChild(panel);}
       panel.replaceChildren();
-      const heading=document.createElement('h3');heading.textContent='ПЕЧАТНАЯ КАРТОЧКА ИГРОКА';panel.appendChild(heading);
-      const note=document.createElement('div');note.className='muted';note.textContent='Выбери показатели для этого игрока. Настройки сохраняются отдельно для каждого игрока.';panel.appendChild(note);
+      const heading=document.createElement('h3');heading.textContent='ПЕЧАТЬ СТАТИСТИКИ ИГРОКОВ';heading.style.cssText='font-size:15px;font-weight:900;letter-spacing:.04em';panel.appendChild(heading);
+      const note=document.createElement('div');note.className='muted';note.style.textAlign='left';note.textContent='Выбери одного или нескольких игроков и показатели для печати. Для двух игроков автоматически используется один лист А4.';panel.appendChild(note);
       const config=readStatConfig().filter(c=>c.enabled!==false).map(c=>({...c,index:headers.findIndex(h=>normalizeHeader(h)===normalizeHeader(c.column||c.label))})).filter(c=>c.index>=0);
-      let saved=[];
-      try{const q=await sb.from('player_print_stat_settings').select('category_keys').eq('player_id',String(playerId)).maybeSingle();if(q.error)throw q.error;saved=Array.isArray(q.data?.category_keys)?q.data.category_keys:config.map(c=>c.key);}catch(e){note.textContent='Не удалось загрузить сохранённые категории. Проверь SQL-миграцию печатных карточек.';}
-      const list=document.createElement('div');list.style.cssText='display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:7px;margin:12px 0';
+      const normalized=headers.map(normalizeHeader);
+      const getName=r=>{
+        const get=(...names)=>{const wanted=names.map(normalizeHeader);const i=normalized.findIndex((h,n)=>n!==idCol&&wanted.includes(h));return i>=0?String(r[i]??'').trim():'';};
+        const full=get('full name','player name','name','фио','ф.и.о.','фамилия и имя','фамилия имя','имя и фамилия','имя фамилия','фамилия, имя','игрок','участник','ф.и.о игрока','фио игрока');
+        const first=get('first name','firstname','имя','имя игрока'),last=get('last name','lastname','фамилия','фамилия игрока'),nick=get('nickname','ник','никнейм');
+        return full||(last+' '+first).trim()||nick||'Имя не указано';
+      };
+      const validRows=(allRows||[]).slice(1).filter(r=>String(r[idCol]||'').trim());
+      const playerSelect=document.createElement('select');playerSelect.className='field';playerSelect.multiple=true;playerSelect.size=Math.min(8,Math.max(4,validRows.length));playerSelect.style.cssText='width:100%;min-height:120px;margin:12px 0';
+      validRows.forEach(r=>{const o=document.createElement('option');o.value=String(r[idCol]).trim();o.textContent=getName(r);o.selected=o.value===String(playerId);playerSelect.append(o);});
+      const selectHint=document.createElement('div');selectHint.className='muted';selectHint.style.textAlign='left';selectHint.textContent='Чтобы выбрать несколько игроков, удерживай Ctrl (на компьютере) или используй множественный выбор на устройстве.';
+      const list=document.createElement('div');list.style.cssText='display:grid;grid-template-columns:repeat(auto-fit,minmax(165px,1fr));gap:7px;margin:12px 0';
       const checks=[];
-      config.forEach(c=>{const label=document.createElement('label');label.style.cssText='display:flex;gap:8px;align-items:center;padding:8px;border:1px solid var(--border-color);border-radius:9px';const check=document.createElement('input');check.type='checkbox';check.checked=saved.includes(c.key);const text=document.createElement('span');text.textContent=c.label||headers[c.index];label.append(check,text);list.appendChild(label);checks.push({check,c});});
+      config.forEach(c=>{const label=document.createElement('label');label.style.cssText='display:flex;gap:8px;align-items:center;padding:8px;border:1px solid var(--border-color);border-radius:9px;font-size:12px';const check=document.createElement('input');check.type='checkbox';check.checked=true;const text=document.createElement('span');text.textContent=c.label||headers[c.index];label.append(check,text);list.append(label);checks.push({check,c});});
       const actions=document.createElement('div');actions.style.cssText='display:flex;gap:8px;flex-wrap:wrap';
-      const save=document.createElement('button');save.type='button';save.className='small-btn';save.textContent='СОХРАНИТЬ ВЫБОР';
-      const pdf=document.createElement('button');pdf.type='button';pdf.className='small-btn';pdf.textContent='СФОРМИРОВАТЬ PDF A5';
-      const status=document.createElement('div');status.className='muted';status.style.marginTop='8px';
-      const selected=()=>checks.filter(x=>x.check.checked).map(x=>x.c);
-      save.onclick=async()=>{try{const keys=selected().map(c=>c.key);const {error}=await sb.from('player_print_stat_settings').upsert({player_id:String(playerId),category_keys:keys,updated_by:currentUser.id,updated_at:new Date().toISOString()},{onConflict:'player_id'});if(error)throw error;status.textContent='Выбор сохранён для '+playerName+'.';}catch(e){status.textContent='Ошибка сохранения: '+e.message;}};
-      pdf.onclick=()=>{const chosen=selected();if(!chosen.length){status.textContent='Выбери хотя бы один показатель.';return;}const rowsHtml=chosen.map(c=>'<tr><th>'+String(c.label||headers[c.index]).replace(/[&<>"]/g,x=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[x]))+'</th><td>'+String(row[c.index]??'—').replace(/[&<>"]/g,x=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[x]))+'</td></tr>').join('');const w=window.open('','_blank');if(!w){status.textContent='Разреши всплывающие окна для печати.';return;}w.document.write('<!doctype html><html><head><meta charset="utf-8"><title>Карточка — '+playerName+'</title><style>@page{size:A5 portrait;margin:12mm}*{box-sizing:border-box}body{font:12px Arial,sans-serif;color:#000;background:#fff;margin:0}h1{font-size:19px;margin:0 0 5px;text-transform:uppercase}h2{font-size:11px;letter-spacing:1px;margin:0 0 16px}table{width:100%;border-collapse:collapse}th,td{border:1px solid #222;padding:8px;text-align:left}th{width:62%;font-weight:600}td{text-align:right;font-weight:700}.foot{margin-top:18px;border-top:1px solid #222;padding-top:7px;font-size:9px}</style></head><body><h1>'+String(playerName).replace(/[&<>"]/g,x=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[x]))+'</h1><h2>СС «ФУТБОЛЁРЫ» · СТАТИСТИКА ИГРОКА</h2><table>'+rowsHtml+'</table><div class="foot">СС «ФУТБОЛЁРЫ»</div><script>window.onload=()=>{window.focus();window.print()}<\/script></body></html>');w.document.close();};
-      actions.append(save,pdf);panel.append(list,actions,status);
+      const all=document.createElement('button');all.type='button';all.className='small-btn';all.textContent='ВЫБРАТЬ ВСЕХ';all.onclick=()=>Array.from(playerSelect.options).forEach(o=>o.selected=true);
+      const none=document.createElement('button');none.type='button';none.className='small-btn';none.textContent='СНЯТЬ ВЫБОР';none.onclick=()=>Array.from(playerSelect.options).forEach(o=>o.selected=false);
+      const pdf=document.createElement('button');pdf.type='button';pdf.className='action-btn';pdf.style.cssText='width:auto;min-width:190px;margin:0';pdf.textContent='ПЕЧАТЬ · А4 АЛЬБОМНАЯ';
+      const status=document.createElement('div');status.className='muted';status.style.textAlign='left';status.style.marginTop='8px';
+      const esc=v=>String(v??'—').replace(/[&<>"]/g,x=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[x]));
+      pdf.onclick=()=>{
+        const chosen=checks.filter(x=>x.check.checked).map(x=>x.c);
+        const ids=Array.from(playerSelect.selectedOptions).map(o=>o.value);
+        if(!ids.length){status.textContent='Сначала выбери игроков.';return;}
+        if(!chosen.length){status.textContent='Выбери хотя бы один показатель.';return;}
+        const selectedRows=ids.map(id=>validRows.find(r=>String(r[idCol]).trim()===id)).filter(Boolean);
+        const cards=selectedRows.map((r,index)=>{
+          const name=getName(r);
+          const trs=chosen.map(c=>'<tr><th>'+esc(c.label||headers[c.index])+'</th><td>'+esc(String(r[c.index]??'').trim()||'—')+'</td></tr>').join('');
+          return '<article class="player-sheet"><div class="card-top"><div class="brand">СС «ФУТБОЛЁРЫ»</div><div class="eyebrow">СТАТИСТИКА ИГРОКА</div><h1>'+esc(name)+'</h1></div><table>'+trs+'</table><div class="card-foot">ИССД «ФУТБОЛЁРЫ»</div></article>';
+        }).join('');
+        const w=window.open('','_blank');if(!w){status.textContent='Разреши всплывающие окна для печати.';return;}
+        w.document.write('<!doctype html><html lang="ru"><head><meta charset="utf-8"><title>Статистика игроков · ФУТБОЛЁРЫ</title><style>@font-face{font-family:Gilroy;src:url("/footbalery/assets/fonts/Gilroy-Medium.ttf")}@font-face{font-family:Gilroy;src:url("/footbalery/assets/fonts/Gilroy-Black.ttf");font-weight:700 900}*{box-sizing:border-box}html,body{margin:0;padding:0;font-family:Gilroy,Arial,sans-serif;color:#f0f4fc;background:#071b3d}@page{size:A4 landscape;margin:0}.print-sheet{width:297mm;height:210mm;padding:9mm;display:grid;grid-template-columns:1fr 1fr;gap:7mm;page-break-after:always;break-after:page;background:#071b3d}.print-sheet:last-child{page-break-after:auto;break-after:auto}.player-sheet{height:192mm;min-width:0;padding:9mm;border:1px solid #d5b84b;border-radius:5mm;background:linear-gradient(145deg,#102b52,#07162f);display:flex;flex-direction:column;overflow:hidden}.card-top{border-bottom:1px solid rgba(245,197,24,.55);padding-bottom:7mm;margin-bottom:6mm}.brand{font-size:11pt;font-weight:900;letter-spacing:1.5pt;color:#f5c518}.eyebrow{font-size:8pt;letter-spacing:2pt;color:#9eb4d4;margin-top:5mm}.player-sheet h1{font-size:22pt;line-height:1.12;text-transform:uppercase;margin:3mm 0 0;color:#fff}.player-sheet table{width:100%;border-collapse:separate;border-spacing:0 2mm;font-size:11pt}.player-sheet th,.player-sheet td;padding:4mm 4mm;background:rgba(255,255,255,.07);border-top:1px solid rgba(255,255,255,.14);border-bottom:1px solid rgba(255,255,255,.14)}.player-sheet th{text-align:left;font-weight:500;border-radius:2mm 0 0 2mm;width:64%;color:#c8d6ea}.player-sheet td{text-align:right;font-weight:900;border-radius:0 2mm 2mm 0;color:#f5c518}.card-foot{margin-top:auto;padding-top:5mm;border-top:1px solid rgba(255,255,255,.16);font-size:8pt;letter-spacing:1.5pt;color:#9eb4d4}@media print{body{print-color-adjust:exact;-webkit-print-color-adjust:exact}}</style></head><body>'+Array.from({length:Math.ceil(selectedRows.length/2)},(_,i)=>'<main class="print-sheet">'+cards.slice?selectedRows.slice(i*2,i*2+2).map((r,j)=>{const name=getName(r);const trs=chosen.map(c=>'<tr><th>'+esc(c.label||headers[c.index])+'</th><td>'+esc(String(r[c.index]??'').trim()||'—')+'</td></tr>').join('');return '<article class="player-sheet"><div class="card-top"><div class="brand">СС «ФУТБОЛЁРЫ»</div><div class="eyebrow">СТАТИСТИКА ИГРОКА</div><h1>'+esc(name)+'</h1></div><table>'+trs+'</table><div class="card-foot">ИССД «ФУТБОЛЁРЫ»</div></article>';}).join(''):'')+'</main>').join('')+'<script>window.onload=()=>{window.focus();window.print()}<\/script></body></html>');
+        w.document.close();
+      };
+      actions.append(all,none,pdf);panel.append(playerSelect,selectHint,list,actions,status);
     }
     function renderAdminPlayerComparison(rows,headers,idCol,currentId){
       const existing=$('adminPlayerComparison');
@@ -6383,7 +6406,7 @@
         $('statTransfer').textContent=transferText.includes('₽')?transferText:transferText+' ₽';
         applyStatSettings(row, rows[0]);
         renderAdminPlayerComparison(rows,rows[0],idCol,targetId);
-        await renderAdminPlayerPrintCard(row,rows[0],idCol,targetId,playerName);
+        await renderAdminPlayerPrintCard(row,rows[0],idCol,targetId,playerName,rows);
         $('awardsList').replaceChildren();
         if(awards) awards.split(',').forEach(a=>{const span=document.createElement('span');span.className='award-badge';span.textContent=a.trim();$('awardsList').appendChild(span);});
         else {const span=document.createElement('span');span.className='muted';span.textContent='Достижений пока нет';$('awardsList').appendChild(span);}

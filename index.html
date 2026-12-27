@@ -5787,8 +5787,8 @@
         const amount=v=>{const raw=clean(v).replace(/\s/g,'').replace(',','.');if(!raw)return 0;const n=Number(raw);if(!Number.isFinite(n))throw new Error('Некорректная сумма: '+raw);return n;};
         const teamKey=v=>{
           const name=normalizeTeamName(v);
-          if(name.includes('ДЕРЕВЕНСКИЕ'))return 'village';
-          if(name.includes('ГОРОДСКИЕ'))return 'city';
+          if(name.includes('деревенские'))return 'village';
+          if(name.includes('городские'))return 'city';
           return null;
         };
         const operations=[];

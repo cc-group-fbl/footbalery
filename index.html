@@ -1437,7 +1437,7 @@
 
     let adminPanelLoaded=false, adminPanelLoading=false;
     async function loadAdminImportTimestamps(){
-      const scheduleNode=$('scheduleExportTimestamp'),balanceNode=$('teamBalancesExportTimestamp');
+      const scheduleNode=$('scheduleExportTimestamp');
       const setSchedule=value=>{if(scheduleNode)scheduleNode.textContent=value;};
       if(!sb){setSchedule('Последняя выгрузка расписания: нет подключения');return;}
       try{
@@ -1450,7 +1450,6 @@
         setSchedule(scheduleRow?'Последняя выгрузка расписания: '+stamp(schedule?.imported_at||scheduleRow.updated_at,'дата не указана')+(schedule?.file_name?' · Файл: '+schedule.file_name:''):'Последняя выгрузка расписания: ещё не загружалась');
       }catch(error){
         setSchedule('Не удалось получить дату выгрузки расписания: '+error.message);
-        setBalance('Не удалось получить дату выгрузки баланса команд: '+error.message);
       }
     }
     async function loadAdminPanelData(){

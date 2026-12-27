@@ -4116,6 +4116,7 @@
         if($('financeAccountsList'))$('financeAccountsList').textContent=message;
         if($('financeOperationsList'))$('financeOperationsList').textContent=message;
       }else renderFinanceLedger(ar.data||[],or.data||[]);
+      const events=er.error?[]:(er.data||[]),label=row=>[row.title||'Мероприятие',row.event_date?new Date(row.event_date+'T00:00:00').toLocaleDateString('ru-RU'):null,row.event_time?String(row.event_time).slice(0,5):null,row.location||null].filter(Boolean).join(' · ');
       const select=$('financeGoalMatch');if(select){const old=getFinanceEventPickerValues(select);renderFinanceEventPicker(select,events,old);}
       if(gr.error){goalsEl.textContent='Не удалось загрузить цели: '+gr.error.message;return;}if(lr.error){goalsEl.textContent='Не удалось загрузить мероприятия целей: '+lr.error.message;return;}
       goalsEl.replaceChildren();if(!gr.data?.length){goalsEl.textContent='Пока нет финансовых целей.';return;}
@@ -5797,10 +5798,10 @@
           event:indexOf('связанное событие'),
           note:indexOf('примечание'),
           from:indexOf('от кого'),
-          fromPerson:indexOf('от кого (если физ лицо)'),
+          fromPerson:indexOf('от кого (если физ. лицо)','от кого (если физ лицо)'),
           fromTeam:indexOf('от кого (если от команды)'),
           to:indexOf('кому'),
-          toPerson:indexOf('кому (если физ лицо)'),
+          toPerson:indexOf('кому (если физ. лицо)','кому (если физ лицо)'),
           toTeam:indexOf('кому (если команда)')
         };
         for(const key of ['date','type','rub','fc'])if(ix[key]<0)throw new Error('Не найден обязательный столбец CSV: '+key);
@@ -6607,7 +6608,6 @@
     $('openScheduleButton')?.addEventListener('click',async()=>{showSection('schedulePanel');await loadSchedule();});
     $('scheduleBackButton')?.addEventListener('click',()=>showSection('homeScreen'));
     $('importScheduleCsvButton')?.addEventListener('click',importScheduleCSV);
-    $('importTeamBalancesCsvButton')?.addEventListener('click',importTeamBalancesCSV);
     $('downloadScheduleTemplateButton')?.addEventListener('click',downloadScheduleCSVTemplate);
     $('deleteAllScheduleButton')?.addEventListener('click',deleteAllSchedule);
     $('openMatchesButton').addEventListener('click',async()=>{showSection('matchesPanel');await loadMatchOptions();await loadMyApplications();});

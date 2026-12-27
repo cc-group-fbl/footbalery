@@ -575,11 +575,11 @@
         <h2 data-section-panel-title="finance">ФИНАНСЫ СООБЩЕСТВА</h2>
         <div class="muted">Общий финансовый баланс и цели сообщества. Просмотр доступен всем участникам.</div><div class="muted" style="text-align:left;padding:9px 11px;border-left:3px solid var(--accent-text);margin:8px 0 12px">Здесь видно, сколько сейчас в общем бюджете и как продвигается сбор на каждую цель.</div>
         <div class="topline" style="margin-top:14px"><h3 style="margin:0">БАЛАНСЫ СЧЕТОВ</h3></div>
-        <div class="muted" style="text-align:left;margin:5px 0 10px">Баланс рассчитывается автоматически по всем операциям из финансовой выгрузки. Рубли и футкоины учитываются раздельно.</div>
+        <div class="muted" style="text-align:left;margin:5px 0 10px">Текущий остаток на каждом счёте. Рубли и футкоины отображаются отдельно.</div>
         <div id="financeAccountsList" class="finance-goals-grid" style="margin-top:10px"><div class="muted">Загрузка счетов…</div></div>
         <div id="financeLedgerAdminControls" class="hidden" style="padding:14px;border:1px solid var(--border-color);border-radius:14px;margin:14px 0">
-          <h3 style="margin:0 0 8px;font-size:14px">ОБНОВИТЬ ФИНАНСОВУЮ ВЫГРУЗКУ</h3>
-          <div class="muted" style="text-align:left;margin-bottom:8px">Загрузи CSV «ФИНАНСЫ». Балансы и список операций пересчитаются автоматически. Повторная загрузка заменяет предыдущую выгрузку целиком.</div>
+          <h3 style="margin:0 0 8px;font-size:14px">ОБНОВИТЬ ФИНАНСОВЫЕ ДАННЫЕ</h3>
+          <div class="muted" style="text-align:left;margin-bottom:8px">Загрузи актуальный файл финансовых операций. Все три счёта и история операций будут пересчитаны.</div>
           <input id="financeLedgerCsvFile" class="field" type="file" accept=".csv,text/csv">
           <button id="importFinanceLedgerCsvButton" type="button" class="action-btn">ЗАГРУЗИТЬ ФАЙЛ ФИНАНСЫ</button>
           <div id="financeLedgerImportMessage" class="message" aria-live="polite"></div>

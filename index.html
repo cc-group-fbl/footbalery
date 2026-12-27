@@ -1167,7 +1167,7 @@
       ['stats','Статистика','Твои показатели, достижения и личная статистика.'],
       ['chats','Чаты','Напиши участнику лично или создай общий чат для команды.'],
       ['news','Новости','Здесь появляются новости, объявления и всё важное из жизни сообщества.'],
-      ['finance','Финансы','Посмотри общий баланс и цели, на которые мы собираем средства.'],
+      ['finance','Финансы','Балансы трёх счетов, история операций и финансовые цели.'],
       ['discipline','Дисциплинарная история','Здесь собраны штрафы, дисквалификации и другие решения по дисциплине.'],
       ['timer','Обратный отсчёт','Счётчики до ближайших матчей и важных событий.'],
       ['schedule','Расписание','Все ближайшие матчи и мероприятия. Заглядывай, чтобы не пропустить дату.'],
@@ -1439,18 +1439,15 @@
     async function loadAdminImportTimestamps(){
       const scheduleNode=$('scheduleExportTimestamp'),balanceNode=$('teamBalancesExportTimestamp');
       const setSchedule=value=>{if(scheduleNode)scheduleNode.textContent=value;};
-      const setBalance=value=>{if(balanceNode)balanceNode.textContent=value;};
-      if(!sb){setSchedule('Последняя выгрузка расписания: нет подключения');setBalance('Последняя выгрузка баланса команд: нет подключения');return;}
+      if(!sb){setSchedule('Последняя выгрузка расписания: нет подключения');return;}
       try{
-        const {data,error}=await sb.from('site_settings').select('key,value,updated_at').in('key',['schedule_export_meta','team_balances_csv']);
+        const {data,error}=await sb.from('site_settings').select('key,value,updated_at').in('key',['schedule_export_meta']);
         if(error)throw error;
         const byKey=Object.fromEntries((data||[]).map(row=>[row.key,row]));
         const readPayload=row=>{if(!row)return null;try{return typeof row.value==='string'?JSON.parse(row.value):row.value;}catch(e){return null;}};
         const stamp=(value,fallback)=>{const d=value?new Date(value):null;return d&&!Number.isNaN(d.getTime())?d.toLocaleString('ru-RU',{dateStyle:'medium',timeStyle:'short'}):fallback;};
         const scheduleRow=byKey.schedule_export_meta,schedule=readPayload(scheduleRow);
         setSchedule(scheduleRow?'Последняя выгрузка расписания: '+stamp(schedule?.imported_at||scheduleRow.updated_at,'дата не указана')+(schedule?.file_name?' · Файл: '+schedule.file_name:''):'Последняя выгрузка расписания: ещё не загружалась');
-        const balanceRow=byKey.team_balances_csv,balance=readPayload(balanceRow);
-        setBalance(balanceRow?'Последняя выгрузка баланса команд: '+stamp(balance?.exported_at||balanceRow.updated_at,'дата не указана')+(balance?.file_name?' · Файл: '+balance.file_name:''):'Последняя выгрузка баланса команд: ещё не загружалась');
       }catch(error){
         setSchedule('Не удалось получить дату выгрузки расписания: '+error.message);
         setBalance('Не удалось получить дату выгрузки баланса команд: '+error.message);

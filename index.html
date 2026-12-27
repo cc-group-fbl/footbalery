@@ -574,18 +574,18 @@
       <section id="financePanel" class="vote-box hidden">
         <h2 data-section-panel-title="finance">ФИНАНСЫ СООБЩЕСТВА</h2>
         <div class="muted">Общий финансовый баланс и цели сообщества. Просмотр доступен всем участникам.</div><div class="muted" style="text-align:left;padding:9px 11px;border-left:3px solid var(--accent-text);margin:8px 0 12px">Здесь видно, сколько сейчас в общем бюджете и как продвигается сбор на каждую цель.</div>
-        <div style="margin:14px 0;padding:18px;border:1px solid rgba(245,197,24,.35);border-radius:16px;background:linear-gradient(135deg,rgba(245,197,24,.12),rgba(255,255,255,.025))">
-          <div class="muted" style="text-align:left">БАЛАНС НА СЕГОДНЯ</div>
-          <div id="financeBalanceValue" style="font-size:30px;font-weight:900;color:var(--accent-text);margin-top:6px">Загрузка…</div>
-          <div id="financeBalanceUpdated" class="muted" style="margin-top:5px"></div>
+        <div class="topline" style="margin-top:14px"><h3 style="margin:0">БАЛАНСЫ СЧЕТОВ</h3></div>
+        <div class="muted" style="text-align:left;margin:5px 0 10px">Баланс рассчитывается автоматически по всем операциям из финансовой выгрузки. Рубли и футкоины учитываются раздельно.</div>
+        <div id="financeAccountsList" class="finance-goals-grid" style="margin-top:10px"><div class="muted">Загрузка счетов…</div></div>
+        <div id="financeLedgerAdminControls" class="hidden" style="padding:14px;border:1px solid var(--border-color);border-radius:14px;margin:14px 0">
+          <h3 style="margin:0 0 8px;font-size:14px">ОБНОВИТЬ ФИНАНСОВУЮ ВЫГРУЗКУ</h3>
+          <div class="muted" style="text-align:left;margin-bottom:8px">Загрузи CSV «ФИНАНСЫ». Балансы и список операций пересчитаются автоматически. Повторная загрузка заменяет предыдущую выгрузку целиком.</div>
+          <input id="financeLedgerCsvFile" class="field" type="file" accept=".csv,text/csv">
+          <button id="importFinanceLedgerCsvButton" type="button" class="action-btn">ЗАГРУЗИТЬ ФАЙЛ ФИНАНСЫ</button>
+          <div id="financeLedgerImportMessage" class="message" aria-live="polite"></div>
         </div>
-        <div id="financeAdminControls" class="hidden" style="padding:14px;border:1px solid var(--border-color);border-radius:14px;margin:14px 0">
-          <h3 style="margin:0 0 10px;font-size:14px">Управление балансом</h3>
-          <label class="muted" for="financeBalanceInput">Новая сумма баланса, ₽</label>
-          <input id="financeBalanceInput" class="field" type="number" step="0.01" placeholder="0">
-          <button type="button" id="saveFinanceBalance" class="action-btn">СОХРАНИТЬ БАЛАНС</button>
-          <div id="financeBalanceMessage" class="message"></div>
-        </div>
+        <div class="topline" style="margin-top:20px"><h3 style="margin:0">ОПЕРАЦИИ ПО СЧЕТАМ</h3></div>
+        <div id="financeOperationsList" style="margin-top:10px"><div class="muted">Загрузка операций…</div></div>
         <div class="topline" style="margin-top:20px"><h3 style="margin:0">ЦЕЛИ</h3></div>
         <div id="financeGoalsList" style="margin-top:10px"><div class="muted">Загрузка целей…</div></div>
         <div id="financeGoalAdminControls" class="hidden" style="padding:14px;border:1px solid var(--border-color);border-radius:14px;margin-top:16px">
@@ -677,7 +677,7 @@
         <div id="scheduleList" style="margin-top:14px"><div class="muted">Загрузка расписания…</div></div>
       </section>
       <button type="button" class="small-btn section-back hidden" id="captainBackButton">← На главный экран</button>
-      <section id="captainPanel" class="vote-box hidden"><h2 data-section-panel-title="captain">КАПИТАН</h2><div class="muted" id="captainTeamLabel"></div><div id="captainTeamBalance" style="margin:12px 0;padding:14px;border:1px solid var(--border-color);border-radius:12px;background:rgba(255,255,255,.04)"><div class="muted">БАЛАНС КОМАНДЫ</div><div id="captainTeamBalanceValue" style="font-size:30px;font-weight:900;color:var(--accent-text);margin:4px 0">— FC</div><div id="captainTeamBalanceDate" class="muted">По данным последней загруженной выгрузки CSV</div></div><section id="captainDxgProtocol" class="admin-section" style="margin:14px 0"><h3 style="margin:0 0 6px">📋 ЭЛЕКТРОННЫЙ ПРОТОКОЛ Д×Г</h3><div class="muted" style="text-align:left">Заполни состав своей команды на матч. Для каждого игрока укажи фамилию, имя, игровой номер и позицию. Если игрок не состоит в «Футболёрах», добавь его телефон.</div><div id="captainDxgProtocolList" style="margin-top:12px"><div class="muted">Загрузка матчей Д×Г…</div></div></section><div id="captainApplications" class="muted" style="margin-top:12px"></div></section>
+      <section id="captainPanel" class="vote-box hidden"><h2 data-section-panel-title="captain">КАПИТАН</h2><div class="muted" id="captainTeamLabel"></div><div id="captainTeamBalance" style="margin:12px 0;padding:14px;border:1px solid var(--border-color);border-radius:12px;background:rgba(255,255,255,.04)"><div class="muted">БАЛАНС КОМАНДЫ</div><div id="captainTeamBalanceValue" style="font-size:30px;font-weight:900;color:var(--accent-text);margin:4px 0">— FC</div><div id="captainTeamBalanceDate" class="muted">Автоматический расчёт по операциям раздела «Финансы»</div></div><section id="captainDxgProtocol" class="admin-section" style="margin:14px 0"><h3 style="margin:0 0 6px">📋 ЭЛЕКТРОННЫЙ ПРОТОКОЛ Д×Г</h3><div class="muted" style="text-align:left">Заполни состав своей команды на матч. Для каждого игрока укажи фамилию, имя, игровой номер и позицию. Если игрок не состоит в «Футболёрах», добавь его телефон.</div><div id="captainDxgProtocolList" style="margin-top:12px"><div class="muted">Загрузка матчей Д×Г…</div></div></section><div id="captainApplications" class="muted" style="margin-top:12px"></div></section>
       <button type="button" class="small-btn section-back hidden" id="voteBackButton">← На главный экран</button>
       <section id="votePanel" class="vote-box hidden" style="margin-top:16px;">
         <h2 data-section-panel-title="vote">ГОЛОСОВАНИЕ</h2><div class="muted" style="text-align:left;padding:9px 11px;border-left:3px solid var(--accent-text);margin:8px 0 12px">Выбери вариант и подтверди голос. Если опрос уже завершён, отправить ответ не получится.</div><div id="pollContent" class="muted">Загрузка активного голосования...</div><div id="voteMessage" class="message"></div>
@@ -735,7 +735,7 @@
             <div class="admin-file-card" data-file-hub="discipline"><b>⚖️ Дисциплинарная история</b><div class="muted" style="text-align:left">CSV из Memento — журнал санкций</div></div>
             <div class="admin-file-card" data-file-hub="protocol"><b>📋 Протокол — все турниры</b><div class="muted" style="text-align:left">Полная выгрузка Memento. Поле «Мероприятие» формирует список турниров.</div><input id="protocolRecordsCsvFile" class="field" type="file" accept=".csv,text/csv" style="width:100%;margin-top:8px"><button id="importProtocolRecordsButton" type="button" class="small-btn" style="width:100%;margin-top:7px">ЗАГРУЗИТЬ ПРОТОКОЛ</button><div id="protocolRecordsImportStatus" class="message" aria-live="polite"></div></div><div class="admin-file-card" data-file-hub="tournament-catalog"><b>🗂️ Каталог Memento — даты турниров</b><div class="muted" style="text-align:left">Служебный импорт из библиотеки Memento. Не создаёт отдельный раздел на сайте; задаёт официальные даты для фильтрации матчей.</div><input id="tournamentCatalogCsvFile" class="field" type="file" accept=".csv,text/csv" style="width:100%;margin-top:8px"><button id="importTournamentCatalogButton" type="button" class="small-btn" style="width:100%;margin-top:7px">ЗАГРУЗИТЬ ТУРНИРЫ</button><div id="tournamentCatalogImportStatus" class="message" aria-live="polite"></div></div>
             <div class="admin-file-card" data-file-hub="schedule"><b>🗓️ Расписание</b><div class="muted" style="text-align:left">Матчи и мероприятия из CSV</div></div>
-            <div class="admin-file-card" data-file-hub="balances"><b>💰 Балансы команд</b><div class="muted" style="text-align:left">Файл КОМАНДЫ.csv с балансами FC</div></div>
+</div>
           </div>
           <div class="muted" style="text-align:left;margin-top:10px">Фото к голосованиям, вложения новостей, файлы чатов и фон таймеров остаются рядом с соответствующими формами создания — так их не перепутаешь с импортами.</div>
         </section>
@@ -794,12 +794,6 @@
           <button type="button" id="downloadScheduleTemplateButton" class="small-btn" style="width:100%;margin-top:8px">Скачать пример CSV</button>
           <button type="button" id="deleteAllScheduleButton" class="action-btn" style="width:100%;margin-top:10px;background:#a83232">УДАЛИТЬ ВСЁ РАСПИСАНИЕ</button>
           <div id="scheduleImportMessage" class="message" aria-live="polite"></div><div id="scheduleExportTimestamp" class="muted" style="margin-top:8px;text-align:left;font-size:12px">Последняя выгрузка расписания: проверяем…</div>
-        </details><details class="admin-section" open>
-          <summary>💰 Импорт баланса команд из CSV</summary>
-          <div class="muted" style="text-align:left">Загрузи файл КОМАНДЫ.csv с колонками «Название команды» и «Баланс FC». После загрузки баланс станет виден капитанам соответствующих команд.</div><div class="muted" style="text-align:left;padding:10px;border:1px solid var(--border-color);border-radius:10px;margin:8px 0">💡 <b>Подсказка:</b> проверь, чтобы названия команд в CSV совпадали с названиями команд на сайте, а баланс был числом. Импорт обновляет баланс, а не создаёт новые команды.</div>
-          <input id="teamBalancesCsvFile" class="field" type="file" accept=".csv,text/csv">
-          <button type="button" id="importTeamBalancesCsvButton" class="action-btn">ЗАГРУЗИТЬ БАЛАНСЫ FC</button>
-          <div id="teamBalancesImportMessage" class="message" aria-live="polite"></div><div id="teamBalancesExportTimestamp" class="muted" style="margin-top:8px;text-align:left;font-size:12px">Последняя выгрузка баланса команд: проверяем…</div>
         </details><details class="admin-section">
           <summary>⚽ Результаты матчей расписания</summary>
           <div class="muted">Введи голы обеих сторон и сохрани. Пока результат не внесён, в расписании отображается пустой счёт.</div>
@@ -3552,7 +3546,6 @@
         {name:'Расписание',file:'scheduleCsvFile',run:importScheduleCSV,status:'scheduleImportMessage'},
         {name:'Статистика ПРОТОКОЛ',file:'protocolRecordsCsvFile',run:importProtocolRecordsCsv,status:'protocolRecordsImportStatus'},
         {name:'Дисциплина',file:'disciplineCsvFile',run:importDisciplineCsv,status:'disciplineImportMessage'},
-        {name:'Балансы команд',file:'teamBalancesCsvFile',run:importTeamBalancesCSV,status:'teamBalancesImportMessage'}
       ];
       const selected=steps.filter(step=>$(step.file)?.files?.[0]);
       if(!selected.length){status.textContent='Сначала выбери хотя бы один CSV-файл в карточках ниже.';return;}
@@ -4113,16 +4106,6 @@
       });goalsEl.appendChild(grid);
     }
     window.addEventListener('hashchange',()=>{if(!currentUser)return;const panel=panelFromCurrentPath();if(panel==='financePanel')loadFinance();else if(panel==='adminDashboardPanel')loadAdminDashboard();else if(panel==='newsPanel')loadNews();});
-    $('saveFinanceBalance')?.addEventListener('click',async()=>{
-      if(currentProfile?.role!=='admin')return;
-      const amount=Number($('financeBalanceInput')?.value);
-      if(!Number.isFinite(amount))return setMessage('financeBalanceMessage','Укажи корректную сумму.',true);
-      const button=$('saveFinanceBalance');button.disabled=true;
-      const {error}=await sb.from('finance_balance').upsert({id:1,amount,updated_at:new Date().toISOString()},{onConflict:'id'});
-      button.disabled=false;
-      if(error)return setMessage('financeBalanceMessage','Не удалось сохранить баланс: '+error.message,true);
-      setMessage('financeBalanceMessage','Баланс успешно обновлён.');await loadFinance();
-    });
     $('financeGoalForm')?.addEventListener('submit',async e=>{
       e.preventDefault();if(currentProfile?.role!=='admin')return;
       const title=$('financeGoalTitle').value.trim(),description=$('financeGoalDescription').value.trim();
@@ -7146,7 +7129,6 @@
       const moves=[
         {key:'discipline',ids:['disciplineCsvFile','importDisciplineCsvButton','disciplineImportMessage']},
         {key:'schedule',ids:['scheduleCsvFile','importScheduleCsvButton','downloadScheduleTemplateButton','scheduleImportMessage']},
-        {key:'balances',ids:['teamBalancesCsvFile','importTeamBalancesCsvButton','teamBalancesImportMessage']}
       ];
       moves.forEach(group=>{
         const card=document.querySelector('[data-file-hub="'+group.key+'"]');

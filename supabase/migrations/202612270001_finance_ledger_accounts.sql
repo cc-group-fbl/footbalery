@@ -86,7 +86,7 @@ begin
     raise exception 'Недостаточно прав';
   end if;
 
-  if jsonb_typeof(p_rows) <> 'array' then
+  if p_rows is null or jsonb_typeof(p_rows) <> 'array' then
     raise exception 'Ожидался массив финансовых операций';
   end if;
 

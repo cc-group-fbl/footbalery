@@ -5353,7 +5353,7 @@
         scheduleRowsForImage=rows.filter(x=>x.type==='match'&&x.event_date>=today);
         const upcoming=filteredRows.filter(x=>x.event_date>=today);
         if(!upcoming.length){const empty=document.createElement('div');empty.className='muted';empty.style.padding='12px 0';empty.textContent='Предстоящих записей по выбранным фильтрам нет.';root.appendChild(empty);}
-        upcoming.forEach(item=>{
+        const renderScheduleItem=(item)=>{
           const card=document.createElement('article');card.className='news-item schedule-item';
           const tag=document.createElement('div');tag.className='news-meta';tag.textContent=item.type==='match'?(String(item.tournament||'').toLowerCase().includes('1 на 1')?'⚔️ ТУРНИР 1 НА 1':'⚽ МАТЧ'):'📌 МЕРОПРИЯТИЕ';card.appendChild(tag);
           addScheduleImagePicker(item,card);
@@ -5408,7 +5408,20 @@
           }else if(item.description){const desc=document.createElement('div');desc.className='news-body';desc.textContent=item.description;card.appendChild(desc);}
           appendScheduleDeleteButton(item,card);
           root.appendChild(card);
-        });
+        };
+        upcoming.forEach(renderScheduleItem);
+        const pastMatches=filteredRows
+          .filter(item=>item.type==='match'&&String(item.event_date||'').slice(0,10)<today)
+          .sort((a,b)=>(String(b.event_date||'')+' '+String(b.event_time||'')).localeCompare(String(a.event_date||'')+' '+String(a.event_time||'')));
+        const pastSection=document.createElement('details');
+        pastSection.style.cssText='margin-top:18px;padding:12px;border:1px solid var(--border-color);border-radius:12px;background:rgba(255,255,255,.025)';
+        const pastSummary=document.createElement('summary');
+        pastSummary.style.cssText='cursor:pointer;font-weight:900;color:var(--accent-text);font-size:13px';
+        pastSummary.textContent='ПРОШЕДШИЕ МАТЧИ · '+pastMatches.length;
+        pastSection.appendChild(pastSummary);
+        if(!pastMatches.length){const emptyPast=document.createElement('div');emptyPast.className='muted';emptyPast.style.cssText='text-align:left;margin-top:10px';emptyPast.textContent='Прошедших матчей по выбранным фильтрам пока нет.';pastSection.appendChild(emptyPast);}
+        else {const pastList=document.createElement('div');pastList.style.marginTop='8px';pastMatches.forEach(item=>{const before=root.childNodes.length;renderScheduleItem(item);const card=root.lastChild;if(card&&card.classList?.contains('schedule-item'))pastList.appendChild(card);});pastSection.appendChild(pastList);}
+        root.appendChild(pastSection);
 
       }catch(error){root.textContent='Не удалось загрузить расписание. Возможно, ещё не выполнена SQL-миграция: '+error.message;}
     }
@@ -5702,6 +5715,19 @@
       row.getPlayerData=()=>({last_name:lastName.value.trim(),first_name:firstName.value.trim(),number:Number(number.value),position:position.value.trim(),is_member:member.checked,phone:member.checked?null:phone.value.trim()});
       return row;
     }
+    let captainProtocolCountdownTimer=null;
+    function updateCaptainProtocolCountdowns(){
+      document.querySelectorAll('[data-captain-protocol-deadline]').forEach(node=>{
+        const deadline=Number(node.dataset.captainProtocolDeadline);
+        if(!Number.isFinite(deadline))return;
+        const remaining=deadline-Date.now();
+        if(remaining<=0){node.textContent='⛔ СРОК СДАЧИ ПРОТОКОЛА ИСТЁК';node.style.color='#ff7777';return;}
+        const total=Math.floor(remaining/1000),days=Math.floor(total/86400),hours=Math.floor((total%86400)/3600),minutes=Math.floor((total%3600)/60),seconds=total%60;
+        const parts=[];if(days)parts.push(days+' дн.');parts.push(String(hours).padStart(2,'0')+' ч.',String(minutes).padStart(2,'0')+' мин.',String(seconds).padStart(2,'0')+' сек.');
+        node.textContent='⏳ ДО КРАЙНЕГО СРОКА СДАЧИ ПРОТОКОЛА: '+parts.join(' ');
+        node.style.color=remaining<=6*60*60*1000?'#ffb36b':'var(--accent-text)';
+      });
+    }
     async function loadCaptainDxgProtocols(){
       const root=$('captainDxgProtocolList');
       if(!root||!sb||currentProfile?.role!=='captain')return;
@@ -5723,6 +5749,18 @@
           const card=document.createElement('article');card.style.cssText='padding:12px;margin:10px 0;border:1px solid var(--border-color);border-radius:12px';
           const heading=document.createElement('div');heading.style.cssText='font-weight:900;line-height:1.45';heading.textContent=match.title||'Матч Д×Г';card.appendChild(heading);
           const meta=document.createElement('div');meta.className='muted';meta.style.margin='4px 0 10px';meta.textContent=[scheduleDateLabel(match.event_date),match.event_time?String(match.event_time).slice(0,5):'',match.location||''].filter(Boolean).join(' · ')+' · Команда: '+team;card.appendChild(meta);
+          const deadlineLabel=document.createElement('div');deadlineLabel.style.cssText='margin:8px 0 12px;padding:11px;border:1px solid rgba(245,197,24,.28);border-radius:10px;background:rgba(245,197,24,.06);font-size:12px;font-weight:900;line-height:1.5';
+          const timeText=String(match.event_time||'').slice(0,8);
+          const kickoff=timeText?new Date(String(match.event_date).slice(0,10)+'T'+(timeText.length===5?timeText+':00':timeText)):new Date(NaN);
+          if(Number.isFinite(kickoff.getTime())){
+            const deadline=new Date(kickoff.getTime()-2*60*60*1000);
+            deadlineLabel.dataset.captainProtocolDeadline=String(deadline.getTime());
+            deadlineLabel.title='Крайний срок: '+deadline.toLocaleString('ru-RU',{dateStyle:'medium',timeStyle:'short'});
+            deadlineLabel.textContent='Крайний срок заполнения: '+deadline.toLocaleString('ru-RU',{dateStyle:'medium',timeStyle:'short'});
+          }else{
+            deadlineLabel.textContent='Не удалось определить крайний срок: проверь дату и время матча в расписании.';
+          }
+          card.appendChild(deadlineLabel);
           const form=document.createElement('form');form.style.cssText='display:grid;gap:8px';
           const playersRoot=document.createElement('div');
           const initial=Array.isArray(existing?.players)&&existing.players.length?existing.players:[{}];
@@ -5751,6 +5789,9 @@
           });
           card.appendChild(form);root.appendChild(card);
         });
+        updateCaptainProtocolCountdowns();
+        if(captainProtocolCountdownTimer)clearInterval(captainProtocolCountdownTimer);
+        captainProtocolCountdownTimer=setInterval(updateCaptainProtocolCountdowns,1000);
       }catch(error){root.textContent='Не удалось загрузить электронные протоколы: '+(error.message||error);}
     }
     async function importFinanceLedgerCSV(){

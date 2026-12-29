@@ -5350,8 +5350,13 @@
         const now=new Date();
         const today=[now.getFullYear(),String(now.getMonth()+1).padStart(2,'0'),String(now.getDate()).padStart(2,'0')].join('-');
         const filteredRows=rows.filter(matchesFilters);
-        scheduleRowsForImage=rows.filter(x=>x.type==='match'&&x.event_date>=today);
-        const upcoming=filteredRows.filter(x=>x.event_date>=today);
+        const eventStart=item=>{
+          const date=String(item.event_date||'').slice(0,10),time=String(item.event_time||'').slice(0,8);
+          if(!date)return NaN;
+          return new Date(date+'T'+(time?(time.length===5?time+':00':time):'23:59:59')).getTime();
+        };
+        scheduleRowsForImage=rows.filter(x=>x.type==='match'&&eventStart(x)>=now.getTime());
+        const upcoming=filteredRows.filter(item=>eventStart(item)>=now.getTime());
         if(!upcoming.length){const empty=document.createElement('div');empty.className='muted';empty.style.padding='12px 0';empty.textContent='Предстоящих записей по выбранным фильтрам нет.';root.appendChild(empty);}
         const renderScheduleItem=(item)=>{
           const card=document.createElement('article');card.className='news-item schedule-item';
@@ -5411,8 +5416,8 @@
         };
         upcoming.forEach(renderScheduleItem);
         const pastMatches=filteredRows
-          .filter(item=>item.type==='match'&&String(item.event_date||'').slice(0,10)<today)
-          .sort((a,b)=>(String(b.event_date||'')+' '+String(b.event_time||'')).localeCompare(String(a.event_date||'')+' '+String(a.event_time||'')));
+          .filter(item=>item.type==='match'&&eventStart(item)<now.getTime())
+          .sort((a,b)=>eventStart(b)-eventStart(a));
         const pastSection=document.createElement('details');
         pastSection.style.cssText='margin-top:18px;padding:12px;border:1px solid var(--border-color);border-radius:12px;background:rgba(255,255,255,.025)';
         const pastSummary=document.createElement('summary');

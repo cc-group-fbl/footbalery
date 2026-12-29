@@ -4200,7 +4200,7 @@
         if(item.column&&since)q=q.gte(item.column,item.column==='event_date'?since.slice(0,10):since);
         const r=await q;return {...item,count:r.count,error:r.error};
       }));
-      const balance=await sb.from('finance_balance').select('amount').eq('id',1).maybeSingle();
+      const balance=await sb.from('finance_account_balances').select('balance').eq('account_key','community').eq('currency','RUB').maybeSingle();
       grid.replaceChildren();
       const renderTile=(item,value)=>{
         const tile=document.createElement('button');tile.type='button';tile.className='admin-kpi-tile admin-kpi-clickable';tile.style.cssText="width:100%;text-align:left;color:inherit;font:inherit;cursor:pointer;transition:transform .15s,border-color .15s";
@@ -4211,7 +4211,7 @@
         tile.append(l,v,hint);tile.addEventListener('click',()=>showSection(item.route));grid.appendChild(tile);
       };
       results.forEach(item=>renderTile(item,item.error?'—':new Intl.NumberFormat('ru-RU').format(item.count||0)));
-      renderTile({label:'Баланс сообщества',icon:'💰',route:'financePanel'},balance.error?'—':financeMoney(balance.data?.amount||0));
+      renderTile({label:'Баланс сообщества',icon:'💰',route:'financePanel'},balance.error?'—':financeMoney(balance.data?.balance||0));
       const failures=results.filter(x=>x.error).map(x=>x.label+': '+x.error.message);if(balance.error)failures.push('Баланс: '+balance.error.message);
       if(errorNode)errorNode.textContent=failures.length?'Часть показателей недоступна: '+failures.join(' · '):'';
       if(updated)updated.textContent='Период: '+(period==='all'?'всё время':'последние '+periodDays+' дн.')+' · Обновлено: '+new Date().toLocaleString('ru-RU');
